@@ -1,6 +1,7 @@
 import { type CastId, speakerOf } from '../data/cast';
 import { classById } from '../data/classes';
 import { AWAITED, buzzOf, eventById, EVENTS } from '../data/events';
+import { repliesTo } from '../data/replies';
 import type { PromiseId } from '../data/eventsPromise';
 import { HUSTLES, hustleById } from '../data/hustles';
 import { LAST_QI, MARKET, quarterIndex } from '../data/market';
@@ -52,7 +53,7 @@ export const TUNING = {
   routeWork: 0.25,
   routeMemory: 0.9,
   /** Trust: who counts as a friend, who gets up at night for you, and what they can do */
-  bond: { guest: 2, rescue: 3, max: 5, sanityBack: 28, guestSanity: 1, guestMax: 3 },
+  bond: { guest: 2, rescue: 3, max: 5, /** In the first year whoever you promised comes up, trust or no trust */ mercyUntil: 4, sanityBack: 28, guestSanity: 1, guestMax: 3 },
   /** Having somebody over, once a quarter */
   visit: { trust: 1, sanity: 6 },
   /** The feed: one repost, one accusation, one saved tip per quarter */
@@ -216,11 +217,13 @@ function tryRescue(s: GameState, kind: 'cash' | 'sanity'): boolean {
   const amount = kind === 'cash' ? Math.ceil((-s.stats.cash + expensesNow(s) * 0.5) / 10) * 10 : TUNING.bond.sanityBack;
   // A child's savings only go so far
   const who = guests(s).find((id) => trust(s, id) >= TUNING.bond.rescue && id !== 'cat' && (id !== 'kid' || kind === 'sanity' || amount <= 300));
-  if (s.rescue || !who) return false;
+  if (s.rescue) return false;
+  const helper = who ?? (s.qi < TUNING.bond.mercyUntil ? ({ dad: 'dad', friend: 'friend', june: 'granny' } as const)[s.promise ?? 'dad'] : null);
+  if (!helper) return false;
   s.stats[kind] = kind === 'cash' ? s.stats.cash + amount : amount;
   // Whoever pays the rent also makes you lie down
   if (kind === 'cash') s.stats.sanity = Math.max(s.stats.sanity, 20);
-  s.rescue = { who, kind, qi: s.qi, amount, shown: false };
+  s.rescue = { who: helper, kind, qi: s.qi, amount, shown: false };
   return true;
 }
 export function seenRescue(s: GameState) { if (s.rescue) s.rescue.shown = true; }
@@ -287,9 +290,9 @@ export function choose(s: GameState, choiceId: string) {
   runSpecial(s, c, notes);
   if ((effects.cash ?? 0) > 0) s.earnedThisQuarter += effects.cash!;
   const who = speakerOf(event), bond = shiftTrust(s, who, bondOf(event, c)), buzz = buzzOf(event, choiceId);
-  for (const b of buzz) if (b.kind === 'post') s.feed.unshift({ platform: 'X', author: b.from, content: b.text, likes: b.likes ?? '0', mine: true, qi: s.qi });
   const applied: StatDelta = {};
   (Object.keys(before) as StatKey[]).forEach((k) => { const d = s.stats[k] - before[k]; if (Math.round(d)) applied[k] = d; });
+  for (const b of buzz) if (b.kind === 'post') s.feed.unshift({ platform: 'X', author: b.from, content: b.text, likes: b.likes ?? '0', mine: true, qi: s.qi, about: { who, label: c.label }, replies: repliesTo(s.seen.length, bond < 0 || (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) });
   s.seen.push(event.id);
   const weight = Math.round((Object.keys(applied) as StatKey[]).reduce((n, k) => n + Math.abs(applied[k]!) / (k === 'cash' ? 60 : 1), 0));
   const remembered = !!c.addFlags?.some((f) => AWAITED.has(f)), tone = bond < 0 || (bond === 0 && (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) ? 'bad' : 'good';

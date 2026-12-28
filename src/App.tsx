@@ -16,13 +16,16 @@ import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { Stage } from './components/Stage';
 import { Timeline } from './components/Timeline';
 import { Actor, eraIndex, STATS } from './components/ui';
-import { isGuest, nameOn, speakerOf } from './data/cast';
+import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
 import { eventById } from './data/events';
 import { setLevels, setMood, sfx, wake } from './lib/audio';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
 import { useGame } from './store/gameStore';
 import type { StatKey } from './types/game';
+
+/** Nobody advertises over your mother */
+const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa', 'uncle', 'professor', 'cat', 'barber']);
 
 export function App() {
   const { game: s, muted, music, fx, start, act: run, restart, set } = useGame();
@@ -95,7 +98,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
         visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} lean={!!choice} look={-0.5} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
@@ -111,11 +114,11 @@ export function App() {
       </Stage>
 
       {over && corner}
-      {event && after && <Aftermath key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
+      {event && after && <Aftermath key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
       {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
       {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
       {rescue && <Rescue s={s} onDone={rescued} />}
-      {event && !s.resolved && !flash && s.deckPos > 0 && E.market(s).year === 2026 && s.sub !== 200 && <AdBanner key={s.qi} seed={s.qi} />}
+      {event && !s.resolved && !flash && s.deckPos > 0 && E.market(s).year === 2026 && s.sub !== 200 && !NO_ADS.has(who!) && <AdBanner key={s.qi} seed={s.qi} />}
 
       {drawers}
     </MotionConfig>

@@ -37,7 +37,7 @@ export function DecisionCard({ event, speaker, speakerName, trust, because, tip,
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!live || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[aria-modal="true"]')) return;
+      if (!live || document.querySelector('main[data-fresh]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[aria-modal="true"]')) return;
       if ('1234'.includes(e.key)) return pick(Number(e.key) - 1);
       const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;

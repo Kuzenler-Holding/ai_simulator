@@ -24,7 +24,7 @@ function useTimed(ms: number, done: () => void) {
 export function QuarterSlate({ qi, onDone }: { qi: number; onDone(): void }) {
   const m = MARKET[qi], act = m.quarter === 1 || qi === 0;
   useEffect(() => { (act ? sfx.slam : sfx.commit)(); }, [act]);
-  const end = useTimed(act ? 2600 : 1050, onDone);
+  const end = useTimed(act ? 2000 : 900, onDone);
   return (
     <div className="slate" onClick={end}>
       {act ? <><h1>{m.year}</h1><p>{ACTS[m.year]}</p></> : <h1 className="!text-[clamp(64px,15vw,240px)]">{MONTH[m.quarter - 1]}<br />{m.year}</h1>}
@@ -35,7 +35,7 @@ export function QuarterSlate({ qi, onDone }: { qi: number; onDone(): void }) {
 /** You did this. Two years ago, in black and white, for a second and a half. */
 export function Flashback({ qi, label, who, onDone }: { qi: number; label: string; who: CastId; onDone(): void }) {
   useEffect(() => { sfx.rewind(); }, []);
-  const end = useTimed(2300, onDone);
+  const end = useTimed(2100, onDone);
   return (
     <div className="slate !place-content-stretch !p-0" onClick={end} role="status">
       <div className="past absolute inset-0 overflow-hidden">
@@ -43,7 +43,7 @@ export function Flashback({ qi, label, who, onDone }: { qi: number; label: strin
         <div className="absolute inset-0 bg-[linear-gradient(90deg,#000_20%,#0006_70%)] max-md:bg-[linear-gradient(180deg,#000_30%,#0000_60%)]" />
       </div>
       <div className="absolute left-[max(5vw,20px)] top-[12dvh] max-w-[min(88vw,13em)] text-[clamp(36px,5.6vw,84px)] md:top-1/2 md:-translate-y-1/2">
-        <p className="cond num !m-0 !text-[.5em] text-[#b9beb9]">{MARKET[qi].year}, {MONTH[MARKET[qi].quarter - 1]}</p>
+        <p className="cond num !m-0 !text-[.5em] text-[#b9beb9]">{MARKET[qi].year}, {qi ? MONTH[MARKET[qi].quarter - 1] : 'December'}</p>
         <h2 className="mt-3" style={{ animation: 'rise .5s .2s backwards' }}>{label}</h2>
       </div>
     </div>

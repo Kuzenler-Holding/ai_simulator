@@ -79,7 +79,7 @@ export function useOnward(go: () => void, on = true) {
     if (!on) return;
     const born = performance.now();
     const key = (e: KeyboardEvent) => {
-      if (e.repeat || !(e.key === 'Enter' || e.key === ' ') || document.querySelector('[aria-modal="true"]') || performance.now() - born < 250) return;
+      if (e.repeat || !(e.key === 'Enter' || e.key === ' ') || document.querySelector('[aria-modal="true"], main[data-fresh]') || performance.now() - born < 250) return;
       if (document.activeElement instanceof HTMLButtonElement) return;
       e.preventDefault(); fn.current();
     };

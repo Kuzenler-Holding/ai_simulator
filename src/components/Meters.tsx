@@ -38,7 +38,7 @@ interface Props {
 /** What keeps you going: one counter, one number, four bars. */
 export function Meters({ qi, stats, hints = {}, muted, onToggleSound, onFeed, onMenu }: Props) {
   return (
-    <header className="md:pointer-events-auto md:p-8">
+    <header className="max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--sky1)_88%,transparent)_55%,transparent)] max-md:pb-5 md:pointer-events-auto md:p-8">
       <div className="flex items-start justify-between p-3 md:p-0">
         <div className="[text-shadow:0_1px_10px_var(--sky1)]">
           <h2 className="num text-[30px] md:text-[64px]">Day {dayOf(qi)}</h2>
@@ -49,7 +49,7 @@ export function Meters({ qi, stats, hints = {}, muted, onToggleSound, onFeed, on
           <Knobs {...{ muted, onToggleSound, onMenu }} />
         </div>
       </div>
-      <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(36dvh-38px)] max-md:grid max-md:grid-cols-4 max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 max-md:pb-1 max-md:pt-2.5 md:mt-6 md:grid md:w-[270px] md:gap-3">
+      <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--edge,36dvh)-38px)] max-md:grid max-md:grid-cols-4 max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 max-md:pb-1 max-md:pt-2.5 md:mt-6 md:grid md:w-[270px] md:gap-3">
         {STATS.filter(({ key }) => key !== 'cash').map(({ key, label }) => {
           const v = stats[key], low = v < 25;
           return (

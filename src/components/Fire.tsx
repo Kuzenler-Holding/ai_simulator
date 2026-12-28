@@ -10,7 +10,7 @@ const HOOK: Record<PromiseId, string> = { dad: 'is halfway through the canoe sto
 export function PromiseNight({ onPromise }: { onPromise(id: PromiseId): void }) {
   const [open, setOpen] = useState(false), [at, setAt] = useState<PromiseId | null>(null), [said, setSaid] = useState(false);
   const p = PROMISES.find((x) => x.id === at), yes = useRef<HTMLButtonElement>(null);
-  useEffect(() => { sfx.fire(); const t = setTimeout(() => setOpen(true), calm() ? 900 : 4200); return () => clearTimeout(t); }, []);
+  useEffect(() => { sfx.fire(); const t = setTimeout(() => setOpen(true), calm() ? 900 : 2700); return () => clearTimeout(t); }, []);
   useEffect(() => { if (p) { sfx.voice(p.who, 14); yes.current?.focus({ preventScroll: true }); } }, [p]);
   if (!open) return (
     <button className="slate w-full text-left" onClick={() => setOpen(true)}>
@@ -27,7 +27,7 @@ export function PromiseNight({ onPromise }: { onPromise(id: PromiseId): void }) 
         <p className="text-pretty text-[17px] leading-[1.42] text-(--soft) md:text-[21px]">{p.scene}</p>
         <p className="line mt-3 !text-[clamp(22px,2.5vw,36px)] font-semibold">{p.ask}</p>
         <div className="mt-5 grid justify-items-start gap-2">
-          <button ref={yes} className="btn btn-main text-left text-[18px] md:px-8 md:text-[20px]" onClick={() => { setSaid(true); sfx.commit(); setTimeout(() => onPromise(p.id), calm() ? 700 : 1900); }}>{p.words}</button>
+          <button ref={yes} className="btn btn-main text-left text-[18px] md:px-8 md:text-[20px]" onClick={() => { setSaid(true); sfx.commit(); setTimeout(() => onPromise(p.id), calm() ? 700 : 1400); }}>{p.words}</button>
           <button className="link text-[16px]" onClick={() => { sfx.tap(); setAt(null); }}>Sit with somebody else</button>
         </div>
       </div>

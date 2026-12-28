@@ -21,11 +21,11 @@ export function sentences(text: string): string[] {
 
 const KNOWN: Record<string, CastId> = { Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model' };
 /** The phone on the table. */
-export function BuzzNote({ b, delay = 0 }: { b: Buzz; delay?: number }) {
+export function BuzzNote({ b, delay = 0, known = KNOWN[b.from] }: { b: Buzz; delay?: number; known?: CastId }) {
   const app = b.kind === 'dm' ? 'Message' : b.kind === 'post' ? `${b.likes} likes` : 'Now';
   return (
     <div className="toast !relative flex w-full items-start gap-3 rounded-[14px] bg-[#f2f3f0] p-3 text-left text-[#12181b] shadow-[0_14px_40px_#000a]" style={{ animationDelay: `${delay}ms` }}>
-      {b.kind === 'push' ? <span className="grid size-[42px] shrink-0 place-items-center rounded-[10px] bg-[#12181b] text-[22px] font-extrabold text-[#f2f3f0] [font-stretch:75%]">{b.from.replace(/^(Your|The) /, '')[0].toUpperCase()}</span> : KNOWN[b.from] ? <span className="size-[42px] shrink-0 overflow-hidden rounded-full"><Portrait id={KNOWN[b.from]} /></span> : <Avatar of={b.from} size={42} />}
+      {b.kind === 'push' ? <span className="grid size-[42px] shrink-0 place-items-center rounded-[10px] bg-[#12181b] text-[22px] font-extrabold text-[#f2f3f0] [font-stretch:75%]">{b.from.replace(/^(Your|The) /, '')[0].toUpperCase()}</span> : known ? <span className="size-[42px] shrink-0 overflow-hidden rounded-full"><Portrait id={known} /></span> : <Avatar of={b.from} size={42} />}
       <div className="flex-1">
         <p className="flex justify-between gap-3 text-[15px] leading-tight"><b className="truncate font-extrabold">{b.from}</b><span className="num shrink-0 text-[#5a666b]">{app}</span></p>
         <p className="mt-0.5 text-[17px] font-medium leading-[1.3] md:text-[18px]">{b.text}</p>
@@ -34,32 +34,34 @@ export function BuzzNote({ b, delay = 0 }: { b: Buzz; delay?: number }) {
   );
 }
 
-interface Props { event: GameEvent; r: Resolved; name: string; before: Record<StatKey, number>; onBeat(shot: 'hold' | 'good' | 'bad'): void; onDone(): void }
+interface Props { event: GameEvent; r: Resolved; name: string; before: Record<StatKey, number>; /** Cards answered so far */ seen: number; onBeat(shot: 'hold' | 'good' | 'bad'): void; onDone(): void }
 
 /**
  * What an answer does to somebody. Your words first, alone, on black. Then their face, before they
  * have decided how to take it. Then how they take it, one line at a time, and what it cost.
  */
-export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
+export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Props) {
   const choice = event.choices.find((c) => c.id === r.choiceId)!;
   const lines = useMemo(() => sentences(choice.outcomeText), [choice]);
   const feel = r.bond !== 0 ? r.bond : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) > 3 ? 1 : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) < -3 ? -1 : 0;
   const mood: Mood = feel > 0 ? 'pleased' : feel < 0 ? 'worried' : 'neutral';
   // beats: -1 your words, 0 the face, 1..n the lines, n+1 the cost, n+2 the phone
   const last = lines.length + (r.buzz.length ? 2 : 1);
-  const [beat, setBeat] = useState(() => (calm() ? last : r.big ? -1 : 0));
+  // By the third quarter you know how this goes: small answers land all at once, big ones still take their time
+  const quick = !r.big && seen > 8;
+  const [beat, setBeat] = useState(() => (calm() ? last : r.big ? -1 : quick ? lines.length : 0)), struck = useRef(false);
   const born = useRef(performance.now()), root = useRef<HTMLDivElement>(null);
   const changes = STATS.filter(({ key }) => Math.round(r.applied[key] ?? 0));
 
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     onBeat(beat < 1 ? 'hold' : feel < 0 ? 'bad' : 'good');
-    if (beat === 1) (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)();
+    if (beat >= 1 && !struck.current) { struck.current = true; (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)(); }
     if (beat >= 1 && beat <= lines.length) sfx.voice(r.who, lines[beat - 1].split(' ').length * 0.55);
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
     if (beat === lines.length + 2 && r.buzz.length) (r.buzz[0].kind === 'dm' ? sfx.ping : sfx.buzz)();
     if (beat >= last) return;
-    const wait = beat === -1 ? 1050 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? 420 + lines[beat - 1].split(' ').length * (r.big ? 105 : 80) : 520;
+    const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
     const t = setTimeout(() => setBeat((b) => b + 1), wait);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,7 +84,7 @@ export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
   useEffect(() => { script.current?.scrollTo({ top: script.current.scrollHeight }); }, [beat]);
 
   const trustLine = r.bond > 0 ? `${name} trusts you more` : r.bond < 0 ? `${name} trusts you less` : null;
-  const costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <BuzzNote key={i} b={b} delay={i * 420} />);
+  const costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <div key={i} className={i ? 'max-md:hidden' : ''}><BuzzNote b={b} delay={i * 420} known={b.from === name ? r.who : KNOWN[b.from]} /></div>);
   return (
     <div ref={root} tabIndex={-1} className={`after outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
@@ -92,13 +94,13 @@ export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
           {lines.slice(0, Math.max(0, beat)).map((l, i) => <p key={i} className="line" style={{ fontWeight: i === lines.length - 1 && lines.length > 1 ? 700 : 450, color: i === lines.length - 1 ? undefined : 'color-mix(in srgb, var(--ink) 82%, transparent)' }}>{l}</p>)}
           {costs && (
             <>
-              <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-3 md:mt-7">
+              <ul className="mt-4 flex flex-wrap gap-x-2.5 gap-y-2 md:mt-7 md:gap-x-6 md:gap-y-3">
                 {changes.map(({ key, label }, i) => {
                   const v = r.applied[key]!, up = v > 0;
                   return (
-                    <li key={key} className="w-[132px] md:w-[158px]" style={{ animation: `rise .35s ${i * 90}ms cubic-bezier(.2,1.3,.4,1) backwards` }}>
-                      <p className="num cond flex items-center gap-2 text-[30px] md:text-[42px]" style={{ color: up ? statColor(key) : 'var(--spot)' }}><StatIcon k={key} size={24} />{signed(key, v)}</p>
-                      <p className="mt-0.5 text-[15px] font-semibold leading-tight md:text-[16px]">{label}</p>
+                    <li key={key} className="w-[80px] md:w-[158px]" style={{ animation: `rise .35s ${i * 90}ms cubic-bezier(.2,1.3,.4,1) backwards` }}>
+                      <p className="num cond flex items-center gap-1.5 text-[24px] md:gap-2 md:text-[42px]" style={{ color: up ? statColor(key) : 'var(--spot)' }}><StatIcon k={key} size={20} />{signed(key, v)}</p>
+                      <p className="mt-0.5 text-[14px] font-semibold leading-tight md:text-[16px]">{label}</p>
                       {key !== 'cash' && <div className="relative mt-1.5 h-2 overflow-hidden rounded-[2px] bg-[#0008]"><Slide from={before[key]} to={before[key] + v} color={up ? statColor(key) : 'var(--spot)'} /></div>}
                     </li>
                   );
@@ -112,6 +114,7 @@ export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
         </div>
       )}
       {phone && <div className="absolute z-[6] grid gap-2 max-md:hidden md:right-[4vw] md:top-[10dvh] md:w-[400px]" style={{ animation: 'ring .42s linear' }}>{notes}</div>}
+      {seen <= 5 && beat < last && <p className="absolute inset-x-0 bottom-0 z-[7] grid h-[6.5dvh] place-items-center text-[16px] font-semibold text-(--soft)">Tap to skip ahead</p>}
       {beat === -1 && <div className="mine"><h2>{choice.label}</h2></div>}
     </div>
   );

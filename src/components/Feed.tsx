@@ -3,6 +3,7 @@ import { MARKET } from '../data/market';
 import { sfx } from '../lib/audio';
 import * as E from '../store/engine';
 import type { GameState, SocialPost } from '../types/game';
+import { Portrait } from './Cast';
 import { FeedArt } from './FeedArt';
 import { calm, money, useOnward } from './ui';
 
@@ -66,6 +67,7 @@ export function PostCard({ post, live = false, actions, children }: CardProps) {
       </div>
       <p className={`mt-3 whitespace-pre-line text-pretty font-[480] ${size}`}>{post.content}</p>
       {post.art && <div className="mt-3 aspect-video min-h-[96px] w-full shrink overflow-hidden rounded-[10px]"><FeedArt id={post.art} /></div>}
+      {post.about && <div className="mt-3 flex items-center gap-3 rounded-[10px] border border-(--field-2) p-2.5"><span className="size-[52px] shrink-0 overflow-hidden rounded-[8px]"><Portrait id={post.about.who} mood="worried" /></span><p className="text-[16px] leading-snug text-(--soft)">Because you said: <b className="font-bold text-(--ink)">{post.about.label}</b></p></div>}
       {children}
       {post.replies?.length ? (
         <ul className="mt-3 grid gap-2 border-t border-(--field-2) pt-3">
@@ -90,7 +92,7 @@ export function Feed({ s, paused, act, onNext }: Props) {
   const items = useMemo(() => { const list: ({ post: SocialPost; i: number } | 'news')[] = E.timeline(s); list.splice(Math.min(3, list.length), 0, 'news'); return list; }, [s.qi]);
   const reel = useRef<HTMLDivElement>(null), [at, setAt] = useState(0), [auto, setAuto] = useState(() => !calm());
   const go = useCallback((i: number) => { const el = reel.current?.children[i] as HTMLElement | undefined; if (el) reel.current!.scrollTo({ left: el.offsetLeft - parseFloat(getComputedStyle(reel.current!).scrollPaddingLeft || '0'), behavior: calm() ? 'auto' : 'smooth' }); }, []);
-  const seen = useRef(0);
+  const seen = useRef(0), from = useRef([0, 0]);
   const onScroll = () => {
     const el = reel.current!, pad = parseFloat(getComputedStyle(el).scrollPaddingLeft || '0');
     let best = 0, d = 1e9;
@@ -100,7 +102,7 @@ export function Feed({ s, paused, act, onNext }: Props) {
   };
   // It scrolls by itself, the way a thumb does, until you touch it
   const item = items[at], words = item === 'news' ? 34 : item.post.content.split(/\s+/).length + (item.post.replies ?? []).reduce((n, r) => n + r[1].split(' ').length, 0) + (item.post.art ? 5 : 0);
-  const dwell = 1500 + words * 210;
+  const dwell = 1100 + words * 130;
   useEffect(() => {
     if (!auto || paused || at >= items.length - 1) return;
     const t = setTimeout(() => go(at + 1), dwell);
@@ -125,7 +127,11 @@ export function Feed({ s, paused, act, onNext }: Props) {
     </>
   );
   return (
-    <section className="flex h-dvh flex-col justify-end bg-[linear-gradient(180deg,var(--sky1)_18%,color-mix(in_srgb,var(--sky1)_45%,transparent)_60%,transparent)] pb-4 md:pb-6" aria-label={`The feed, ${m.year} quarter ${m.quarter}`} onPointerDown={() => setAuto(false)} onWheel={() => setAuto(false)}>
+    <section className="flex h-dvh flex-col justify-end bg-[linear-gradient(180deg,var(--sky1)_18%,color-mix(in_srgb,var(--sky1)_45%,transparent)_60%,transparent)] pb-4 md:pb-6" aria-label={`The feed, ${m.year} quarter ${m.quarter}`} onTouchStart={(e) => { const t = e.touches[0]; from.current = [t.clientX, t.clientY]; }}
+      onTouchEnd={(e) => { // The reflex: up is the next one
+        const t = e.changedTouches[0], dx = t.clientX - from.current[0], dy = t.clientY - from.current[1], card = (e.target as HTMLElement).closest('.post');
+        if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.5 && !(card && card.scrollHeight > card.clientHeight + 4)) go(Math.max(0, Math.min(items.length - 1, seen.current + (dy < 0 ? 1 : -1))));
+      }} onPointerDown={() => setAuto(false)} onWheel={() => setAuto(false)}>
       <div className="px-[max(5vw,16px)] pt-[84px] short:max-md:pt-[62px] [text-shadow:0_2px_18px_var(--sky1)] md:max-w-[62%] md:pt-6">
         <h1 className={`!leading-[.92] ${m.headline.length > 40 ? 'text-[34px] md:text-[min(clamp(44px,5vw,76px),8dvh)]' : 'text-[42px] md:text-[min(clamp(52px,6vw,92px),9dvh)]'}`}>{m.headline}</h1>
         <p className="mt-2 max-w-[34em] text-pretty text-[17px] leading-[1.35] max-md:line-clamp-2 short:max-md:hidden md:mt-3 md:text-[21px]">{m.subheadline}</p>

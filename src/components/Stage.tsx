@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as E from '../store/engine';
 import type { GameState } from '../types/game';
 import { Scene, useView } from './Scene';
@@ -15,20 +15,41 @@ interface Props {
   visitor?: ReactNode;
   /** split: the scene keeps the left side, words sit right. over: children lie across the whole picture. */
   layout?: 'split' | 'over';
+  /** Changes with every new screen. A thumb still tapping the last one must not answer this one */
+  screen?: string;
   children: ReactNode;
 }
 
 /** The set. It never leaves the screen: every moment of the game is a different shot of the same roof. */
-export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', children }: Props) {
+export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', screen = '', children }: Props) {
   useLayoutEffect(() => { document.documentElement.dataset.era = eraOf(s.qi); }, [s.qi]);
   const guests = useMemo(() => E.guests(s), [s]);
   const view = useView(s, guests, look, shot === 'feed');
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = main.current!;
+    el.dataset.fresh = '';
+    const born = performance.now(), open = () => { delete el.dataset.fresh; };
+    let t = setTimeout(open, 420);
+    // A thumb that is still drumming gets a little longer, but never locks itself out
+    const again = () => { if ('fresh' in el.dataset && performance.now() - born < 1800) { clearTimeout(t); t = setTimeout(open, 420); } };
+    window.addEventListener('pointerdown', again);
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', again); };
+  }, [screen]);
+  // On a phone the panel climbs with the text. The bars and the ads ride on its edge
+  useLayoutEffect(() => {
+    if (layout !== 'split') return;
+    const el = main.current!, put = () => document.documentElement.style.setProperty('--edge', `${el.offsetTop}px`);
+    const o = new ResizeObserver(put);
+    o.observe(el); put();
+    return () => o.disconnect();
+  }, [layout, screen]);
   const keep = useCallback((e: React.UIEvent) => e.stopPropagation(), []);
   return (
     <div className={`stage ${layout}`}>
       <div className="set"><div className="camera" data-shot={shot}><Scene {...view} /></div>{visitor && <div className="absolute inset-0 md:right-[min(47vw,700px)]">{visitor}</div>}</div>
       {hud && <div className="hud">{hud}</div>}
-      {layout === 'split' ? <main className="side" onScroll={keep}>{children}</main> : <main className="relative z-[4] min-h-dvh">{children}</main>}
+      {layout === 'split' ? <main ref={main} className="side" onScroll={keep}>{children}</main> : <main ref={main} className="relative z-[4] min-h-dvh">{children}</main>}
     </div>
   );
 }

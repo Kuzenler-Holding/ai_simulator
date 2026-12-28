@@ -47,6 +47,8 @@ export interface SocialPost {
   rumor?: boolean;
   /** Triggered by a player decision */
   mine?: boolean;
+  /** The answer of yours it is about, and who was there */
+  about?: { who: CastId; label: string };
   qi?: number;
   art?: ArtId;
   /** The top one or two replies, [handle, text] */
