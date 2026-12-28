@@ -22,11 +22,15 @@ interface Props {
 }
 
 const SHOW = 20, COMMIT = 110, FLICK = 650;
-/** Where each answer lives: left, right, up. */
-const DIR = [{ x: -1, y: 0 }, { x: 1, y: 0 }, { x: 0, y: -1 }];
-const AREA = ['left', 'right', 'third'];
-const ARROW = ['M9 1v12L1 7z', 'M5 1v12l8-6z', 'M1 9.500h12L7 1.500z'];
-const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp'];
+/** Four answers, four corners of the card. */
+const DIR = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 }];
+const AREA = ['a', 'b', 'c', 'd'];
+const ARROW = ['M1 1h10L1 11z', 'M13 1v10L3 1z', 'M1 13V3l10 10z', 'M13 13H3L13 3z'];
+/** Which corner an arrow key moves to from the current one (-1 is the middle). */
+const STEP: Record<string, (i: number) => number> = {
+  ArrowLeft: (i) => (i < 0 ? 0 : i & 2), ArrowRight: (i) => (i < 0 ? 1 : i | 1),
+  ArrowUp: (i) => (i < 0 ? 0 : i & 1), ArrowDown: (i) => (i < 0 ? 2 : i | 2),
+};
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function DecisionCard(props: Props) {
@@ -55,7 +59,7 @@ function Card({ event, speaker, speakerName, because, locks, resolved, onLean, o
   }, [choices, onLean]);
 
   const settle = useCallback((i: number) => {
-    const to = i < 0 || still ? { x: 0, y: 0 } : { x: DIR[i].x * 20, y: DIR[i].y * 22 };
+    const to = i < 0 || still ? { x: 0, y: 0 } : { x: DIR[i].x * 20, y: DIR[i].y * 12 };
     const how = { type: 'spring' as const, duration: 0.25, bounce: i < 0 ? 0.25 : 0 };
     animate(x, to.x, how);
     animate(y, to.y, how);
@@ -119,14 +123,13 @@ function Card({ event, speaker, speakerName, because, locks, resolved, onLean, o
         if ((e.key === 'Enter' || e.key === ' ') && !onControl) { e.preventDefault(); next(); }
         return;
       }
-      const dir = KEYS.indexOf(e.key), num = '123'.indexOf(e.key);
+      const dir = STEP[e.key]?.(leanRef.current) ?? -1, num = '1234'.indexOf(e.key);
       if (dir >= 0 && choices[dir]) {
         e.preventDefault();
-        if (leanRef.current === dir) return void commit(dir);
         point(dir);
         buttons.current[dir]?.focus({ preventScroll: true });
       } else if (num >= 0 && choices[num]) commit(num);
-      else if (e.key === 'Escape' || e.key === 'ArrowDown') {
+      else if (e.key === 'Escape') {
         point(-1);
         if (buttons.current.includes(el as HTMLButtonElement)) (el as HTMLElement).blur();
       } else if (e.key === 'Enter' && !onControl && leanRef.current >= 0) { e.preventDefault(); commit(leanRef.current); }
@@ -137,8 +140,8 @@ function Card({ event, speaker, speakerName, because, locks, resolved, onLean, o
 
   const side = (i: PanInfo) => {
     const { x: dx, y: dy } = i.offset;
-    if (choices[2] && dy < -SHOW && -dy > Math.abs(dx)) return 2;
-    return Math.abs(dx) > SHOW ? (dx < 0 ? 0 : 1) : -1;
+    if (Math.hypot(dx, dy) < SHOW) return -1;
+    return (dx < 0 ? 0 : 1) + (dy < 0 ? 0 : 2);
   };
   const pan = (_: unknown, i: PanInfo) => {
     if (busy.current || resolved) return;
@@ -146,15 +149,15 @@ function Card({ event, speaker, speakerName, because, locks, resolved, onLean, o
     const drag = s >= 0 && locks[choices[s].id] ? 0.3 : 1;
     if (!still) {
       x.set(i.offset.x * drag);
-      y.set((choices[2] ? Math.min(12, i.offset.y) : 0) * drag);
+      y.set(i.offset.y * 0.7 * drag);
     }
     setLean(s);
   };
   const panEnd = (_: unknown, i: PanInfo) => {
     if (busy.current || resolved) return;
     const s = side(i);
-    const along = s < 0 ? 0 : i.offset.x * DIR[s].x + i.offset.y * DIR[s].y;
-    const speed = s < 0 ? 0 : i.velocity.x * DIR[s].x + i.velocity.y * DIR[s].y;
+    const along = s < 0 ? 0 : Math.hypot(i.offset.x, i.offset.y);
+    const speed = s < 0 ? 0 : (i.velocity.x * DIR[s].x + i.velocity.y * DIR[s].y) / 1.4;
     if (s >= 0 && !locks[choices[s].id] && (along >= COMMIT || speed >= FLICK)) commit(s);
     else point(-1);
   };
@@ -189,12 +192,12 @@ function Card({ event, speaker, speakerName, because, locks, resolved, onLean, o
             <div className="face relative">
               <div className="absolute inset-px rounded-(--corner) bg-[color-mix(in_srgb,var(--paper)_80%,var(--ink))]" aria-hidden="true" />
               <motion.div onPan={pan} onPanEnd={panEnd} aria-hidden="true"
-                style={{ x, y, rotate, rotateY: turn, opacity: fade, transformOrigin: '50% 135%', touchAction: choices[2] ? 'none' : 'pan-y' }}
+                style={{ x, y, rotate, rotateY: turn, opacity: fade, transformOrigin: '50% 135%', touchAction: 'none' }}
                 className="absolute inset-0 cursor-grab select-none overflow-hidden rounded-(--corner) bg-(--field-2) active:cursor-grabbing">
                 <div className="absolute inset-0"><Portrait id={speaker} look={lean < 0 ? 0 : DIR[lean].x} mood="neutral" /></div>
                 <div className="absolute inset-x-0 bottom-0 bg-(--paper) px-4 py-2.5">
                   <motion.p key={lean} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}
-                    className={`leading-tight ${lean === 0 ? 'text-right' : lean === 2 ? 'text-center' : ''} ${shown ? 'text-[20px] font-bold' : 'text-[17px] font-semibold'}`}>
+                    className={`leading-tight ${lean >= 0 && DIR[lean].x < 0 ? 'text-right' : ''} ${shown ? 'text-[20px] font-bold' : 'text-[17px] font-semibold'}`}>
                     {shown ? locks[shown.id] ?? shown.label : speakerName}
                   </motion.p>
                 </div>
@@ -217,12 +220,12 @@ function Answer({ i, choice, lock, active, refTo, onPoint, onPick }: {
 }) {
   const note = lock ?? choice.subtext;
   return (
-    <button ref={refTo} aria-disabled={!!lock || undefined} aria-keyshortcuts={`${i + 1} ${KEYS[i]}`} style={{ gridArea: AREA[i] }}
+    <button ref={refTo} aria-disabled={!!lock || undefined} aria-keyshortcuts={`${i + 1}`} data-side={DIR[i].x < 0 ? 'left' : 'right'} style={{ gridArea: AREA[i] }}
       onClick={() => onPick(i)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && onPoint(i)} onBlur={() => onPoint(-1)}
       onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(i)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(-1)}
-      className={`answer btn flex items-center gap-3 ${i === 0 ? 'text-left min-[900px]:text-right' : i === 1 ? 'flex-row-reverse text-left' : 'justify-center text-left'} ${lock ? 'locked' : active ? 'on' : ''}`}>
+      className={`answer btn flex items-center gap-3 ${DIR[i].x < 0 ? 'text-left min-[900px]:text-right' : 'flex-row-reverse text-left'} ${lock ? 'locked' : active ? 'on' : ''}`}>
       <svg viewBox="0 0 14 14" width="13" height="13" fill="currentColor" aria-hidden="true" className="shrink-0"><path d={ARROW[i]} /></svg>
-      <span className={i < 2 ? 'flex-1' : ''}>
+      <span className="flex-1">
         <span className={lock ? 'line-through decoration-1' : ''}>{choice.label}</span>
         {note && <span className="mt-1 block text-[16px] font-[450] leading-snug">{note}</span>}
       </span>

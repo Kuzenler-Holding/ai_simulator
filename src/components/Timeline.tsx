@@ -27,18 +27,18 @@ export function Timeline({ qi, trail, route, variant = 'slim', className = '' }:
   }, []);
 
   const full = variant === 'full', phone = w < 640;
-  const gap = full ? (phone ? 26 : 36) : phone ? 8 : 15;
+  const gap = full ? (phone ? 24 : 32) : phone ? 7 : 13;
   const top = full ? 20 : phone ? 12 : 14;
   const names = full || !phone;
   const left = 10, right = names ? (full && !phone ? 128 : 96) : 10;
-  const base = top + gap * 3;
+  const base = top + gap * 4;
   const h = base + (full ? 42 : phone ? 24 : 27);
   const X = (i: number) => left + (i * (w - left - right)) / LAST_QI;
-  const Y = (r: RouteId | null | undefined) => (r ? top + ROUTE_IDS.indexOf(r) * gap : top + gap * 1.5);
+  const Y = (r: RouteId | null | undefined) => (r ? top + ROUTE_IDS.indexOf(r) * gap : top + gap * 2);
   const now = trail[qi] ?? route ?? null;
   const stops = MARKET.slice(0, qi + 1).map((_, i) => (i === qi ? now : trail[i] ?? null));
   const ink = 'var(--ink)';
-  const size = full ? (phone ? 15 : 18) : 14;
+  const size = full ? (phone ? 15 : 18) : 13;
   const thick = full ? 7 : phone ? 4 : 5;
 
   /** Leave the stop level, cross at a steep angle, arrive level: how a printed line map bends. */

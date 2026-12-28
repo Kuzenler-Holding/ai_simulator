@@ -7,12 +7,12 @@ export const fx = (cash: number, sanity: number, authenticity: number, aiSkill: 
   return d;
 };
 
-const ROUTE: Record<'B' | 'G' | 'H' | 'T', RouteId> = { B: 'builder', G: 'hustler', H: 'human', T: 'trader' };
+const ROUTE: Record<'B' | 'G' | 'H' | 'T' | 'O', RouteId> = { O: 'offline', B: 'builder', G: 'hustler', H: 'human', T: 'trader' };
 type Extra = Partial<Omit<EventChoice, 'id' | 'label' | 'effects' | 'outcomeText' | 'route'>>;
 type RawChoice = Omit<EventChoice, 'id'>;
 
-/** route: B builder, G grifter, H human, T speculator, '' neutral */
-export const ch = (route: 'B' | 'G' | 'H' | 'T' | '', label: string, effects: StatDelta, outcomeText: string, extra: Extra = {}): RawChoice => ({
+/** route: B builder, G grifter, H human, T speculator, O stays out of it, '' neutral */
+export const ch = (route: 'B' | 'G' | 'H' | 'T' | 'O' | '', label: string, effects: StatDelta, outcomeText: string, extra: Extra = {}): RawChoice => ({
   label, effects, outcomeText, ...(route ? { route: ROUTE[route] } : {}), ...extra,
 });
 
@@ -31,5 +31,5 @@ export const ev = (
   choices: RawChoice[], opts: Opts = {},
 ): GameEvent => ({
   id, year, quarter, tag, title, description, ...opts,
-  choices: choices.map((c, i) => ({ id: 'abc'[i], ...c })),
+  choices: choices.map((c, i) => ({ id: 'abcd'[i], ...c })),
 });

@@ -1,6 +1,6 @@
 import type { EndingDef } from '../types/game';
 
-/** The seven endings */
+/** Endings: the broad shape of a life. data/lives.ts fills in the rest from what the player actually did. */
 export const ENDINGS: EndingDef[] = [
   {
     id: 'silicon_ghost', title: 'Silicon Valley Ghost', stamp: 'Cashed out', cast: 'suit',
@@ -31,6 +31,11 @@ export const ENDINGS: EndingDef[] = [
     id: 'certified_human', title: 'Certified Actual Human', stamp: '100% handmade', cast: 'granny',
     text: 'While everyone else tried to be faster, you slowed down. Your crooked mugs, your handwriting and the time you sneezed on a live stream became a brand.',
     epilogue: 'A bank called you in for an advert, for the role of "real person." At the audition they found you very convincing.',
+  },
+  {
+    id: 'last_natural', title: 'The One Who Missed It', stamp: 'Never logged in', cast: 'rosa',
+    text: 'There was a revolution. It was on every screen, in every meeting and in most dreams. You heard about it from other people, usually over soup.',
+    epilogue: 'Historians have asked to talk to you. You told them that you remember those years very well. There was a lot of weather.',
   },
   {
     id: 'agi_pet', title: 'House Pet of the AGI', stamp: 'Alive', cast: 'model',

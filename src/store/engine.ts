@@ -23,8 +23,18 @@ export const TUNING = {
   loanMax: 3000,
   loanInterest: 0.1,
   fireSale: 0.85,
-  baseSanityDrain: [3, 4, 5, 6, 7, 5], // 2022 .. 2027
+  baseSanityDrain: [2, 3, 3, 4, 4, 3], // 2022 .. 2027
   exposedAt: 20,
+  /** What a new account may put into one stock per quarter, and how many cards fit in the room */
+  nvdaPerQuarter: 1000,
+  maxGpus: 6,
+  /** Life gets more expensive once there is money: share of everything above the threshold, per quarter */
+  lifestyle: { above: 5000, rate: 0.06 },
+  hustleIncome: 0.8,
+  hustleDrain: 0.65,
+  /** Card effects are written as jokes first; these keep big paydays and bad moods in proportion */
+  cardCash: { above: 300, share: 0.55 },
+  cardStress: 0.7,
   cardsPerQuarter: 4,
   /** 2023 Q4: from here the leading storyline deals its own cards and perk */
   routeStart: 4,
@@ -34,7 +44,7 @@ export function initialState(): GameState {
   return {
     phase: 'CLASS_SELECT', classId: null, qi: 0,
     stats: { cash: 0, sanity: 70, authenticity: 60, aiSkill: 20, hype: 20 },
-    flags: [], origins: {}, routePoints: { builder: 0, hustler: 0, human: 0, trader: 0 }, route: null, trail: [], deck: [], deckPos: 0, resolved: null, seen: [],
+    flags: [], origins: {}, routePoints: { builder: 0, hustler: 0, human: 0, trader: 0, offline: 0 }, route: null, trail: [], deck: [], deckPos: 0, resolved: null, seen: [],
     nvdaShares: 0, nvdaBasis: 0, gpus: 0, gpuBasis: 0, gpusSold: 0, gpuProfit: 0, stockProfit: 0,
     sub: 0, hustles: [], exits: 0, debt: 0, time: 0, salary: 0, radar: 0, familyPressure: 0, ultimatums: 0,
     earnedThisQuarter: 0, actions: {}, pendingMinigame: null, minigameResults: {}, summary: null,
@@ -54,10 +64,21 @@ export function rand(s: GameState): number {
 export const market = (s: GameState) => MARKET[s.qi];
 export const hasFlag = (s: GameState, f: string) => s.flags.includes(f);
 const addFlag = (s: GameState, f: string) => { if (!hasFlag(s, f)) s.flags.push(f); };
+/** Systems arrive one at a time so the first quarters stay simple. */
+export const unlocked = { nvda: (qi: number) => qi >= 1, loan: (qi: number) => qi >= 1, gpu: (qi: number) => qi >= 3 };
 export const gpuSellPrice = (s: GameState) => Math.round(market(s).gpuPrice * (1 - TUNING.gpuSpread) * (market(s).gpuPremium ?? 1));
 export const gpuBuyPrice = (s: GameState) => market(s).gpuPrice;
 export const portfolioValue = (s: GameState) => s.nvdaShares * market(s).nvdaPrice;
 export const netWorth = (s: GameState) => s.stats.cash + portfolioValue(s) + s.gpus * gpuSellPrice(s) - s.debt;
+
+/** The effects of a choice as they actually land. */
+export function landed(d: StatDelta): StatDelta {
+  const { above, share } = TUNING.cardCash;
+  const out = { ...d };
+  if (d.cash && d.cash > above) out.cash = Math.round((above + (d.cash - above) * share) / 10) * 10;
+  if (d.sanity && d.sanity < 0) out.sanity = Math.round(d.sanity * TUNING.cardStress);
+  return out;
+}
 
 function applyDelta(s: GameState, d: StatDelta) {
   (Object.keys(d) as StatKey[]).forEach((k) => {
@@ -158,7 +179,8 @@ export function choose(s: GameState, choiceId: string) {
   const c = event.choices.find((x) => x.id === choiceId)!;
   const before = { ...s.stats };
   const notes: string[] = [];
-  applyDelta(s, c.effects);
+  const effects = landed(c.effects);
+  applyDelta(s, effects);
   c.addFlags?.forEach((f) => { addFlag(s, f); s.origins[f] = { qi: s.qi, label: c.label }; });
   if (c.route) s.routePoints[c.route] += 1;
   if (c.removeFlags) s.flags = s.flags.filter((f) => !c.removeFlags!.includes(f));
@@ -167,12 +189,13 @@ export function choose(s: GameState, choiceId: string) {
     notes.push(c.radar > 0 ? 'The Optimization Radar moves closer.' : 'The Optimization Radar looks elsewhere.');
   }
   runSpecial(s, c, notes);
-  if ((c.effects.cash ?? 0) > 0) s.earnedThisQuarter += c.effects.cash!;
+  if ((effects.cash ?? 0) > 0) s.earnedThisQuarter += effects.cash!;
   if (c.socialPostTrigger) s.feed.unshift({ ...c.socialPostTrigger, mine: true, qi: s.qi });
   const applied: StatDelta = {};
   (Object.keys(before) as StatKey[]).forEach((k) => { const d = s.stats[k] - before[k]; if (Math.round(d)) applied[k] = d; });
   s.seen.push(event.id);
-  s.decisions.push({ qi: s.qi, title: event.title, label: c.label });
+  const weight = Math.round((Object.keys(applied) as StatKey[]).reduce((n, k) => n + Math.abs(applied[k]!) / (k === 'cash' ? 60 : 1), 0));
+  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight });
   s.resolved = { choiceId, applied, notes };
   checkSanity(s);
 }
@@ -250,7 +273,7 @@ export function hustleGross(s: GameState, h: Hustle, startQi: number): number {
   const guru = h.id === 'prompt_ebook' && hasFlag(s, 'prompt_guru') ? 1.3 : 1;
   const vibe = h.id === 'vibe_saas' && (hasFlag(s, 'real_coder') || hasFlag(s, 'vibe_native')) ? 1.2 : 1;
   const perk = s.route === 'builder' && h.kind === 'tech' ? 1.2 : s.route === 'hustler' && h.kind === 'content' ? 1.25 : 1;
-  return perk * h.baseIncome * saturation(h, s.qi) * (0.55 + aiSkill / 130) * (0.75 + hype / 150) * sub * guru * vibe;
+  return TUNING.hustleIncome * perk * h.baseIncome * saturation(h, s.qi) * (0.55 + aiSkill / 130) * (0.75 + hype / 150) * sub * guru * vibe;
 }
 
 export const hustleNet = (s: GameState, h: Hustle, startQi: number) => Math.round(hustleGross(s, h, startQi) - h.monthlyUpkeep * 3);
@@ -306,7 +329,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { id: 'grass', label: 'Touch grass', hint: 'A walk without your phone restores sanity', max: 2, effect: () => ({ sanity: 11, hype: -2 }) },
   { id: 'human', label: 'Write something yourself', hint: 'Slow and boring, and people can tell it was you', max: 1, effect: () => ({ authenticity: 7, sanity: -1 }) },
   { id: 'posting', label: 'Post to the feed', hint: 'More hype, mild shame', max: 1, effect: (s) => ({ hype: s.classId === 'neet' ? 13 : 10, authenticity: -2, sanity: -2 }) },
-  { id: 'gig', label: 'Take a one-off gig', hint: 'Quick cash, better with AI skill', max: 2, effect: (s) => ({ cash: Math.round((90 + s.stats.aiSkill * 4) * (1 + s.qi * 0.03)), sanity: -5 }) },
+  { id: 'gig', label: 'Take a one-off gig', hint: 'Quick cash, better with AI skill', max: 2, effect: (s) => ({ cash: Math.round((90 + (s.route === 'offline' ? Math.max(s.stats.authenticity, s.stats.aiSkill) : s.stats.aiSkill) * 4) * (1 + s.qi * 0.03)), sanity: s.route === 'offline' ? -3 : -5 }) },
 ];
 
 export function quickAction(s: GameState, id: string) {
@@ -322,12 +345,14 @@ export function quickAction(s: GameState, id: string) {
 
 // ------------------------------------------------------------------ stocks, cards, loans, subscriptions
 const tradeFee = (s: GameState) => (s.route === 'trader' ? 0 : TUNING.tradeFee);
+export const nvdaRoom = (s: GameState) => TUNING.nvdaPerQuarter - (s.actions.nvda ?? 0);
 export function buyNvda(s: GameState, dollars: number) {
-  const spend = Math.min(dollars, s.stats.cash);
+  const spend = Math.min(dollars, s.stats.cash, nvdaRoom(s));
   if (spend < 1) return;
   s.stats.cash -= spend;
   s.nvdaShares += (spend * (1 - tradeFee(s))) / market(s).nvdaPrice;
   s.nvdaBasis += spend;
+  s.actions.nvda = (s.actions.nvda ?? 0) + spend;
 }
 export function sellNvda(s: GameState, fraction: number) {
   if (s.nvdaShares <= 0) return;
@@ -342,7 +367,7 @@ export function sellNvda(s: GameState, fraction: number) {
 }
 export function buyGpu(s: GameState) {
   const p = gpuBuyPrice(s);
-  if (s.stats.cash < p) return;
+  if (s.stats.cash < p || s.gpus >= TUNING.maxGpus) return;
   s.stats.cash -= p;
   s.gpus += 1;
   s.gpuBasis += p;
@@ -380,8 +405,9 @@ export const expensesNow = (s: GameState) => {
   if (s.classId === 'white_collar' && hasFlag(s, 'laid_off')) e *= 0.62;
   return Math.round(e + s.ultimatums * 200);
 };
+export const lifestyle = (s: GameState) => Math.round(Math.max(0, netWorth(s) - TUNING.lifestyle.above) * TUNING.lifestyle.rate);
 export const salaryNow = (s: GameState) => Math.round(s.salary * 1.02 ** s.qi);
-export const gpuRent = (s: GameState) => Math.round(s.gpus * (hasFlag(s, 'local_llm_nerd') ? 190 : 150));
+export const gpuRent = (s: GameState) => Math.round(s.gpus * (hasFlag(s, 'local_llm_nerd') ? 150 : 115));
 export const gpuPower = (s: GameState) => s.gpus * (s.classId === 'neet' ? 65 : 55);
 
 // ------------------------------------------------------------------ end of quarter
@@ -426,7 +452,7 @@ export function settleQuarter(s: GameState) {
     a.earned += net;
     a.lastNet = net;
     s.earnedThisQuarter += Math.max(0, net);
-    slopDrain += h.sanityDrainPerQuarter * (ran ? 1 : 0.4);
+    slopDrain += h.sanityDrainPerQuarter * TUNING.hustleDrain * (ran ? 1 : 0.4);
     if (h.kind !== 'human' && sat < 0.6) {
       s.stats.hype = clamp(s.stats.hype - 5);
       if (sat + h.slopPenaltyRate >= 0.6) sum.alerts.push({ title: 'The market is full of slop', text: `Everybody does ${h.name} now. Income is falling fast and hype is following it down.`, tone: 'bad' });
@@ -440,6 +466,8 @@ export function settleQuarter(s: GameState) {
   }
   if (s.gpus > 0) line(`Renting out ${s.gpus} graphics card${s.gpus > 1 ? 's' : ''}`, gpuRent(s) - gpuPower(s), 'After electricity');
   line(s.classId === 'neet' ? 'House money, internet, energy drinks' : 'Rent, bills, groceries', -expensesNow(s));
+  const extra = lifestyle(s);
+  if (extra > 0) line('Lifestyle', -extra, 'You used to be fine without this');
   if (s.sub) line(`AI subscription ($${s.sub}/month)`, -s.sub * 3);
   if (s.debt > 0) line('Loan interest', -Math.round(s.debt * TUNING.loanInterest * (s.route === 'trader' ? 0.5 : 1)));
 
@@ -449,6 +477,7 @@ export function settleQuarter(s: GameState) {
   if (heavy) { drain += 3; sum.lines.push({ label: 'Checking the chart', note: 'Most of your money is in one stock: sanity −3', tone: 'bad' }); }
   if (m.year === 2026 && s.sub !== 200) { drain += 3; sum.lines.push({ label: 'Ads everywhere', note: 'No ad-free plan: sanity −3', tone: 'bad' }); }
   if (hasFlag(s, 'real_cat')) { drain -= 3; sum.lines.push({ label: 'Render slept on your lap', note: 'Cat: sanity +3', tone: 'good' }); }
+  if (s.route === 'offline') drain -= 3;
   if (s.route === 'human') { drain -= 2; s.stats.authenticity = clamp(s.stats.authenticity + 2); }
   s.stats.sanity = clamp(s.stats.sanity - drain);
   s.stats.aiSkill = clamp(s.stats.aiSkill + (s.sub === 200 ? 6 : s.sub === 20 ? 3 : 0));
@@ -541,7 +570,7 @@ export function advance(s: GameState) {
   }
 }
 
-export const ENDING_RULES = { silicon: 30000, slop: 11000, slopAuth: 30, gpuProfit: 4500, gpuSold: 6, craftAuth: 70, dinoAuth: 60 };
+export const ENDING_RULES = { silicon: 50000, slop: 12000, slopAuth: 30, gpuProfit: 4500, gpuSold: 6, craftAuth: 70, dinoAuth: 60, naturalSkill: 40 };
 
 export function pickEnding(s: GameState): string {
   const w = netWorth(s);
@@ -549,8 +578,9 @@ export function pickEnding(s: GameState): string {
   const { authenticity } = s.stats;
   if (w >= r.slop && authenticity <= r.slopAuth) return 'slop_emperor';
   if (s.gpuProfit >= r.gpuProfit && s.gpusSold >= r.gpuSold) return 'gpu_smuggler';
-  if (w >= r.silicon && (hasFlag(s, 'bought_deepseek_dip') || hasFlag(s, 'clean_exit'))) return 'silicon_ghost';
-  if (hasFlag(s, 'human_craft_pivot') && authenticity >= r.craftAuth) return 'certified_human';
+  if (s.route === 'offline' && s.stats.aiSkill < r.naturalSkill) return 'last_natural';
+  if (authenticity >= r.craftAuth && (s.route === 'human' || (hasFlag(s, 'human_craft_pivot') && w < r.silicon))) return 'certified_human';
   if (s.classId === 'white_collar' && !hasFlag(s, 'laid_off') && authenticity >= r.dinoAuth) return 'last_dinosaur';
+  if (w >= r.silicon && (hasFlag(s, 'bought_deepseek_dip') || hasFlag(s, 'clean_exit'))) return 'silicon_ghost';
   return 'agi_pet';
 }

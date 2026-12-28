@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { App } from './App';
 import './index.css';
-import { Preview } from './preview';
 
-createRoot(document.getElementById('root')!).render(<Preview spec={new URLSearchParams(location.search).get('preview') ?? 'select'} />);
+createRoot(document.getElementById('root')!).render(<App />);

@@ -17,8 +17,8 @@ export type EraTheme = 'classic_2022' | 'hype_2023' | 'purple_2024' | 'agent_202
 export type MiniGameId = 'detector' | 'real_or_slop' | 'vibe_fix';
 export type Platform = 'X' | 'LinkedIn' | 'Reddit';
 export type SubTier = 0 | 20 | 200;
-/** The four timelines a run can bend towards. */
-export type RouteId = 'builder' | 'hustler' | 'human' | 'trader';
+/** The five timelines a run can bend towards. */
+export type RouteId = 'builder' | 'hustler' | 'human' | 'trader' | 'offline';
 
 export interface StatDelta {
   cash?: number;
@@ -205,7 +205,8 @@ export interface GameState {
   summary: QuarterSummary | null;
   feed: SocialPost[];
   history: { qi: number; netWorth: number; stats: Record<StatKey, number> }[];
-  decisions: { qi: number; title: string; label: string }[];
+  /** weight: how hard the decision hit, for the report card */
+  decisions: { qi: number; title: string; label: string; weight?: number }[];
   scandals: number;
   endingId: string | null;
   rng: number;

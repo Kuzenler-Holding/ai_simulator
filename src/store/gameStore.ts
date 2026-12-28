@@ -1,0 +1,38 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import type { CharacterClassId, GameState } from '../types/game';
+import * as E from './engine';
+
+interface Store {
+  game: GameState;
+  muted: boolean;
+  start(id: CharacterClassId): void;
+  /** Runs one engine rule on a copy of the state */
+  act(fn: (s: GameState) => void): void;
+  restart(): void;
+  toggleSound(): void;
+}
+
+/** localStorage can be blocked (private windows, embedded pages). The game then simply does not save. */
+const memory = new Map<string, string>();
+const storage: StateStorage = {
+  getItem: (k) => { try { return localStorage.getItem(k); } catch { return memory.get(k) ?? null; } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v); } catch { memory.set(k, v); } },
+  removeItem: (k) => { try { localStorage.removeItem(k); } catch { memory.delete(k); } },
+};
+
+export const useGame = create<Store>()(persist((set) => ({
+  game: E.initialState(),
+  muted: false,
+  start: (id) => set({ game: E.startGame(id, (Math.random() * 2 ** 31) | 0) }),
+  act: (fn) => set(({ game }) => { const next = structuredClone(game); fn(next); return { game: next }; }),
+  restart: () => set({ game: E.initialState() }),
+  toggleSound: () => set((s) => ({ muted: !s.muted })),
+}), {
+  name: 'survive-the-ai-age',
+  version: 1,
+  storage: createJSONStorage(() => storage),
+  partialize: ({ game, muted }) => ({ game, muted }),
+  // A save from an older version of the rules cannot be continued safely
+  migrate: () => ({ game: E.initialState(), muted: false }),
+}));
