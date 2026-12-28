@@ -4,8 +4,7 @@ import { quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
 import { sfx } from '../lib/audio';
 import type { GameEvent } from '../types/game';
-import { hintsFor } from './Meters';
-import { Say, STATS, StatIcon } from './ui';
+import { money, Say } from './ui';
 
 interface Props {
   event: GameEvent; speaker: CastId; speakerName: string; trust: number;
@@ -59,7 +58,9 @@ export function DecisionCard({ event, speaker, speakerName, trust, because, tip,
       <div className="min-h-3 flex-1 md:max-h-9 md:min-h-5" />
       <ol className="grid gap-2 md:gap-2.5">
         {choices.map((c, i) => {
-          const lock = locks[c.id], note = lock ?? c.subtext, touch = hintsFor(c);
+          const lock = locks[c.id], note = lock ?? c.subtext;
+          // What it does to you is yours to find out. Only a price is on the table beforehand
+          const price = -(c.effects.cash ?? 0);
           const gone = picked && picked !== c.id;
           return (
             <li key={c.id} style={{ transition: 'opacity .18s, transform .24s', ...(gone ? { opacity: 0, transform: 'translateX(40px)' } : undefined) }}>
@@ -68,7 +69,7 @@ export function DecisionCard({ event, speaker, speakerName, trust, because, tip,
                 className={`answer btn ${lock ? 'locked' : ''}`}>
                 <span className="cond num w-3 shrink-0 text-(--soft)" aria-hidden="true">{i + 1}</span>
                 <span className="flex-1"><span className={lock ? 'line-through' : ''}>{c.label}</span>{note && <span className="block text-[15px] font-[450] leading-snug text-(--soft) md:text-[16px]">{note}</span>}</span>
-                {!lock && <span className="flex shrink-0 items-center gap-1" aria-label={`Touches ${STATS.filter(({ key }) => touch[key]).map((x) => x.label.toLowerCase()).join(', ') || 'nothing'}`}>{STATS.filter(({ key }) => touch[key]).map(({ key }) => <span key={key} className="grid size-6 place-items-center rounded-full bg-[#0b1115] max-md:size-[21px]"><StatIcon k={key} size={touch[key] === 2 ? 16 : 11} /></span>)}</span>}
+                {!lock && price >= 100 && <span className="num shrink-0 text-[17px] font-bold text-(--soft)" aria-label={`Costs ${money(price)}`}>{money(price)}</span>}
               </button>
             </li>
           );

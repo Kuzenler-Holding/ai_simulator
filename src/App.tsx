@@ -9,7 +9,7 @@ import { EndingScreen } from './components/EndingScreen';
 import { Feed, PostCard } from './components/Feed';
 import { PromiseNight } from './components/Fire';
 import { HustleMarket, type Act } from './components/HustleMarket';
-import { Corner, hintsFor, Meters } from './components/Meters';
+import { Corner, Meters } from './components/Meters';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
@@ -91,7 +91,7 @@ export function App() {
   const who = event && speakerOf(event);
   // Until the footsteps, the counter does not know about the money either
   const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
-  const meters = <Meters qi={s.qi} stats={shown} hints={choice && !s.resolved ? hintsFor(choice) : {}} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
+  const meters = <Meters qi={s.qi} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
   const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
   const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
   const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
@@ -104,7 +104,7 @@ export function App() {
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
           <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} live={!flash}
-            tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. The icons show what it touches, not which way.' : undefined}
+            tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. Say what you would say.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
         )}
