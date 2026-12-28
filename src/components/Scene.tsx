@@ -2,7 +2,9 @@ import { memo, useMemo } from 'react';
 import type { CastId } from '../data/cast';
 import type { GameState } from '../types/game';
 import { thingsOf, type ThingId } from '../data/path';
+import { sceneOf, type Hour, type PlaceId, type Pose } from '../data/places';
 import { Portrait } from './Cast';
+import { Mess, Room, Sky, Table } from './Places';
 import { Thing } from './Things';
 
 /**
@@ -14,6 +16,7 @@ import { Thing } from './Things';
 export interface View {
   qi: number; classId: GameState['classId']; gpus: number; sanity: number; cash: number; hype: number; authenticity: number; aiSkill: number;
   roof: boolean; things: ThingId[]; cat: boolean; guests: CastId[]; photos: Photo[]; look?: number; phoneOut?: boolean;
+  place: PlaceId; hour: Hour; pose: Pose; wet: boolean;
 }
 /** One per quarter: whoever was there for the decision that weighed most. */
 export interface Photo { qi: number; who: CastId; tone: 'good' | 'bad'; label: string }
@@ -52,7 +55,7 @@ function City({ list, base, fill, pane, dim, t }: { list: Tower[]; base: number;
 
 /** The view for one screen shape. On a phone the Model stands right in your window. */
 const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean }) {
-  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut } = v;
+  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, place, hour, pose, wet } = v;
   const t = qi / 17, ex = phone ? 574 : 640, r = (118 + t * 150) * (phone ? 0.72 : 1), ey = phone ? 470 - t * 20 : 470 - t * 150, dawn = qi >= 17;
   const heat = 0.32 + (Math.max(0, Math.min(100, sanity)) / 100) * 0.92;
   const notes = Math.max(0, Math.min(6, Math.ceil(cash / 1400)));
@@ -87,6 +90,7 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
         <City list={NEAR} base={770} fill="var(--near)" pane={5} dim={0.9} t={t} />
         {qi >= 9 && !dawn && <Drones n={qi >= 13 ? 4 : 2} />}
       </g>
+      {!roof && <Sky hour={hour} wet={wet} qi={qi} storm={sanity < 25} />}
       {roof ? (
         <>
           <path fill="var(--roof)" d={`M-200 900V${GROUND}H60v-20h84v20H742l8-34h22l6 34h140v-46h64v46H1800V900Z`} />
@@ -98,6 +102,12 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} />}
           <Fire heat={heat} />
         </>
+      ) : place !== 'home' ? (
+        <g key={place} className="cut">
+          <Room place={place} hour={hour} />
+          <Table place={place} />
+          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} />}
+        </g>
       ) : (
         <>
           <Walls top={phone ? 344 : 118} right={phone ? 796 : 1540} />
@@ -109,11 +119,12 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}
           {cat && <path transform="translate(212 -146)" fill="#05080a" stroke="#b86a30" strokeWidth="1.500" d={`M516 ${GROUND}c-8-26 2-40 12-44l-2-14 8 8h8l8-8-1 16c8 10 10 28 8 42z`} />}
           <Prop who={classId} />
-          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} />}
+          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} />}
           <Desk gpus={gpus} heat={heat} />
+          <Mess sanity={sanity} cash={cash} />
           {things.filter((x) => WHERE[x][2] === 2).map((x) => <Placed key={x} id={x} />)}
-          {aiSkill >= 45 && <Helper x={366} y={560} />}
-          {aiSkill >= 70 && <Helper x={452} y={520} late />}
+          {aiSkill >= 45 && <Helper x={456} y={516} />}
+          {aiSkill >= 70 && <Helper x={262} y={500} late />}
         </>
       )}
       <rect y={GROUND + 6} x="-200" width="2100" height="130" fill="var(--roof)" />
@@ -231,7 +242,8 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
 );
 
 /** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
-function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolean; phone: boolean }) {
+function Survivor({ who, glitch, phone, pose = 'type' }: { who: View['classId']; glitch: boolean; phone: boolean; pose?: Pose }) {
+  const at = phone ? 'type' : pose;
   const jacket = { white_collar: ['#7f909c', '#b9c4ca', '#404753'], student: ['#435a74', '#5f7c9b', '#364451'], neet: ['#343831', '#4c5148', '#33363a'], bro: ['#2a3138', '#4a5661', '#3b4048'], artist: ['#8d918c', '#cdcfc6', '#4a4a50'] }[who ?? 'neet'];
   const skin = { white_collar: ['#d3ab8b', '#8f6a55'], student: ['#8f6b55', '#624d41'], neet: ['#d6c1ae', '#998174'], bro: ['#c4906a', '#7c5139'], artist: ['#d8b594', '#8f6a52'] }[who ?? 'neet'];
   const body = (
@@ -245,6 +257,7 @@ function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolea
       {/* the same people as on the first screen, from the side */}
       {who === 'neet' && <path fill="#343831" d="M-14-140Q-40-160-32-190-20-214 4-212 22-208 28-196L10-186 0-150 4-142Z" />}
       {who === 'student' && <><path fill="#74683b" d="M-58-132q-2-10 10-11l22 1 4 78h-34Z" /><path fill="#9a8a4e" d="M-58-132q-2-10 10-11l4 0-6 79h-6Z" /><path fill="none" stroke="#9a8a4e" strokeWidth="8" d="M-16-146Q8-128-2-88" /></>}
+      <g className="nod" style={{ transform: `rotate(${{ type: 0, think: -7, low: 24, proud: -12 }[at]}deg)`, transformOrigin: '0px -150px' }}>
       <path fill={skin[1]} d="M-6-160 6-172 12-146-8-142Z" />
       {who === 'student' && <g fill="#824c35"><circle cx="-18" cy="-184" r="15" /><circle cx="-17" cy="-166" r="10" /></g>}
       {who === 'artist' && <path fill="#1c1d22" d="M8-196Q-26-200-26-172L-24-148Q-14-140 0-150V-176Z" />}
@@ -256,9 +269,21 @@ function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolea
       {(who === 'neet' || !who) && <><path fill="#6b5a45" d="M29-180Q22-196 4-194L-6-180-4-150 6-146 4-166 12-182Z" /><path fill="#6b5a45" d="M28-160 26-148 16-144 6-150 14-156Z" opacity=".7" /><path fill="none" stroke="#2a2d2f" strokeWidth="6" d="M0-168Q-6-214 16-208" /><rect x="-8" y="-182" width="14" height="22" rx="6" fill="#5f8f86" /><path fill="none" stroke="#2a2d2f" strokeWidth="2.500" d="M0-162Q8-146 26-150" /><path fill="none" stroke="#2a2d2f" strokeWidth="3" d="M30-176H17V-165H29M17-172H4" /></>}
       {who === 'bro' && <><path fill="#3a302a" d="M30-183Q24-199 4-198-20-196-19-172L-10-156-2-160 0-176Q14-186 30-183Z" /><path fill="#1f2326" d="M31-177 14-176 15-167Q22-162 29-168Z" /><path stroke="#c2a45c" strokeWidth="3" d="M31-177 0-174" /><path fill="none" stroke="#c2a45c" strokeWidth="4" d="M-2-146Q12-128 20-142" /><path fill="#dfe2dd" d="M0-170h5l1 14h-4Z" /></>}
       {who === 'artist' && <><path fill="#2b2c33" d="M28-180Q18-198-4-194L-14-176-12-148Q0-142 4-154L2-174Q14-184 28-180Z" /><path fill="#8f4247" d="M32-186Q28-206 2-208-30-210-34-190-32-182-18-184 8-196 32-186Z" /><path fill="#ab5d5e" d="M-34-190Q-30-210 2-208-14-202-18-184-32-182-34-190Z" /><path fill="#8f4247" d="M-14-148Q4-134 22-146L22-138Q4-124-16-138Z" /></>}
+      </g>
+      {at === 'type' ? <>
       <path fill={jacket[1]} d="M-4-136 12-138 50-104 60-96 54-86 40-90 0-112Z" />
       <path fill="#d08140" d="M12-138 50-104 60-96 59-94 48-101 10-135Z" />
       <path fill={skin[0]} d="M56-98 68-96 72-88 60-85 54-88Z" />
+      </> : at === 'think' ? <>
+        <path fill={jacket[1]} d="M-6-134 12-138 54-92 42-80 30-84 0-110Z" /><path fill={jacket[0]} d="M54-92 44-80 30-88 20-134 32-138Z" /><path fill="#d08140" d="M12-138 54-92 32-138 30-138 48-100 14-136Z" />
+        <path fill={skin[0]} d="M18-148 30-150 36-140 32-132 20-134Z" />
+      </> : at === 'low' ? <>
+        <path fill={jacket[0]} d="M4-132 20-134 60-90 50-80 34-86Z" /><path fill={jacket[1]} d="M60-90 48-80 36-92 34-146 46-150Z" /><path fill="#d08140" d="M46-150 60-90 57-88 42-148Z" />
+        <path fill={skin[0]} d="M32-148 46-152 48-168 38-176 28-166Z" />
+      </> : <>
+        <path fill={jacket[1]} d="M-4-124 10-142 44-156 52-142 18-116Z" /><path fill={jacket[1]} d="M38-146 40-196 54-198 54-146Z" /><path fill="#d08140" d="M54-198 54-144 50-142 51-198Z" />
+        <path fill={skin[0]} d="M36-198 38-216 52-220 60-210 56-196Z" />
+      </>}
       <path fill="#c97a38" d="M24-120 28-88 22-60H20.500L25-89 21.500-119Z" />
       {phone && <><path fill="var(--signal)" opacity=".2" d="M62-108 20-196 40-150Z" /><path fill="#0a0f12" d="M58-118 74-122 80-94 64-90Z" /><path fill="var(--signal)" d="M58-118 61-119 67-91 64-90Z" /></>}
     </>
@@ -267,6 +292,10 @@ function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolea
     <g transform={`translate(348 ${GROUND}) scale(1.12)`}>
       {glitch && <g className="glitch"><g style={{ filter: 'brightness(0) saturate(100%)' }} opacity=".01">{body}</g><path fill="var(--signal)" d="M-50-88-40-128-24-146-28-172-14-194 10-198 26-184 30-164 18-146 50-104 72-90 54-86 28-88 52-52 58-8H34L20-46H-44Z" /></g>}
       {body}
+      {/* what is over your head, so that the mood reads from across the room */}
+      {at === 'low' && <g className="arrive"><path className="hover" fill="none" stroke="#a7b1b1" strokeWidth="4" strokeLinecap="round" d="M-24-228q-16-14 4-22 4-20 24-10 20-12 26 6 20 4 8 20-10 12-24 2-16 12-26 0-20 6-14-10 10-14 26-4" /></g>}
+      {at === 'proud' && <path className="arrive" fill="none" stroke="var(--glow)" strokeWidth="5" strokeLinecap="round" d="M26-226 18-242M48-234V-252M70-224 80-238" />}
+      {at === 'think' && <g className="arrive" fill="#c5cdca"><circle cx="34" cy="-222" r="4" /><circle cx="50" cy="-238" r="6" /><circle cx="72" cy="-256" r="9" /></g>}
     </g>
   );
 }
@@ -301,7 +330,10 @@ export const photosOf = (s: GameState): Photo[] => {
   for (const d of s.decisions) if (d.who && (d.weight ?? 0) > (best.get(d.qi)?.weight ?? -1)) best.set(d.qi, d);
   return [...best.values()].map((d) => ({ qi: d.qi, who: d.who!, tone: d.tone ?? 'good', label: d.label }));
 };
-export const useView = (s: GameState, guests: CastId[], look: number, phoneOut: boolean): View => useMemo(() => ({
+export const useView = (s: GameState, guests: CastId[], look: number, phoneOut: boolean, leaning: boolean): View => useMemo(() => {
+  const scene = sceneOf(s);
+  return {
   qi: s.qi, classId: s.classId, gpus: s.gpus, sanity: s.stats.sanity, cash: s.stats.cash, hype: s.stats.hype, authenticity: s.stats.authenticity, aiSkill: s.stats.aiSkill,
-  roof: s.phase === 'ENDING', things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
-}), [s, guests, look, phoneOut]);
+  roof: s.phase === 'ENDING', ...scene, pose: leaning && scene.pose !== 'low' ? 'think' : scene.pose, things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
+  };
+}, [s, guests, look, phoneOut, leaning]);

@@ -170,6 +170,15 @@
 .lamp-bad { animation: lamp 3.1s steps(1) infinite; }
 .arrive { animation: arrive .7s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 @keyframes lamp { 0%, 100% { opacity: .9; } 61% { opacity: .25; } 64% { opacity: .8; } 67% { opacity: .15; } 72% { opacity: .9; } }
+.nod { transition: transform .6s cubic-bezier(.2, 1.4, .4, 1); }
+.cut { animation: cut .5s ease-out backwards; }
+.raining { animation: drop .9s linear infinite; }
+.snowing { animation: drop 14s linear infinite; }
+.bolt { animation: bolt 9s linear infinite; }
+.steam { animation: glow 2.6s ease-in-out infinite alternate; }
+@keyframes cut { from { opacity: 0; } }
+@keyframes drop { to { transform: translateY(400px); } }
+@keyframes bolt { 0%, 93%, 100% { opacity: 0; } 94% { opacity: .3; } 95% { opacity: .05; } 96.5% { opacity: .2; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
 @keyframes strap { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes blink { 50% { opacity: .2; } }
@@ -200,7 +209,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
-  .weather, .flame, .embers, .lamp-bad, .arrive, .sweep, .hover, .glitch, .breathe { animation: none !important; }
+  .weather, .flame, .embers, .lamp-bad, .arrive, .sweep, .hover, .glitch, .breathe, .raining, .snowing, .bolt, .steam, .cut { animation: none !important; }
 }
 
 @layer components {

@@ -46,6 +46,7 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 | `src/data/lives.ts` | How an ending is assembled |
 | `src/store/engine.ts` | Every rule, and all balance numbers in `TUNING` |
 | `src/components/Scene.tsx` | Your room. The lamp is sanity, banknotes are cash, `Things.tsx` is what your answers put in it |
+| `src/components/Places.tsx` | Office, school, café, kitchen, barber, and the weather. `src/data/places.ts` decides place, time of day and how you sit |
 | `docs/SOURCES.md` | What is true and what is made up |
 
 All characters, companies without a real name and social posts are fictional.

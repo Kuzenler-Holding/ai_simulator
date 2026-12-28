@@ -321,7 +321,7 @@ export function choose(s: GameState, choiceId: string) {
   s.seen.push(event.id);
   const weight = Math.round((Object.keys(applied) as StatKey[]).reduce((n, k) => n + Math.abs(applied[k]!) / (k === 'cash' ? 60 : 1), 0));
   const remembered = !!c.addFlags?.some((f) => AWAITED.has(f)), tone = bond < 0 || (bond === 0 && (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) ? 'bad' : 'good';
-  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, ...(isGuest(event.id) ? { guest: true } : {}) });
+  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, feel: Math.round((applied.sanity ?? 0) + (applied.cash ?? 0) / 150 + bond * 4), ...(isGuest(event.id) ? { guest: true } : {}) });
   s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz, life: lifeStep(lived, s, c.route) };
   checkSanity(s);
 }

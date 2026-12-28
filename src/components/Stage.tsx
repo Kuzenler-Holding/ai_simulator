@@ -24,7 +24,7 @@ interface Props {
 export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', screen = '', children }: Props) {
   useLayoutEffect(() => { document.documentElement.dataset.era = eraOf(s.qi); }, [s.qi]);
   const guests = useMemo(() => E.guests(s), [s]);
-  const view = useView(s, guests, look, shot === 'feed');
+  const view = useView(s, guests, look, shot === 'feed', shot === 'lean');
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = main.current!;

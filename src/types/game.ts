@@ -266,7 +266,7 @@ export interface GameState {
   feed: SocialPost[];
   history: { qi: number; netWorth: number; stats: Record<StatKey, number> }[];
   /** weight: how hard the decision hit, for the report card */
-  decisions: { qi: number; title: string; label: string; weight?: number; who?: CastId; tone?: 'good' | 'bad'; /** Somebody else behind the portrait */ guest?: boolean }[];
+  decisions: { qi: number; title: string; label: string; weight?: number; who?: CastId; tone?: 'good' | 'bad'; /** How it sat with you: below zero is regret */ feel?: number; /** Somebody else behind the portrait */ guest?: boolean }[];
   scandals: number;
   endingId: string | null;
   rng: number;
