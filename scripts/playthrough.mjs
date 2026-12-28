@@ -41,7 +41,7 @@ async function play(cls, width, height, tag, promise) {
         await page.waitForTimeout(230); await page.locator('.script').getByRole('button', { name: 'Continue' }).click(); await page.waitForTimeout(60);
       } else {
         const id = s.deck[s.deckPos];
-        if (id !== last) { last = id; seen.cards++; if (o[1] > 0) scrolled.add(`${id}:${o[1]}`); }
+        if (id !== last) { last = id; seen.cards++; if (o[1] > 0) { await page.waitForTimeout(700); const low = await page.evaluate(() => Math.round([...document.querySelectorAll('.answer')].pop().getBoundingClientRect().bottom - innerHeight)); if (low > 0) scrolled.add(`${id}:${low}`); } }
         if ([0, 6, 14].includes(s.qi)) await shot(`card${s.qi}-${s.deckPos % 2}`);
         if (seen.cards === 9 && !reloaded) { reloaded = true; await page.reload(); if ((await state()).qi !== s.qi) errors.push('reload lost the run'); continue; }
         const open = page.locator('.answer:not(.locked)');
