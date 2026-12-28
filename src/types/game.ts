@@ -6,7 +6,6 @@ export type StatKey = 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype';
 
 export type GamePhase =
   | 'CLASS_SELECT'
-  | 'PROMISE'
   | 'QUARTER_INTRO'
   | 'EVENT_DECK'
   | 'ACTION_MARKET'
@@ -232,7 +231,7 @@ export interface GameState {
   resolved: Resolved | null;
   /** Trust, -5 to 5, with everybody who has been on a card */
   bonds: Partial<Record<CastId, number>>;
-  /** What you said on the first night, and to whom */
+  /** Whom you promised something on the first evening */
   promise: 'dad' | 'friend' | 'june' | null;
   /** What you did with this quarter's feed. Indices into FEED[qi] */
   feedUse: { repost?: number; bot?: { i: number; right: boolean }; tip?: number };

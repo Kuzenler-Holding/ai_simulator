@@ -303,5 +303,5 @@ export const photosOf = (s: GameState): Photo[] => {
 };
 export const useView = (s: GameState, guests: CastId[], look: number, phoneOut: boolean): View => useMemo(() => ({
   qi: s.qi, classId: s.classId, gpus: s.gpus, sanity: s.stats.sanity, cash: s.stats.cash, hype: s.stats.hype, authenticity: s.stats.authenticity, aiSkill: s.stats.aiSkill,
-  roof: s.phase === 'PROMISE' || s.phase === 'ENDING', things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
+  roof: s.phase === 'ENDING', things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
 }), [s, guests, look, phoneOut]);

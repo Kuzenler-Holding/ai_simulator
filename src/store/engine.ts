@@ -3,7 +3,7 @@ import { classById } from '../data/classes';
 import { AWAITED, buzzOf, eventById, EVENTS } from '../data/events';
 import { repliesTo } from '../data/replies';
 import { barCard } from '../data/eventsBars';
-import type { PromiseId } from '../data/eventsPromise';
+import { ASK, type PromiseId } from '../data/eventsPromise';
 import { HUSTLES, hustleById } from '../data/hustles';
 import { LAST_QI, MARKET, quarterIndex } from '../data/market';
 import { LIKES } from '../data/people';
@@ -127,17 +127,10 @@ export function startGame(classId: CharacterClassId, seed: number): GameState {
   if (classId === 'bro') s.debt = 1500;
   s.radar = classId === 'white_collar' ? 15 : 0;
   s.rng = seed | 0;
-  s.phase = 'PROMISE';
-  return s;
-}
-
-/** 30 November 2022. You say one small thing to one person. */
-export function promise(s: GameState, id: PromiseId) {
-  const who: CastId = id === 'june' ? 'granny' : id;
-  s.promise = id;
-  addFlag(s, `promise_${id}`);
-  s.bonds[who] = 2;
   beginQuarter(s);
+  // The first card is one person asking for one thing
+  s.deck.unshift(ASK[(['dad', 'friend', 'june'] as const)[Math.floor(rand(s) * 3)]]);
+  return s;
 }
 
 function beginQuarter(s: GameState) {
@@ -312,7 +305,7 @@ export function choose(s: GameState, choiceId: string) {
   const notes: string[] = [];
   const effects = landed(c.effects);
   applyDelta(s, effects);
-  c.addFlags?.forEach((f) => { addFlag(s, f); s.origins[f] = { qi: s.qi, label: c.label, eventId: event.id }; });
+  c.addFlags?.forEach((f) => { if (f.startsWith('promise_')) s.promise = f.slice(8) as PromiseId; addFlag(s, f); s.origins[f] = { qi: s.qi, label: c.label, eventId: event.id }; });
   if (c.route) { s.routePoints[c.route] += 1; s.pull[c.route] += PULL[c.route]; }
   if (c.removeFlags) s.flags = s.flags.filter((f) => !c.removeFlags!.includes(f));
   if (c.radar && s.classId === 'white_collar' && !hasFlag(s, 'laid_off')) {
@@ -756,8 +749,7 @@ export function advance(s: GameState) {
     s.phase = s.endingId.startsWith('bankrupt') || s.endingId === 'family_eviction' ? 'GAME_OVER' : 'ENDING';
     return;
   }
-  if (s.phase === 'PROMISE') promise(s, (['dad', 'friend', 'june'] as const)[Math.floor(rand(s) * 3)]);
-  else if (s.phase === 'QUARTER_INTRO') s.phase = 'EVENT_DECK';
+  if (s.phase === 'QUARTER_INTRO') s.phase = 'EVENT_DECK';
   else if (s.phase === 'EVENT_DECK') nextCard(s);
   else if (s.phase === 'QUARTER_SUMMARY') {
     if (s.qi >= LAST_QI) { s.endingId = pickEnding(s); s.phase = 'ENDING'; }

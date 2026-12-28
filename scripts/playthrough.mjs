@@ -6,7 +6,7 @@ const [url, out, only] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' });
 
-async function play(cls, width, height, tag, promise) {
+async function play(cls, width, height, tag) {
   const page = await (await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })).newPage();
   page.setDefaultTimeout(6000);
   const errors = [], wide = new Set(), scrolled = new Set(), shots = new Set(), seen = { flash: 0, big: 0, cards: 0, rescue: 0 };
@@ -19,9 +19,6 @@ async function play(cls, width, height, tag, promise) {
   await shot('start');
   await page.getByRole('button', { name: cls }).click();
   await page.getByRole('button', { name: 'This is me' }).click();
-  await page.locator('.pickme', { hasText: promise }).click();
-  await shot('promise');
-  await page.locator('.script .btn-main').click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('survive-the-ai-age')).state.game.phase === 'QUARTER_INTRO');
   let s, reloaded = false, last = '';
   for (let i = 0; i < 1500; i++) {
@@ -78,6 +75,6 @@ async function play(cls, width, height, tag, promise) {
   await shot('ending');
   console.log(tag, s.endingId, `qi ${s.qi}`, JSON.stringify(seen), 'errors', errors, 'overflow-x', [...wide], 'last answer below the fold', [...scrolled].join(' '));
 }
-const jobs = [['White Collar', 1440, 900, 'office', 'Dad'], ['Student', 390, 844, 'student', 'friend'], ['Basement Dweller', 1280, 720, 'neet', 'June'], ['White Collar', 390, 844, 'office-phone', 'June'], ['Student', 1440, 900, 'student2', 'Dad'], ['Basement Dweller', 360, 740, 'neet-phone', 'friend'], ['Crypto Bro', 390, 844, 'bro', 'Dad'], ['Starving Artist', 1280, 720, 'artist', 'June']];
+const jobs = [['White Collar', 1440, 900, 'office'], ['Student', 390, 844, 'student'], ['Basement Dweller', 1280, 720, 'neet'], ['White Collar', 390, 844, 'office-phone'], ['Student', 1440, 900, 'student2'], ['Basement Dweller', 360, 740, 'neet-phone'], ['Crypto Bro', 390, 844, 'bro'], ['Starving Artist', 1280, 720, 'artist']];
 await Promise.all(jobs.filter((j) => !only || j[3] === only).map((j) => play(...j).catch((e) => console.log(j[3], 'FAILED', e.message.split('\n').slice(0, 6).join(' ')))));
 await browser.close();

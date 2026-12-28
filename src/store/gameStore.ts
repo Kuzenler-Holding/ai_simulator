@@ -33,6 +33,8 @@ export const useGame = create<Store>()(persist((set) => ({
   version: 2,
   storage: createJSONStorage(() => storage),
   partialize: ({ game, muted, music, fx }) => ({ game, muted, music, fx }),
+  // The roof scene that opened a run is gone. Whoever was still standing there starts at the front door
+  merge: (saved, now) => { const p = (saved ?? {}) as Partial<Store>; return { ...now, ...p, game: !p.game || (p.game.phase as string) === 'PROMISE' ? E.initialState() : p.game }; },
   // A save from an older version of the rules cannot be continued safely
   migrate: (old) => ({ game: E.initialState(), muted: !!(old as Partial<Settings> | null)?.muted, music: 0.8, fx: 0.9 }),
 }));

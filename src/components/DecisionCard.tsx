@@ -62,14 +62,14 @@ export function DecisionCard({ event, speaker, speakerName, trust, because, last
 
   const feeling = trust >= 2 ? VOICES[speaker].warm : trust <= -2 ? VOICES[speaker].cold : null;
   return (
-    <section aria-label={event.title} className="flex flex-1 flex-col px-4 pb-4 pt-4 md:justify-center md:py-8 short:md:py-4 md:pl-4 md:pr-10">
+    <section aria-label={event.title} className="flex flex-1 flex-col px-4 pb-4 pt-4 short:max-md:pb-2.5 short:max-md:pt-2.5 md:justify-center md:py-8 short:md:py-4 md:pl-4 md:pr-10">
       {news && <p className="cond mb-2 flex w-max items-center gap-2 bg-[#d6301f] px-2.5 py-1.5 text-[17px] text-white md:mb-3 md:text-[21px]" style={{ animation: 'strap .45s cubic-bezier(.2,.9,.2,1) backwards' }}><span className="size-2.5 rounded-full bg-white" style={{ animation: 'blink 1s steps(1) 6' }} />Breaking news</p>}
       <p className="text-[16px] leading-tight md:text-[19px]"><b className="font-extrabold text-(--glow)">{speakerName}</b>{feeling && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>
       <h2 className="mt-1.5 text-[29px] md:mt-3 md:text-[clamp(38px,3.7vw,58px)] short:md:mt-1.5 short:md:text-[38px]">{event.title}</h2>
       {because && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">Because in {quarterLabel(because.qi)} you chose: {because.label}</p>}
       {!because && last && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">{last.tone === 'bad' ? 'Has not forgotten' : 'Still remembers'} {quarterLabel(last.qi)}, when you chose: {last.label}</p>}
       {tip && <p className="mt-2 text-[16px] font-semibold text-(--glow)">{tip}</p>}
-      <p className="mt-3 text-pretty text-[17px] leading-[1.42] md:mt-5 md:text-[21px] short:md:mt-3 short:md:text-[19px]">{live ? <Say text={event.description} who={speaker} delay={news ? 900 : 160} /> : event.description}</p>
+      <p className="told mt-3 text-pretty text-[17px] leading-[1.42] md:mt-5 md:text-[21px] short:md:mt-3 short:md:text-[19px]">{live ? <Say text={event.description} who={speaker} delay={news ? 900 : 160} /> : event.description}</p>
       <div className="min-h-3 flex-1 md:max-h-9 md:min-h-5" />
       {stake && <p className="mb-2 text-[15px] font-semibold text-(--soft) md:text-[17px]">Your answer here will come up again.</p>}
       <ol className="grid gap-2 md:gap-2.5">

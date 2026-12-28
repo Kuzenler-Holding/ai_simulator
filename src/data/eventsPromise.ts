@@ -3,7 +3,7 @@ import type { CastId } from './cast';
 import { type BuzzMap, ch, dm, ev, fx, push, x } from './eventKit';
 
 /**
- * The first night: 30 November 2022, a fire on the roof, one small promise to one person.
+ * The first card of a run: one person asks you for one small thing. Say no and that story never starts.
  * Showing up adds `<id>_close`, letting it slide takes it away, and some answers do neither, so what
  * you did in earlier years still counts. The last card opens on whichever is true and settles it:
  * `<id>_kept` or `<id>_broken`.
@@ -12,12 +12,6 @@ export type PromiseId = 'dad' | 'friend' | 'june';
 export interface PromiseDef {
   id: PromiseId;
   who: CastId;
-  /** What they are doing on the roof tonight */
-  scene: string;
-  /** What they say to you, without quotation marks */
-  ask: string;
-  /** What you say back */
-  words: string;
   /** For the ending page */
   kept: string;
   broken: string;
@@ -26,25 +20,16 @@ export interface PromiseDef {
 export const PROMISES: PromiseDef[] = [
   {
     id: 'dad', who: 'dad',
-    scene: 'Dad is telling the canoe story to the fire. He\'s at the part with the hole. It\'s getting late and he\'s only halfway across the lake.',
-    ask: 'I\'ll finish it at dinner. Last Sunday of the month, six o\'clock, you don\'t have to bring anything.',
-    words: 'Last Sunday of the month. I\'ll be there. Keep my chair.',
     kept: 'The last Sunday of the month, six o\'clock, your chair. You know how the canoe story ends.',
     broken: 'There\'s a tablet at your place at the table. It has never missed a Sunday, and it knows how the canoe story ends.',
   },
   {
     id: 'friend', who: 'friend',
-    scene: 'Your friend has brought up the notebook. You\'ve drawn it in turns since ninth grade, a page each. Inspector Norman is a horse. Somebody stole his hat.',
-    ask: 'Nobody finds out who took the hat without the other one. Swear on the horse.',
-    words: 'I won\'t solve it without you. I swear on the horse.',
     kept: 'Nobody found out about the hat without the other one. The drawing never got any better.',
     broken: 'A machine can tell you who took the hat in four seconds. It was supposed to take the two of you.',
   },
   {
     id: 'june', who: 'granny',
-    scene: 'June, 81, is feeding page 212 of her novel to the fire. Too much weather in it. The rest is in the cookie tin on her lap.',
-    ask: 'Eleven years, by hand. When it\'s done you\'ll read it first, before my sister.',
-    words: 'When it\'s done, I\'ll read it. Before anybody else does.',
     kept: 'You\'ve read all 338 pages, in her handwriting. There\'s a chair by the window on page 240. It\'s yours.',
     broken: 'June\'s novel has 338 pages. Everyone who\'s read it says it\'s wonderful. You\'ve been meaning to.',
   },
@@ -55,7 +40,29 @@ const F = { requiredFlag: 'promise_friend', must: true, speaker: 'friend' } as c
 const J = { requiredFlag: 'promise_june', must: true, speaker: 'granny' } as const;
 const TAG = 'Your promise';
 
+/** Who might ask you on the first evening. Year -1: engine.ts deals exactly one of them. */
+export const ASK: Record<PromiseId, string> = { dad: 'pr_dad_0', friend: 'pr_friend_0', june: 'pr_june_0' };
+
 export const PROMISE_EVENTS: GameEvent[] = [
+  // ---------------------------------------------------------------- the asking
+  ev('pr_dad_0', -1, 1, TAG, 'Dad wants one dinner a month',
+    'He is at your door with an invitation he wrote by hand. The last Sunday of every month, six o\'clock, at his table. He has a story about a canoe that he has never got to finish. "You don\'t have to bring anything," he says. "Just come."', [
+      ch('H', 'Promise: "Every month. Keep my chair"', fx(0, 3, 4, 0, 0), 'He nodded for a long time. Then he went home and put a cushion on your chair.', { addFlags: ['promise_dad'], bond: 2 }),
+      ch('', 'Say you\'ll try', fx(0, 1, -1, 0, 0), '"Try is good," said Dad. He wrote it in the calendar as a yes.', { addFlags: ['promise_dad'], bond: 1 }),
+      ch('O', 'Tell him you can\'t promise that', fx(0, 2, 3, 0, 0), 'He said he understood. He folded the invitation twice and put it back in his jacket, in case.', { bond: -1 }),
+    ], { speaker: 'dad' }),
+  ev('pr_friend_0', -1, 1, TAG, 'Your friend wants to finish the comic',
+    'You have drawn it together since school, one page each. Inspector Norman is a horse, and somebody stole his hat. Neither of you knows who did it. Your friend puts the notebook on your desk. "We find out together," they say. "Not one without the other."', [
+      ch('H', 'Promise: "Only together"', fx(0, 3, 4, 0, 0), 'You shook on it. Then you drew one page, badly. Norman looks like a table.', { addFlags: ['promise_friend'], bond: 2 }),
+      ch('', 'Say sure, if there\'s time', fx(0, 1, -1, 0, 0), '"There\'s always time," said your friend, and left the notebook where you\'d see it.', { addFlags: ['promise_friend'], bond: 1 }),
+      ch('O', 'Say you\'re both too old for this', fx(0, -2, 3, 0, 0), 'Your friend laughed, a bit late. They took the notebook home.', { bond: -1 }),
+    ], { speaker: 'friend' }),
+  ev('pr_june_0', -1, 1, TAG, 'June wants you to read her novel',
+    'June is 81 and lives upstairs. She has been writing a novel by hand for eleven years and keeps it in a cookie tin. It isn\'t finished. "When it is, I want you to read it first," she says. "All of it. Before my sister does."', [
+      ch('H', 'Promise: "I\'ll be the first"', fx(0, 3, 4, 0, 0), 'She wrote your name on the lid of the tin. You heard her go up the stairs, humming.', { addFlags: ['promise_june'], bond: 2 }),
+      ch('', 'Ask how long it is', fx(0, 1, -1, 0, 0), '"Three hundred pages, so far," she said. You said that was fine. She took it as a promise, and so did you.', { addFlags: ['promise_june'], bond: 1 }),
+      ch('O', 'Say you\'re not much of a reader', fx(0, 1, 3, 0, 0), '"Neither is my sister," said June. She patted the tin and went back up.', { bond: -1 }),
+    ], { speaker: 'granny' }),
   // ---------------------------------------------------------------- DAD: the last Sunday of the month
   ev('pr_dad_1', 2023, 3, TAG, 'A photo of a chicken',
     'It\'s the last Sunday in August, ten to six. Dad has sent you a photo of a chicken. No words, just the chicken. On your screen is a rush job: $280, due tonight. With the chat site you\'d be done by eight.', [
@@ -162,7 +169,7 @@ export const PROMISE_EVENTS: GameEvent[] = [
     ], J),
   ev('pr_june_3', 2025, 3, TAG, 'Forty pages she didn\'t write',
     'June\'s letters have gotten big. Eleven words fit on a page now, and by her own sum she needs two more years. Her nephew means well. He gave a model some pages and it wrote the ending, all forty pages of it, in her style. He\'s left it with you. "It\'s good," he says.', [
-      ch('H', 'Burn it unread, go up on Tuesday', fx(0, -3, 13, 0, -3), 'You did it on the roof, where the page with the weather went. On Tuesday she wrote four words in an hour. "A good day," she said. One of them was "the."', { addFlags: ['june_close'], bond: 2 }),
+      ch('H', 'Burn it unread, go up on Tuesday', fx(0, -3, 13, 0, -3), 'You did it on the roof, all forty pages. On Tuesday she wrote four words in an hour. "A good day," she said. One of them was "the."', { addFlags: ['june_close'], bond: 2 }),
       ch('B', 'Show June. She could be done by Friday', fx(0, 3, -9, 8, 0), 'She read all forty with her glasses on. "It\'s very good," she said. "I wouldn\'t have gone back to him." She put the lid on the tin. It hasn\'t been off since.', { removeFlags: ['june_close'], bond: -2 }),
       ch('T', 'Read it now, in case she doesn\'t finish', fx(0, 4, -9, 0, 0), 'It was good. A man comes back on a train, and you cried. June asked you on the stairs why you were looking at her like that. You know an ending now. It isn\'t hers.', { removeFlags: ['june_close'], bond: -1 }),
       ch('O', 'Put it in a drawer and say nothing', fx(0, -4, 3, 0, 0), 'It\'s under the takeout menus. June asked you on the stairs if you were all right. You said you were fine. The drawer doesn\'t close properly anymore.', { bond: 0 }),

@@ -7,7 +7,6 @@ import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
 import { EndingScreen } from './components/EndingScreen';
 import { Feed, PostCard } from './components/Feed';
-import { PromiseNight } from './components/Fire';
 import { HustleMarket, type Act } from './components/HustleMarket';
 import { HELP, Corner, Meters } from './components/Meters';
 import { MiniGameModal } from './components/MiniGameModal';
@@ -41,13 +40,14 @@ export function App() {
   const event = s.phase === 'EVENT_DECK' ? eventById(s.deck[s.deckPos]) : null;
   const last = event ? E.lastWith(s, event.id) : null, news = !!event && isNews(event);
   const because = event ? E.becauseOf(s, event.id) : null;
-  const flash = !!because && !s.resolved && flashed !== event!.id;
+  // The promise comes back every year. Showing where it began is enough at the start and at the end
+  const flash = !!because && !/^pr_\w+_[2-4]$/.test(event!.id) && !s.resolved && flashed !== event!.id;
   const after = !!s.resolved && !told;
   const rescue = !!s.rescue && !s.rescue.shown && !after && (s.phase !== 'QUARTER_SUMMARY' || billed === s.qi);
 
-  const score: Score = s.phase === 'CLASS_SELECT' || s.phase === 'PROMISE' ? 'menu' : slate || flash ? 'title' : rescue ? 'hold' : s.phase === 'QUARTER_INTRO' ? 'feed'
+  const score: Score = s.phase === 'CLASS_SELECT' ? 'menu' : slate || flash ? 'title' : rescue ? 'hold' : s.phase === 'QUARTER_INTRO' ? 'feed'
     : after ? beat : s.phase === 'EVENT_DECK' ? 'talk' : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'work';
-  const rp = s.routePoints, all = Object.values(rp).reduce((a, b) => a + b, 0), calm = (rp.human + rp.offline + 1.5) / (all + 3), leaning = !!lean, roof = s.phase === 'PROMISE' || s.phase === 'ENDING';
+  const rp = s.routePoints, all = Object.values(rp).reduce((a, b) => a + b, 0), calm = (rp.human + rp.offline + 1.5) / (all + 3), leaning = !!lean, roof = s.phase === 'ENDING';
   useEffect(() => { setMood({ era: eraIndex(s.qi), shot: score, calm, sanity: s.stats.sanity, route: s.route, lean: leaning, roof }); }, [s.qi, score, calm, s.stats.sanity, s.route, leaning, roof]);
   useEffect(() => setLevels({ muted, music, fx }), [muted, music, fx]);
   useEffect(() => {
@@ -96,7 +96,6 @@ export function App() {
     </>
   );
   const outside = s.phase === 'CLASS_SELECT' ? <ClassSelect onPick={(id) => { sfx.slam(); start(id); }} />
-    : s.phase === 'PROMISE' ? <PromiseNight onPromise={(id) => run((g) => E.promise(g, id))} />
     : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} onAgain={again} /> : null;
   if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
 
@@ -117,7 +116,7 @@ export function App() {
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
           <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
-            tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Say what you would say.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
+            tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Be yourself.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
         )}

@@ -79,7 +79,7 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
 export function LastNight({ s, who, line, onDone }: { s: GameState; who: CastId[]; line: string | null; onDone(): void }) {
   const promised = line ? ((s.promise === 'june' ? 'granny' : s.promise) as CastId) : null;
   const cast = who.filter((id) => id !== promised).slice(0, 4), shots: { who: CastId | null; text: string; by: string }[] = [
-    { who: null, text: who.length ? 'The last night, up on the roof. You light the fire and put out more chairs than you need.' : 'The last night, up on the roof. You light the fire. You put out one more chair, in case.', by: '' },
+    { who: null, text: who.length ? 'Four years later. Everybody you kept close comes up to the roof. You light a fire and put out chairs.' : 'Four years later. You go up to the roof and light a fire. You put out one more chair, in case.', by: '' },
     ...(line ? [{ who: promised, text: line, by: '' }] : []),
     ...cast.map((id) => ({ who: id, text: VOICES[id].lastNight, by: nameOf(id) })),
     ...(who.length ? [] : [{ who: 'model' as CastId, text: VOICES.model.lastNight, by: nameOf('model') }]),
