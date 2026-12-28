@@ -4,13 +4,20 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 
 ## How it plays
 
-- **18 quarters.** Each opens with the real AI headline, then four cards, then your own time and money, then the bills.
+- **One promise.** On the first night you promise one small thing to one person. Four years later you find out whether you kept it.
+- **18 quarters.** Each opens with the real AI headline over a feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
+- **An answer is a scene.** Your words, their face, how they take it, what it cost, and then your phone buzzes.
+- **People remember.** Trust grows and breaks. Those who trust you sit by your fire, and once per run one of them comes up the stairs when you would have lost.
 - **Your answers bend a line.** Builder, Grifter, Speculator, Human or Bystander: whichever leads decides which storyline and which people find you.
 - **Decisions come back.** Cards can appear because of something you did years earlier, and say so.
 - **Endings are assembled.** Eight ways to finish and four ways to go under set the frame. Your name, money, work, fame, friends and the things people still bring up are put together from the run.
 - **It is over** when your cash drops below zero or your sanity reaches it. Living at home, two family ultimatums also do it.
 
 Saves are kept in the browser. Keyboard: 1 to 4 to answer, arrows to move, Enter to continue.
+
+## Sound
+
+Everything is synthesized in the browser; there are no audio files. One theme is rearranged for every year, slows down for a life lived by hand, gets busier for a life of trading, and drops out while you hear what you just said. Music and effects have their own sliders in the menu.
 
 ## Run it
 
@@ -19,14 +26,19 @@ npm install
 npm run dev        # play while editing
 npm run build      # one self-contained file: dist/index.html
 npm run simulate   # bots play 8,400 games and print balance and ending statistics
-node scripts/playthrough.mjs http://localhost:4173 shots   # plays whole runs in Chrome (after npm run preview)
+npx tsx scripts/casual.ts 200   # bots that play like distracted people
+CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots   # plays whole runs in Chrome (after npm run preview)
 ```
 
 ## Where things are
 
 | | |
 |---|---|
-| `src/data/events*.ts` | 211 cards: dated news, five storylines, echoes of earlier decisions, everyday life |
+| `src/data/events*.ts` | 276 cards: dated news, five storylines, echoes of earlier decisions, people, promises, everyday life |
+| `src/data/buzz/` | What your phone says after each answer |
+| `src/data/socialFeed.ts` | 143 posts, with their replies and their bots |
+| `src/data/people.ts` | What everybody respects, and what they say at the fire |
+| `src/lib/music.ts` | The score |
 | `src/data/market.ts` | Real quarter-end prices and headlines |
 | `src/data/lives.ts` | How an ending is assembled |
 | `src/store/engine.ts` | Every rule, and all balance numbers in `TUNING` |
