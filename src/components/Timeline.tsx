@@ -1,37 +1,84 @@
-import { MARKET } from '../data/market';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { LAST_QI, MARKET, quarterLabel } from '../data/market';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import type { RouteId } from '../types/game';
 
-interface Props { qi: number; trail: (RouteId | null)[]; route: RouteId | null; points: Record<RouteId, number>; className?: string }
+interface Props {
+  qi: number;
+  /** One entry per finished quarter; null rides the shared trunk */
+  trail: (RouteId | null)[];
+  /** Lane of the current quarter. Falls back to trail[qi]. */
+  route?: RouteId | null;
+  variant?: 'slim' | 'full';
+  className?: string;
+}
 
-/** The run drawn as a line: every finished quarter sits in the lane your decisions pulled it to. */
-export function Timeline({ qi, trail, route, points, className = '' }: Props) {
-  const X = (i: number) => 14 + i * (772 / (MARKET.length - 1));
-  const lane = (r: RouteId | null) => (r ? 14 + ROUTE_IDS.indexOf(r) * 17 : 40);
-  const nodes = [...trail.slice(0, qi), route];
-  const path = nodes.map((r, i) => {
-    if (!i) return `M${X(0)} ${lane(r)}`;
-    const mid = (X(i - 1) + X(i)) / 2;
-    return `C${mid} ${lane(nodes[i - 1])} ${mid} ${lane(r)} ${X(i)} ${lane(r)}`;
-  }).join('');
-  const total = Math.max(1, ROUTE_IDS.reduce((a, r) => a + points[r], 0));
+/** The run as a transit line: one stop per quarter, bending into the lane your decisions pulled it to. */
+export function Timeline({ qi, trail, route, variant = 'slim', className = '' }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const read = () => setW(el.clientWidth);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const full = variant === 'full', phone = w < 640;
+  const gap = full ? (phone ? 26 : 36) : phone ? 8 : 15;
+  const top = full ? 20 : phone ? 12 : 14;
+  const names = full || !phone;
+  const left = 10, right = names ? (full && !phone ? 128 : 96) : 10;
+  const base = top + gap * 3;
+  const h = base + (full ? 42 : phone ? 24 : 27);
+  const X = (i: number) => left + (i * (w - left - right)) / LAST_QI;
+  const Y = (r: RouteId | null | undefined) => (r ? top + ROUTE_IDS.indexOf(r) * gap : top + gap * 1.5);
+  const now = trail[qi] ?? route ?? null;
+  const stops = MARKET.slice(0, qi + 1).map((_, i) => (i === qi ? now : trail[i] ?? null));
+  const ink = 'var(--ink)';
+  const size = full ? (phone ? 15 : 18) : 14;
+  const thick = full ? 7 : phone ? 4 : 5;
+
+  /** Leave the stop level, cross at a steep angle, arrive level: how a printed line map bends. */
+  const bend = (i: number) => {
+    const x0 = X(i - 1), x1 = X(i), y0 = Y(stops[i - 1]), y1 = Y(stops[i]);
+    if (y0 === y1) return `M${x0} ${y0}H${x1}`;
+    const run = Math.min((x1 - x0) * 0.6, Math.abs(y1 - y0)), a = (x0 + x1 - run) / 2, b = a + run;
+    return `M${x0} ${y0}H${a}L${b} ${y1}H${x1}`;
+  };
+  const spoken = `Your timeline, ${quarterLabel(qi)}. ${now ? `You are on the ${ROUTES[now].name} line.` : 'You have not picked a line yet.'}`;
+
   return (
-    <section className={`plate !px-4 !py-2.5 sm:!px-6 ${className}`} aria-label="Your timeline">
-      <div className="flex items-center gap-5">
-        <div className="w-[150px] shrink-0">
-          <div className="dim text-[14px]">Your timeline</div>
-          <div className="display text-[19px]" style={{ color: route ? ROUTES[route].color : undefined }}>{route ? ROUTES[route].name : 'Undecided'}</div>
-        </div>
-        <svg viewBox="0 0 800 88" className="hidden h-[88px] flex-1 sm:block" preserveAspectRatio="none" aria-hidden="true">
-          {ROUTE_IDS.map((r) => <path key={r} d={`M14 ${lane(r)}H786`} stroke={ROUTES[r].color} opacity=".2" strokeWidth="1.5" />)}
-          <path d={path} fill="none" stroke="var(--ink)" strokeWidth="3" />
-          {MARKET.map((m, i) => m.quarter === 1 && <text key={i} x={X(i)} y="86" textAnchor={i === 17 ? 'end' : 'middle'} fontSize="13" fill="var(--dim)">{m.year}</text>)}
-          {nodes.map((r, i) => <circle key={i} cx={X(i)} cy={lane(r)} r={i === qi ? 7 : 4.5} fill={r ? ROUTES[r].color : 'var(--ink)'} stroke="var(--panel)" strokeWidth="2" />)}
+    <div ref={box} className={`w-full ${className}`}>
+      {w > 0 && (
+        <svg width={w} height={h} role="img" aria-label={spoken} className="block" fontSize={size} fill={ink}>
+          {ROUTE_IDS.map((r) => (
+            <g key={r}>
+              <path d={`M${X(0)} ${Y(r)}H${X(LAST_QI)}`} stroke={ink} strokeOpacity=".22" strokeWidth="1.5" />
+              {names && <text x={X(LAST_QI) + (full ? 22 : 16)} y={Y(r)} dominantBaseline="central" fontWeight={r === now ? 800 : 500}>{ROUTES[r].name}</text>}
+            </g>
+          ))}
+          {/* paper casing keeps every lane colour legible on every year's ground */}
+          <path d={stops.map((_, i) => (i ? bend(i) : '')).join('')} fill="none" stroke="var(--paper)" strokeWidth={thick + 3} strokeLinejoin="round" strokeLinecap="round" />
+          {stops.map((r, i) => i > 0 && (
+            <path key={i} d={bend(i)} fill="none" stroke={r ? `var(--route-${r})` : ink} strokeWidth={thick} strokeLinejoin="round" strokeLinecap="round" />
+          ))}
+          {MARKET.map((m, i) => {
+            const past = i <= qi, y = past ? Y(stops[i]) : Y(null);
+            return (
+              <g key={i}>
+                {i === qi ? <circle cx={X(i)} cy={y} r={thick * 1.55} fill="var(--paper)" stroke={ink} strokeWidth={thick * 0.8} />
+                  : past ? <circle cx={X(i)} cy={y} r={thick * 0.72} fill="var(--paper)" stroke={ink} strokeWidth="1.5" /> : null}
+                {(m.quarter === 1 || i === 0) && !(phone && i === 0) && (
+                  <text className="num" x={X(i)} y={h - (full ? 8 : 5)} textAnchor={i === 0 ? 'start' : i === LAST_QI && !names ? 'end' : 'middle'} dx={i === 0 ? -6 : 0} fontWeight={m.year === MARKET[qi].year ? 800 : 500}>{i === 0 && w < 900 ? '' : m.year}</text>
+                )}
+              </g>
+            );
+          })}
         </svg>
-        <ul className="m-0 grid flex-1 list-none grid-cols-2 gap-x-4 p-0 text-[14px] sm:w-[190px] sm:flex-none sm:grid-cols-1">
-          {ROUTE_IDS.map((r) => <li key={r} className="flex items-center gap-2 leading-[1.35]"><i className="h-2 w-2 shrink-0 rotate-45" style={{ background: ROUTES[r].color }} />{ROUTES[r].name}<b className="num ml-auto">{Math.round((points[r] / total) * 100)}%</b></li>)}
-        </ul>
-      </div>
-    </section>
+      )}
+    </div>
   );
 }

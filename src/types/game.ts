@@ -1,3 +1,5 @@
+import type { CastId } from '../data/cast';
+
 export type CharacterClassId = 'white_collar' | 'neet' | 'student';
 export type StatKey = 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype';
 
@@ -101,8 +103,8 @@ export interface Hustle {
   /** Percent chance per quarter of being exposed */
   authenticityRisk: number;
   requirements?: Partial<Record<StatKey, number>>;
-  /** Human work: never saturates, grows with authenticity */
-  human?: boolean;
+  /** content and tech get different storyline perks; human work never saturates and grows with authenticity */
+  kind: 'content' | 'tech' | 'human';
 }
 
 export interface QuarterMarket {
@@ -159,6 +161,7 @@ export interface EndingDef {
   id: string;
   title: string;
   stamp: string;
+  cast: CastId;
   text: string;
   epilogue: string;
 }

@@ -1,34 +1,37 @@
-import { motion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { MARKET, quarterLabel } from '../data/market';
+import type { SocialPost } from '../types/game';
 import { money } from './ui';
 
-const AGE: Record<string, string> = {
-  classic_2022: 'The innocent days', hype_2023: 'The prompt bubble', purple_2024: 'Sparkles on everything',
-  agent_2025: 'The age of agents', slop_ad_2026: 'The age of slop and ads',
-};
-
-export function EraNewspaper({ qi, onNext }: { qi: number; onNext: () => void }) {
+/** Opens a quarter: one headline as big as it fits, then what people said about it. */
+export function EraNewspaper({ qi, posts, onNext }: { qi: number; posts: SocialPost[]; onNext(): void }) {
   const m = MARKET[qi];
-  const prev = MARKET[qi - 1];
-  const rows = [
-    { label: 'NVDA', value: `$${m.nvdaPrice.toFixed(2)}`, now: m.nvdaPrice, was: prev?.nvdaPrice },
-    { label: 'Used RTX 4090', value: money(m.gpuPrice), now: m.gpuPrice, was: prev?.gpuPrice },
-    { label: 'AI plan', value: m.aiSubCost ? `$${m.aiSubCost}/mo` : 'Free', now: 0, was: undefined },
-  ];
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), [qi]);
+  const long = m.headline.length > 40;
   return (
-    <motion.section className="plate p-6 sm:p-9" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="flex flex-wrap items-center gap-3"><span className="tag">{quarterLabel(qi)}</span><span className="dim">{AGE[m.eraTheme]}</span></div>
-      <h1 className="mt-4 text-[clamp(1.9rem,4.2vw,3.1rem)]">{m.headline}</h1>
-      <p className="mt-3 max-w-[60ch] text-[19px]">{m.subheadline}</p>
-      <dl className="m-0 mt-6 grid grid-cols-3 gap-4 border-y py-3" style={{ borderColor: 'var(--line)' }}>
-        {rows.map((r) => {
-          const pct = r.was ? Math.round((r.now / r.was - 1) * 100) : null;
-          return <div key={r.label}><dt className="dim text-[15px]">{r.label}</dt><dd className="num display m-0 text-[clamp(1.15rem,2.4vw,1.7rem)]">{r.value} {pct !== null && <span className="text-[15px]" style={{ color: pct >= 0 ? 'var(--good)' : 'var(--bad)' }}>{pct >= 0 ? '+' : ''}{pct}%</span>}</dd></div>;
-        })}
-      </dl>
-      <h2 className="mt-5 text-xl">Oh right, that happened</h2>
-      <ul className="mt-2 grid list-none gap-2 p-0">{m.facts.map((f) => <li key={f} className="flex gap-3"><i className="mt-[9px] h-2 w-2 shrink-0 rotate-45" style={{ background: 'var(--hot)' }} />{f}</li>)}</ul>
-      <button className="btn btn-main mt-7 w-full sm:w-auto" onClick={onNext} autoFocus>Enter the quarter</button>
-    </motion.section>
+    <article className="news mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-4 pb-6 pt-4 md:px-8 md:pb-8 md:pt-6">
+      <p className="num text-[22px] font-semibold leading-none md:text-[26px]">{quarterLabel(qi)}</p>
+      <h1 className={`mt-3 ${long ? 'max-w-[13.5em]' : 'max-w-[9.5em]'} md:mt-4 ${long ? 'text-[clamp(44px,min(7.8vw,12.5dvh),150px)]' : 'text-[clamp(54px,min(11vw,15.5dvh),200px)]'} !leading-[.9] [font-stretch:68%]`}>{m.headline}</h1>
+      <p className="mt-4 max-w-[34em] text-pretty text-[20px] leading-[1.35] md:mt-6 md:text-[24px]">{m.subheadline}</p>
+      <div className="mt-7 grid flex-1 content-end gap-x-12 gap-y-7 md:mt-8 md:grid-cols-[1fr_1fr_minmax(220px,.9fr)]">
+        <div className="flex max-w-[30em] flex-col">
+          <ul className="grid gap-2.5">{m.facts.map((f) => <li key={f} className="text-pretty leading-[1.38] min-[1400px]:text-[20px]">{f}</li>)}</ul>
+          <p className="num mt-4 leading-[1.38] min-[1400px]:text-[20px]">Nvidia closed the quarter at ${m.nvdaPrice.toFixed(2)}. A used RTX 4090 costs {money(m.gpuPrice)}.</p>
+        </div>
+        <ul className="grid max-w-[30em] content-start gap-4">
+          {posts.slice(0, 3).map((p) => (
+            <li key={p.author + p.content} className="text-pretty leading-[1.38] min-[1400px]:text-[20px]">
+              <q>{p.content}</q> <span className="whitespace-nowrap font-bold">{p.author.split(' | ')[0]}</span>
+            </li>
+          ))}
+        </ul>
+        <div data-model="sun" aria-hidden="true" className="hidden h-[34dvh] self-end md:-mb-[120px] md:block" />
+      </div>
+      <div className="-mb-6 mt-6 flex items-end gap-5 md:mb-0 md:mt-7">
+        <button ref={go} onClick={onNext} className="btn btn-main mb-6 flex-1 px-10 text-[20px] md:mb-0 md:flex-none">Live through it</button>
+        <div data-model="sun" aria-hidden="true" className="h-[84px] w-[112px] md:hidden" />
+      </div>
+    </article>
   );
 }

@@ -1,0 +1,34 @@
+/** The recurring faces on the cards. Portraits live in components/Cast.tsx. */
+export const CAST = {
+  boss: 'The CEO', trent: 'Trent, 10x', director: 'The director', raj: 'Raj, IT', dad: 'Dad', mom: 'Mom', granny: 'June, 81',
+  uncle: 'Your uncle', kid: 'The kid next door', professor: 'The professor', friend: 'Your friend', rosa: 'Rosa', barber: 'Your barber',
+  suit: 'A man with papers', stranger: 'Someone online', guru: 'A thought leader', client: 'A client', cat: 'Render', model: 'The model', agent: 'An agent',
+} as const;
+export type CastId = keyof typeof CAST;
+
+/** Who is on each card. */
+const SPEAKERS: Partial<Record<CastId, string>> = {
+  boss: 'q0_monday_deck q1_ai_strategy q3_newsletter q4_yearend_layoff q5_devin q7_bluescreen q8_perf q10_memo q11_mit95 q12_amazon q13_16k e_fakecv q6_sparkles',
+  trent: 'q14_office_token q1_linkedin_guru q8_pro200 rt_5',
+  director: 'q16_office_last q17_office e_defender q13_student_junior',
+  raj: 'q2_secret_paste e_raj q9_vibe_intern q9_local_deepseek q15_escape q11_db_delete rb_4o',
+  dad: 'q0_family_oracle q6_glue q7_dead_internet q14_neet_router q16_neet_xmas e_dad_nvda e_dad_oracle e_cabbage',
+  mom: 'q10_please q17_neet q8_streamer q12_sora2 q11_grind e_ninefeet',
+  granny: 'q15_80s rh_1 rh_2p rh_6t rh_7 f_scamcall q12_aws',
+  uncle: 'q2_cover q0_cousin q13_neet_seedance q2_spaghetti f_fridge',
+  kid: 'q9_brainrot f_neighbor_kid rt_4r e_burritino e_injection e_ram',
+  professor: 'q0_homework q1_teacher_wakes q2_fake_cases q3_accused q4_finals q5_thesis q15_student_teach q17_student e_copypaste e_teacher e_thesis e_real_thesis q10_brain_study q12_portfolio',
+  friend: 'q4_devday q5_sora q6_graduation q7_discord e_snake e_founder f_reunion q16_student_reunion q16_wedding e_mentor e_priya e_keepgoing q11_4o rh_3',
+  rosa: 'rt_1 rt_2p rt_2t rt_4l rt_6r rt_7 q10_syco q16_human_ad e_soup',
+  barber: 'q9_deepseek q16_ipo q7_strawberry q9_ghibli',
+  suit: 'q5_daphne q8_cola q12_ram q16_crash q4_gpu_hoard rt_3 rg_4m rb_4s rb_6b e_banana e_liar_file q14_student_loan e_wheels e_cameclean q15_label q17_first_chat',
+  stranger: 'q0_art_dead q1_balenciaga q1_pope q3_lk99 q12_neet_offer q11_grok rb_1 rb_2o e_colonel q14_fruit q13_slop_purge q15_neet_streamer',
+  guru: 'q2_prompt_eng q8_guru_refund q15_gpt6 rg_1 rg_3 rg_5 rg_7 e_notemuse e_told e_guru2 e_guru3 q11_figurine q12_word e_gourmet rg_6o',
+  client: 'q0_fingers q3_strike q5_wonka q6_drivethru q8_jobless_winter rb_2p rg_2b rg_4p rg_2s rg_6t rh_2t rh_4k rh_5 rh_6r e_scab e_picket e_spreadsheet f_doctor q7_junior_wall rb_6r',
+  cat: 'f_cat e_cat_feed f_garden',
+  model: 'q1_plus q3_dumber q4_altman q6_voice q7_o1 q10_outage q13_ads q13_4o_valentine q14_fable q17_captcha e_voice e_spaghetti rb_3 rh_4s rt_6d f_therapy f_lost_file q6_suno',
+  agent: 'q2_agentgpt q9_agents_desk q13_lobster q15_office_boss q10_night_shift q14_vibe q14_appstore q10_veo e_atlas_p e_atlas_e e_lobster rb_5 rb_7 f_wrong_meeting q5_pin',
+};
+const BY_EVENT = new Map(Object.entries(SPEAKERS).flatMap(([who, ids]) => ids!.split(' ').map((id) => [id, who as CastId] as const)));
+export const speakerOf = (eventId: string): CastId => BY_EVENT.get(eventId) ?? 'stranger';
+export const spokenIds = [...BY_EVENT.keys()];

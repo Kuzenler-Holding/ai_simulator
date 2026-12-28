@@ -1,30 +1,32 @@
+import type { CastId } from '../data/cast';
 import { CLASSES } from '../data/classes';
 import type { CharacterClassId } from '../types/game';
-import { Survivor } from './Survivor';
+import { Portrait } from './Cast';
+import { ModelGap } from './Stage';
 import { money } from './ui';
 
-export function ClassSelect({ onPick }: { onPick: (id: CharacterClassId) => void }) {
+const FACE: Record<CharacterClassId, CastId> = { white_collar: 'raj', student: 'friend', neet: 'stranger' };
+
+export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) {
   return (
-    <main className="mx-auto max-w-[1400px] px-4 pb-10 pt-8 sm:px-6">
-      <h1 className="text-[clamp(2.6rem,7vw,5.4rem)]">Survive the AI Age</h1>
-      <p className="mt-2 max-w-[58ch] text-[19px]">November 30, 2022. Someone is about to send you a link. Make it to 2027 without going broke, losing your mind, or hearing "did ChatGPT write this?"</p>
-      <div className="mt-6 grid gap-5 lg:grid-cols-3">
+    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col px-4 pb-8 pt-7 md:px-8 md:pb-10 md:pt-10">
+      <h1 className="text-[clamp(58px,12.400vw,176px)] !leading-[.84] [font-stretch:66%] md:whitespace-nowrap">Survive the AI Age</h1>
+      <p className="mt-4 max-w-[36em] text-[20px] leading-[1.35] md:mt-5 md:text-[24px]">Late 2022 to early 2027, one decision at a time. Who are you when it starts?</p>
+      <div className="mt-4 grid flex-1 items-end md:grid-cols-3 md:gap-8"><ModelGap fit className="w-[124px] md:col-start-2 md:w-auto" /></div>
+      <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
         {CLASSES.map((c) => (
-          <article key={c.id} className="flex flex-col">
-            <Survivor classId={c.id} sanity={c.start.sanity} className="mx-auto -mb-5 block h-[300px] w-full" />
-            <div className="plate flex flex-1 flex-col p-6">
-              <h2 className="text-[27px]">{c.name}</h2>
-              <p className="dim">{c.nick}. {c.difficulty}</p>
-              <p className="mt-3">{c.pitch}</p>
-              <ul className="mb-4 mt-4 grid list-none gap-1 p-0 text-[16px]">
-                {c.strengths.map((s) => <li key={s} style={{ color: 'var(--good)' }}>+ {s}</li>)}
-                {c.risks.map((s) => <li key={s} style={{ color: 'var(--bad)' }}>− {s}</li>)}
-              </ul>
-              <button className="btn btn-main mt-auto" onClick={() => onPick(c.id)}>Start with {money(c.start.cash)}</button>
-            </div>
-          </article>
+          <li key={c.id}>
+            <button onClick={() => onPick(c.id)} className="group grid h-full w-full grid-cols-[124px_1fr] gap-4 text-left md:grid-cols-1 md:gap-0">
+              <span className="block aspect-[320/340] w-full self-start overflow-hidden rounded-(--corner) md:aspect-auto md:h-[clamp(200px,calc(100dvh-540px),400px)]"><Portrait id={FACE[c.id]} look={0} mood="neutral" /></span>
+              <span className="flex flex-col md:mt-4">
+                <span className="text-[26px] font-extrabold leading-none [font-stretch:75%] md:text-[32px]">{c.name}</span>
+                <span className="mt-1.5 leading-[1.36]">{c.pitch}</span>
+                <span className="num mt-2 font-bold">{c.difficulty}, starts with {money(c.start.cash)}</span>
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
-    </main>
+      </ul>
+    </div>
   );
 }
