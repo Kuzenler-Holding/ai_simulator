@@ -1,59 +1,57 @@
-import { Volume2, VolumeX } from 'lucide-react';
+import { Radio, Volume2, VolumeX } from 'lucide-react';
 import { quarterLabel } from '../data/market';
 import type { StatKey } from '../types/game';
 import { money, STATS } from './ui';
 
 interface Props {
   qi: number;
-  totalQuarters: number;
-  className: string;
   stats: Record<StatKey, number>;
   netWorth: number;
-  /** Sınıfa özel tehlike sayacı */
   threat?: { label: string; value: number; max: number };
   muted: boolean;
   onToggleSound: () => void;
+  onToggleFeed: () => void;
 }
 
-export function TopHud({ qi, totalQuarters, className, stats, netWorth, threat, muted, onToggleSound }: Props) {
+export function TopHud({ qi, stats, netWorth, threat, muted, onToggleSound, onToggleFeed }: Props) {
   return (
-    <header className="sticky top-0 z-20 border-b" style={{ background: 'var(--bg2)', borderColor: 'var(--line)' }}>
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
-        <div className="mr-auto leading-tight">
-          <div className="text-lg font-extrabold">{quarterLabel(qi)}</div>
-          <div className="dim text-[13px]">{className}, tur {qi + 1}/{totalQuarters}</div>
-        </div>
-        <button className="btn order-1 !px-3 md:order-last" onClick={onToggleSound} aria-label={muted ? 'Sesi aç' : 'Sesi kapat'}>
-          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </button>
-        <div className="order-2 grid w-full grid-cols-5 gap-2 md:order-none md:w-auto md:gap-5">
-          {STATS.map(({ key, label, icon: Icon }) => {
-            const v = stats[key];
-            const low = key === 'cash' ? v < 200 : v < 25 && key !== 'hype' && key !== 'aiSkill';
-            return (
-              <div key={key} title={label} className="md:w-[104px]">
-                <div className="flex items-center gap-1.5 text-[15px] font-bold" style={{ color: low ? 'var(--bad)' : undefined }}>
-                  <Icon size={16} aria-hidden="true" className="shrink-0" />
-                  <span className={`num ${low ? 'blink' : ''}`}>{key === 'cash' ? money(v) : Math.round(v)}</span>
+    <header className="sticky top-0 z-20 px-3 pt-3 sm:px-5">
+      <div className="plate mx-auto max-w-[1500px] !px-4 !py-2 sm:!px-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="display mr-auto text-2xl">{quarterLabel(qi)}</div>
+          <div className="order-3 grid w-full grid-cols-[1.45fr_1fr_1fr_1fr_1fr] gap-3 sm:gap-5 lg:order-none lg:w-auto lg:grid-cols-[repeat(5,112px)]">
+            {STATS.map(({ key, label, icon: Icon }) => {
+              const v = stats[key];
+              const low = key === 'cash' ? v < 200 : (key === 'sanity' || key === 'authenticity') && v < 25;
+              return (
+                <div key={key} title={label} style={{ color: low ? 'var(--bad)' : undefined }}>
+                  <div className="flex items-center gap-1.5">
+                    <Icon size={17} aria-hidden="true" className="shrink-0" style={{ color: low ? 'var(--bad)' : 'var(--accent)' }} />
+                    <span className={`num display text-[16px] sm:text-[19px] ${low ? 'blink' : ''}`}>{key === 'cash' ? money(v) : Math.round(v)}</span>
+                    <span className="sr-only">{label}</span>
+                  </div>
+                  {key === 'cash'
+                    ? <div className="dim num truncate text-[13px]">net {money(netWorth)}</div>
+                    : <div className="mt-1.5 flex gap-[2px]" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className="h-[6px] flex-1 -skew-x-12 transition-colors duration-500" style={{ background: v >= i * 10 + 5 ? (low ? 'var(--bad)' : 'var(--accent)') : 'color-mix(in srgb, var(--line) 45%, transparent)' }} />)}</div>}
                 </div>
-                <div className="dim hidden truncate text-[13px] md:block">{label}</div>
-                {key === 'cash'
-                  ? <div className="dim num truncate text-[13px]">Σ {money(netWorth)}</div>
-                  : <div className="mt-1 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--line)' }}><div className="h-full transition-[width] duration-500" style={{ width: `${v}%`, background: low ? 'var(--bad)' : 'var(--accent)' }} /></div>}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      {threat && (
-        <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-4 pb-2 text-[13px]">
-          <span className="shrink-0 font-bold">{threat.label}</span>
-          <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--line)' }} role="meter" aria-label={threat.label} aria-valuenow={threat.value} aria-valuemin={0} aria-valuemax={threat.max}>
-            <div className="h-full transition-[width] duration-500" style={{ width: `${Math.min(100, (threat.value / threat.max) * 100)}%`, background: threat.value / threat.max > 0.66 ? 'var(--bad)' : 'var(--hot)' }} />
+              );
+            })}
           </div>
-          <span className="num dim shrink-0">{Math.round(threat.value)}/{threat.max}</span>
+          <div className="flex gap-2">
+            <button className="btn btn-sm !px-3 xl:hidden" onClick={onToggleFeed} aria-label="Open the feed"><Radio size={18} /></button>
+            <button className="btn btn-sm !px-3" onClick={onToggleSound} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
+          </div>
         </div>
-      )}
+        {threat && (
+          <div className="mt-2 flex items-center gap-3 text-[14px]">
+            <span className="shrink-0 font-bold">{threat.label}</span>
+            <div className="flex flex-1 gap-[3px]" role="meter" aria-label={threat.label} aria-valuenow={threat.value} aria-valuemin={0} aria-valuemax={threat.max}>
+              {Array.from({ length: 25 }, (_, i) => { const on = (threat.value / threat.max) * 25 > i; return <i key={i} className="h-2 flex-1 -skew-x-12" style={{ background: on ? (i > 16 ? 'var(--bad)' : 'var(--hot)') : 'color-mix(in srgb, var(--line) 40%, transparent)' }} />; })}
+            </div>
+            <span className="num dim shrink-0">{Math.round(threat.value)}/{threat.max}</span>
+          </div>
+        )}
+      </div>
     </header>
   );
 }

@@ -1,72 +1,45 @@
 @import "tailwindcss";
 
-/* Her dönem kendi yazı tipi, rengi, köşesi ve kart yüzeyiyle gelir. Bileşenler sadece bu değişkenleri kullanır. */
+/* One futuristic cockpit; each era re-lights it. Components only use these variables. */
 :root {
-  --bg: #101411; --bg2: #171d18; --panel: #1a211b; --ink: #dce8dc; --dim: #8fa391; --line: #2f3b31;
-  --accent: #4ade80; --accent-ink: #06240f; --hot: #ffb454; --bad: #ff7a6b; --good: #6ee7a0;
-  --radius: 2px; --font: "IBM Plex Mono", ui-monospace, monospace; --display: var(--font);
-  --shadow: none; --wall: #1b241d; --wall2: #141b16; --sky: #0b1712; --sky2: #1d3326; --screen: #0c1f13;
+  --deep: #020d09; --mid: #0a3a28; --glow: #1d8a5c; --panel: #061a13; --ink: #e6fff3; --dim: #8fc0a8; --line: #2c7455;
+  --accent: #4dffa6; --accent-ink: #00230f; --hot: #ffc46b; --bad: #ff8577; --good: #7dffb8;
 }
-[data-era="hype_2023"] {
-  --bg: #eefcfb; --bg2: #ffffff; --panel: #ffffff; --ink: #06282b; --dim: #4b6d70; --line: #bfe5e3;
-  --accent: #00c2b8; --accent-ink: #00201e; --hot: #ff5c35; --bad: #d1342f; --good: #0a8f5b;
-  --radius: 18px; --font: "Sora", system-ui, sans-serif; --shadow: 0 14px 40px -18px #00808066;
-  --wall: #c9f3ef; --wall2: #a5e6e0; --sky: #5fd8e8; --sky2: #ffe9c9; --screen: #ffffff;
-}
-[data-era="purple_2024"] {
-  --bg: #1c0b36; --bg2: #2a1150; --panel: #311660; --ink: #fbeeff; --dim: #c6a5e6; --line: #5b2d95;
-  --accent: #ff6fd8; --accent-ink: #330029; --hot: #ffd166; --bad: #ff8a8a; --good: #8df5c4;
-  --radius: 26px; --font: "Outfit", system-ui, sans-serif; --shadow: 0 0 0 1px #ff6fd833, 0 18px 60px -20px #b14bffaa;
-  --wall: #4a1f86; --wall2: #371466; --sky: #3a1173; --sky2: #ff7ac6; --screen: #240b48;
-}
-[data-era="agent_2025"] {
-  --bg: #0d1218; --bg2: #131a22; --panel: #18212b; --ink: #e4edf5; --dim: #8b9fb3; --line: #2b3947;
-  --accent: #58c4ff; --accent-ink: #00202f; --hot: #ffa657; --bad: #ff7b72; --good: #7ee787;
-  --radius: 7px; --font: "JetBrains Mono", ui-monospace, monospace; --shadow: 0 18px 40px -18px #000c;
-  --wall: #22303d; --wall2: #1a2530; --sky: #0e2233; --sky2: #2d5c7a; --screen: #0a1118;
-}
-[data-era="slop_ad_2026"] {
-  --bg: #fff3c4; --bg2: #fffbea; --panel: #ffffff; --ink: #2b1405; --dim: #7b5a3c; --line: #2b1405;
-  --accent: #ff4b1f; --accent-ink: #ffffff; --hot: #2f6bff; --bad: #c81e1e; --good: #127a3c;
-  --radius: 4px; --font: "Rubik", system-ui, sans-serif; --shadow: 5px 5px 0 #2b1405;
-  --wall: #ffd35c; --wall2: #f5b92e; --sky: #ff9d5c; --sky2: #ffe08a; --screen: #fffbea;
-}
+[data-era="hype_2023"] { --deep: #021019; --mid: #07485c; --glow: #14a3bf; --panel: #051d29; --ink: #e9fcff; --dim: #8fc3cf; --line: #24788b; --accent: #2eeaff; --accent-ink: #002229; --hot: #ffb25e; }
+[data-era="purple_2024"] { --deep: #0e0319; --mid: #4d1268; --glow: #c23fc4; --panel: #1d0a2e; --ink: #fff0fe; --dim: #d0a5dc; --line: #87389a; --accent: #ff7af2; --accent-ink: #330030; --hot: #ffe08a; }
+[data-era="agent_2025"] { --deep: #030a1a; --mid: #163a7d; --glow: #4b86f0; --panel: #0a1630; --ink: #eef4ff; --dim: #a3b8dd; --line: #3a5fa8; --accent: #8cbcff; --accent-ink: #001433; --hot: #ffe45e; }
+[data-era="slop_ad_2026"] { --deep: #170402; --mid: #7a2106; --glow: #ff6a1f; --panel: #260a05; --ink: #fff3ea; --dim: #e0ae97; --line: #a84a22; --accent: #ff8a3d; --accent-ink: #2b0a00; --hot: #dcff4a; }
 
 @layer base {
-* { box-sizing: border-box; min-width: 0; }
-html, body, #root { min-height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font); overflow-x: clip; transition: background .6s, color .6s; }
-[data-era="purple_2024"] body { background: radial-gradient(70rem 40rem at 90% -10%, #b23cff66, transparent), radial-gradient(60rem 40rem at 0% 110%, #ff4fb455, transparent), var(--bg); background-attachment: fixed; }
-[data-era="classic_2022"] body { background: repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 4px), var(--bg); }
-[data-era="agent_2025"] body { background: linear-gradient(#ffffff06 1px, transparent 1px) 0 0/28px 28px, linear-gradient(90deg, #ffffff06 1px, transparent 1px) 0 0/28px 28px, var(--bg); }
-h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { line-height: 1.12; text-wrap: balance; font-weight: 800; }
-button { font: inherit; color: inherit; cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .45; }
-:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body, #root { height: 100%; }
+  body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.5 "Exo 2", system-ui, sans-serif; color-scheme: dark; overflow-x: clip; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3, .display { font-family: "Chakra Petch", "Exo 2", system-ui, sans-serif; line-height: 1.1; font-weight: 700; text-wrap: balance; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  :focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
 }
 
 @layer components {
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-[data-era="slop_ad_2026"] .panel { border-width: 2px; }
-/* 2025: her panel bir pencere olur */
-.win-bar { display: none; }
-[data-era="agent_2025"] .win-bar { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 13px; }
-[data-era="agent_2025"] .win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
-[data-era="agent_2025"] .win-bar i:first-child { background: #ff7b72; }
-[data-era="agent_2025"] .win-bar i:nth-child(2) { background: #ffa657; }
-[data-era="agent_2025"] .win-bar i:nth-child(3) { background: #7ee787; }
-.btn { min-height: 44px; padding: 10px 18px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg2); font-weight: 600; transition: transform .12s, border-color .12s; }
-.btn:not(:disabled):hover { transform: translateY(-1px); border-color: var(--accent); }
-.btn-main { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 800; }
-[data-era="purple_2024"] .btn-main { background: linear-gradient(100deg, #ff6fd8, #b57bff); }
-[data-era="slop_ad_2026"] .btn { border: 2px solid var(--line); }
-.tag { display: inline-block; padding: 2px 10px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 700; }
+  /* Glass plate with two cut corners; the 1px edge is the outer clip showing through */
+  .plate { --c: 18px; position: relative; isolation: isolate; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); background: linear-gradient(160deg, var(--accent), var(--line) 30%, var(--line) 75%, var(--accent)); }
+  .plate::before { content: ""; position: absolute; inset: 1.5px; z-index: -1; clip-path: inherit; background: linear-gradient(170deg, color-mix(in srgb, var(--mid) 40%, var(--panel)), var(--panel) 55%); opacity: .97; }
+  .btn { --c: 10px; position: relative; isolation: isolate; min-height: 46px; padding: 10px 18px; border: 0; background: var(--line); font-weight: 600; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); transition: background .15s; }
+  .btn::before { content: ""; position: absolute; inset: 1.5px; z-index: -1; clip-path: inherit; background: color-mix(in srgb, var(--mid) 30%, var(--panel)); transition: background .15s; }
+  .btn:not(:disabled):hover, .btn:focus-visible { background: var(--accent); }
+  .btn:not(:disabled):hover::before, .btn:focus-visible::before { background: color-mix(in srgb, var(--glow) 38%, var(--panel)); }
+  .btn-main { background: var(--accent); color: var(--accent-ink); font-weight: 800; font-family: "Chakra Petch", sans-serif; font-size: 18px; }
+  .btn-main::before { display: none; }
+  .btn-main:not(:disabled):hover { background: var(--ink); }
+  .btn-sm { min-height: 44px; padding: 8px 12px; font-size: 15px; }
+  .tag { display: inline-block; padding: 1px 10px; background: var(--accent); color: var(--accent-ink); font: 700 14px/1.6 "Chakra Petch", sans-serif; }
+}
 .dim { color: var(--dim); }
 .num { font-variant-numeric: tabular-nums; }
-}
-@keyframes float { 50% { transform: translateY(-4px); } }
+@keyframes float { 50% { transform: translateY(-7px); } }
 @keyframes blink { 50% { opacity: .25; } }
-@keyframes ticker { to { transform: translateX(-50%); } }
+@keyframes fly { from { transform: translateX(-200px); } to { transform: translateX(1900px); } }
+@keyframes sweep { to { transform: rotate(360deg); } }
 .blink { animation: blink 1.4s steps(2) infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

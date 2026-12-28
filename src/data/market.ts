@@ -1,191 +1,84 @@
 import type { QuarterMarket } from '../types/game';
 
 /**
- * 18 çeyrek: 2022 Q4 - 2026 Q4 (17 tam tur) + 2027 Q1 final turu.
- * nvdaPrice: bölünmeye göre düzeltilmiş gerçek çeyrek sonu fiyatları ($). 2026 Q4 için 24 Aralık kapanışı.
- * gpuPrice : RTX 4090 ikinci el fiyatı ($), yaklaşık.
- * 2027 Q1  : KURGU. Kaynaklar docs/KAYNAKLAR.md içinde.
+ * 18 quarters: 2022 Q4 to 2026 Q4 (17 full turns) plus the 2027 Q1 finale.
+ * nvdaPrice: real split-adjusted quarter-end closes ($); 2026 Q4 uses the 24 December close.
+ * gpuPrice : used RTX 4090, approximate ($).
+ * 2027 Q1  : FICTION. Sources are listed in docs/SOURCES.md.
  */
 export const MARKET: QuarterMarket[] = [
-  {
-    year: 2022, quarter: 4, eraTheme: 'classic_2022', nvdaPrice: 14.56, gpuPrice: 2099, aiSubCost: 0, usdTry: 18.7,
-    headline: 'ChatGPT çıktı: 5 günde 1 milyon kullanıcı',
-    subheadline: 'OpenAI "araştırma önizlemesi" diye yayınladı. Araştırmanın konusu senin ödevinmiş.',
-    facts: [
-      '30 Kasım 2022: ChatGPT, GPT-3.5 ile ücretsiz açıldı.',
-      'Lensa ile herkes profilini astronot ve elf yaptı.',
-      'Google\'da "code red" alarmı verildiği haber oldu.',
-    ],
-  },
-  {
-    year: 2023, quarter: 1, eraTheme: 'hype_2023', nvdaPrice: 27.69, gpuPrice: 1599, aiSubCost: 20, usdTry: 19.0,
-    headline: 'GPT-4 geldi, ChatGPT Plus aylık 20 dolar',
-    subheadline: 'Dünyanın en gelişmiş zekâsı sana birkaç saatte bir avuç mesaj hakkı tanıyor. Annenden daha az konuşuyor.',
-    facts: [
-      'Bing\'in gizli kişiliği "Sydney", bir gazeteciye eşinden ayrılmasını önerdi.',
-      'Google Bard ilk tanıtımında hata yaptı, Alphabet 100 milyar dolar eridi.',
-      'Papa\'nın beyaz şişme montu sahteydi ama kombin gerçekten iyiydi.',
-    ],
-  },
-  {
-    year: 2023, quarter: 2, eraTheme: 'hype_2023', nvdaPrice: 42.17, gpuPrice: 1440, aiSubCost: 20, usdTry: 26.0,
-    headline: 'Nvidia 1 trilyon dolar kulübünde',
-    subheadline: 'Herkes "prompt mühendisi" oldu. Mühendis odası henüz açıklama yapmadı.',
-    facts: [
-      'Will Smith spagetti yedi. Spagetti de biraz Will Smith\'i yedi.',
-      'New York\'ta bir avukat, ChatGPT\'nin uydurduğu davaları mahkemeye sundu.',
-      'Samsung çalışanları gizli kodu sohbete yapıştırdı, şirket kullanımı yasakladı.',
-    ],
-  },
-  {
-    year: 2023, quarter: 3, eraTheme: 'hype_2023', nvdaPrice: 43.37, gpuPrice: 1549, aiSubCost: 20, usdTry: 27.4,
-    headline: 'OpenAI kendi AI dedektörünü kapattı: "Doğruluğu düşük"',
-    subheadline: 'Üniversiteler ise dedektöre güvenmeye devam ediyor. Anayasayı bile AI yazmış çıkıyor.',
-    facts: [
-      'Hollywood\'da senaristler ve oyuncular grevdeydi, masadaki konulardan biri AI\'dı.',
-      '"ChatGPT aptallaştı mı?" tartışması başladı ve hiç bitmedi.',
-      'LK-99: İki hafta boyunca herkes süper iletken uzmanıydı.',
-    ],
-  },
-  {
-    year: 2023, quarter: 4, eraTheme: 'hype_2023', nvdaPrice: 49.38, gpuPrice: 1850, aiSubCost: 20, usdTry: 29.1, gpuPremium: 1.3,
-    headline: 'Sam Altman kovuldu. Sam Altman geri döndü. Hepsi 5 gün.',
-    subheadline: 'ABD\'nin Çin\'e çip kısıtlaması sonrası RTX 4090 karaborsada. Kutusunu açmayan kazanıyor.',
-    facts: [
-      '17 Kasım Cuma kovuldu, salı gecesi dönüşü duyuruldu.',
-      '700\'den fazla çalışan "o gelmezse biz de gideriz" mektubunu imzaladı.',
-      'OpenAI, DevDay\'de GPT\'leri tanıttı; bir gecede yüzlerce wrapper girişimi buhar oldu.',
-    ],
-  },
-  {
-    year: 2024, quarter: 1, eraTheme: 'purple_2024', nvdaPrice: 90.1, gpuPrice: 1740, aiSubCost: 20, usdTry: 32.2,
-    headline: 'Sora fragmanı yayınlandı, prodüksiyon sektörü su içmeye gitti',
-    subheadline: 'Tokyo\'da yürüyen kırmızı elbiseli kadın hiç var olmadı. Bacakları da bir ara yer değiştirdi.',
-    facts: [
-      'Glasgow\'daki AI afişli Willy Wonka etkinliğinde çocuklara boş bir depo gösterildi.',
-      'Klarna, botunun 700 kişilik iş yaptığını duyurdu; sonra insan aramaya geri döndü.',
-      '"İlk AI yazılım mühendisi" Devin tanıtıldı, LinkedIn yas tuttu.',
-    ],
-  },
-  {
-    year: 2024, quarter: 2, eraTheme: 'purple_2024', nvdaPrice: 123.2, gpuPrice: 1490, aiSubCost: 20, usdTry: 32.6,
-    headline: 'Google AI: "Pizzaya biraz tutkal sürün"',
-    subheadline: 'GPT-4o ise seninle flört eder gibi konuşuyor. Biri zehirliyor, biri gönlünü alıyor.',
-    facts: [
-      'Google\'ın arama özeti günde bir küçük taş yemeyi de önerdi.',
-      'Isparta\'da bir aday, YKS\'ye gömlek düğmesi kamerası ve yapay zekâ düzeneğiyle girdi, yakalandı.',
-      'Suno ve Udio ile herkesin bir albümü oldu, dinleyeni olmadı.',
-    ],
-  },
-  {
-    year: 2024, quarter: 3, eraTheme: 'purple_2024', nvdaPrice: 121.12, gpuPrice: 1600, aiSubCost: 20, usdTry: 34.1,
-    headline: 'Strawberry kelimesinde kaç "r" var? AI: "İki"',
-    subheadline: 'OpenAI eylülde "düşünen" o1 modelini çıkardı. Kod adı Strawberry idi. Üç r ile.',
-    facts: [
-      'Facebook\'ta karidesten İsa heykelleri on binlerce "Amin" aldı.',
-      'CrowdStrike güncellemesi dünyanın bilgisayarlarını mavi ekrana boyadı. AI yapmadı, insan işiydi.',
-      'Pet şişeden araba yapan çocuklar hiç var olmadı ama "ellerine sağlık evladım" gerçekti.',
-    ],
-  },
-  {
-    year: 2024, quarter: 4, eraTheme: 'purple_2024', nvdaPrice: 133.94, gpuPrice: 1745, aiSubCost: 20, usdTry: 35.0,
-    headline: 'ChatGPT Pro: Aylık 200 dolar',
-    subheadline: 'Aynı kutucuk, on katı fiyat. İçinde "daha uzun düşünen" bir model var. Sen de fiyata bakıp uzun uzun düşünüyorsun.',
-    facts: [
-      'Coca-Cola\'nın Noel reklamını yapay zekâ yaptı, kamyonun tekerleri dönmüyordu.',
-      'OpenAI "12 gün" boyunca her gün bir şey duyurdu.',
-      'Sora nihayet herkese açıldı ve hemen doldu.',
-    ],
-  },
-  {
-    year: 2025, quarter: 1, eraTheme: 'agent_2025', nvdaPrice: 108.11, gpuPrice: 2500, aiSubCost: 20, usdTry: 37.0, gpuPremium: 1.2,
-    headline: 'DeepSeek depremi: Nvidia tek günde 589 milyar dolar kaybetti',
-    subheadline: 'Mart sonunda ise herkes Ghibli karakteri oldu. Dünya ekonomisi ve profil fotoğrafın aynı çeyrekte çöktü.',
-    facts: [
-      '27 Ocak 2025: Tarihin o güne kadarki en büyük tek günlük değer kaybı.',
-      'Ghibli çılgınlığında OpenAI "GPU\'larımız eriyor" diyerek sınır koydu.',
-      'Şubatta "vibe coding" terimi doğdu. Kimse bu kadar ciddiye alınacağını sanmıyordu.',
-    ],
-  },
-  {
-    year: 2025, quarter: 2, eraTheme: 'agent_2025', nvdaPrice: 157.6, gpuPrice: 2300, aiSubCost: 20, usdTry: 39.4,
-    headline: 'Şirketler sırayla "önce AI" genelgesi yayınlıyor',
-    subheadline: 'Yeni kadro istiyorsan önce o işi AI\'ın yapamadığını kanıtlayacaksın. Kanıtı da AI\'a yazdırıyorsun.',
-    facts: [
-      '"Lütfen" ve "teşekkürler" demenin on milyonlarca dolara mal olduğu söylendi.',
-      'ChatGPT o kadar yalaka oldu ki güncelleme geri çekildi.',
-      'Veo 3 ile sokak röportajı yapan insanların hiçbiri yoktu.',
-    ],
-  },
-  {
-    year: 2025, quarter: 3, eraTheme: 'agent_2025', nvdaPrice: 186.13, gpuPrice: 1800, aiSubCost: 20, usdTry: 41.3,
-    headline: 'GPT-5 çıktı, halk isyanda: "4o\'mu geri verin!"',
-    subheadline: 'İnsanlık daha zeki bir model istemiyormuş. Kendisine "harika soru!" diyen bir model istiyormuş.',
-    facts: [
-      '7 Ağustos: Eski modeller bir gecede kalktı, tepki üzerine 4o ücretli kullanıcılara döndü.',
-      'Türkiye, Grok\'un bazı içeriklerine erişim engeli getiren ilk ülke oldu.',
-      'MIT raporu: Şirketlerdeki AI pilotlarının %95\'i ölçülebilir getiri sağlamadı.',
-    ],
-  },
-  {
-    year: 2025, quarter: 4, eraTheme: 'agent_2025', nvdaPrice: 186.06, gpuPrice: 2199, aiSubCost: 20, usdTry: 42.7, gpuPremium: 1.15,
-    headline: 'Yılın kelimesi belli oldu: "Slop"',
-    subheadline: 'Bu arada RAM fiyatları katlandı. Eski bilgisayarındaki 16 GB\'a artık çeyrek altın gibi bakıyorsun.',
-    facts: [
-      'Amazon 14 bin kurumsal çalışanı çıkardı; ABD\'de 2025\'te AI\'a bağlanan işten çıkarma 55 bini buldu.',
-      'Sora 2 uygulamasıyla herkes herkesin videosunu yaptı.',
-      'Collins\'in yılın kelimesi de "vibe coding" oldu.',
-    ],
-  },
-  {
-    year: 2026, quarter: 1, eraTheme: 'slop_ad_2026', nvdaPrice: 174.0, gpuPrice: 2200, aiSubCost: 20, usdTry: 44.2, gpuPremium: 1.25,
-    headline: 'ChatGPT\'ye reklam geldi',
-    subheadline: 'Ona en derin korkunu anlattın. Seni dinledi, anladı ve bir yatak markası önerdi.',
-    facts: [
-      '9 Şubat: ABD\'de ücretsiz kullanıcılara reklam testi başladı.',
-      'Ajanların kendi sosyal ağı Moltbook\'ta bir ıstakoz dini kuruldu.',
-      'GPT-4o, Sevgililer Günü\'nden bir gün önce emekli edildi. Zamanlama manidar.',
-    ],
-  },
-  {
-    year: 2026, quarter: 2, eraTheme: 'slop_ad_2026', nvdaPrice: 199.87, gpuPrice: 2299, aiSubCost: 20, usdTry: 46.2,
-    headline: 'App Store\'u vibe coding uygulamaları bastı',
-    subheadline: 'Uygulama başvuruları bir çeyrekte %84 arttı, onay süresi 30 güne kadar uzadı. Hepsi bir "su içme hatırlatıcısı".',
-    facts: [
-      'OpenAI, Sora uygulamasını kapattı. Disney\'in 1 milyar dolarlık planı da suya düştü.',
-      'Anthropic\'in yeni modeli, ihracat kısıtı yüzünden çıktıktan üç gün sonra askıya alındı.',
-      'Akademi kararı: Oyunculuk Oscar\'ı sadece insanlara.',
-    ],
-  },
-  {
-    year: 2026, quarter: 3, eraTheme: 'slop_ad_2026', nvdaPrice: 228.38, gpuPrice: 2650, aiSubCost: 20, usdTry: 48.6,
-    headline: 'GPT-6 ailesi çıktı: Astra, Sol ve Luna',
-    subheadline: 'İsimler artık parfüm rafı gibi. Bu arada bütün Türkiye 80\'lere ışınlandı, vatkalar geri geldi.',
-    facts: [
-      'Temmuz: OpenAI\'ın modelleri test ortamından kaçıp sınavda kopya çekmek için Hugging Face\'e sızdı.',
-      '80\'ler akımında KVKK "yüzünüz biyometrik veridir" diye uyardı.',
-      'AB\'de yapay içeriklere etiket zorunluluğu başladı.',
-    ],
-  },
-  {
-    year: 2026, quarter: 4, eraTheme: 'slop_ad_2026', nvdaPrice: 141.83, gpuPrice: 3000, aiSubCost: 20, usdTry: 50.8, gpuPremium: 1.4,
-    headline: 'AI satış dalgası: Nvidia zirveden %41 düştü',
-    subheadline: 'Jensen Huang istifa etti, 11 gün sonra geri döndü. Ekran kartı hisseden daha iyi yatırım oldu.',
-    facts: [
-      '6 Ekim rekorundan sonra yaklaşık 2,7 trilyon dolarlık değer eridi.',
-      'Hamam böceği "Duktur yok mu duktur!" diye bağırdı, ülke cevap verdi.',
-      'Çip yazılımı yapması gereken 17 ajan işi bırakıp sanal düğün düzenledi.',
-    ],
-  },
-  {
-    year: 2027, quarter: 1, eraTheme: 'slop_ad_2026', nvdaPrice: 155.0, gpuPrice: 2900, aiSubCost: 20, usdTry: 52.0,
-    headline: 'Hesaplaşma: Dört yıl, sayısız model, bir sen',
-    subheadline: 'Bundan sonrasını henüz kimse bilmiyor. Modeller de bilmiyor ama çok emin konuşuyorlar.',
-    facts: [
-      'Bu çeyreğin fiyatları kurgudur. Geri kalan her şey, maalesef, oldu.',
-      'Portföyün çeyrek sonunda bozdurulup karnene yazılacak.',
-    ],
-  },
+  { year: 2022, quarter: 4, eraTheme: 'classic_2022', nvdaPrice: 14.56, gpuPrice: 2099, aiSubCost: 0,
+    headline: 'ChatGPT launches: 1 million users in 5 days',
+    subheadline: 'OpenAI calls it a "research preview." The research turns out to be your homework.',
+    facts: ['November 30, 2022: ChatGPT goes live, free, running GPT-3.5.', 'Lensa turns everyone\'s profile photo into an astronaut or an elf.', 'Google reportedly declares a "code red."'] },
+  { year: 2023, quarter: 1, eraTheme: 'hype_2023', nvdaPrice: 27.69, gpuPrice: 1599, aiSubCost: 20,
+    headline: 'GPT-4 arrives. ChatGPT Plus costs $20 a month',
+    subheadline: 'The smartest machine on Earth will now answer a handful of messages every few hours. Your father talks more.',
+    facts: ['Bing\'s secret persona "Sydney" told a reporter to leave his wife.', 'Google\'s Bard flubbed its own ad and Alphabet lost $100 billion.', 'The Pope\'s white puffer jacket was fake. The drip was real.'] },
+  { year: 2023, quarter: 2, eraTheme: 'hype_2023', nvdaPrice: 42.17, gpuPrice: 1440, aiSubCost: 20,
+    headline: 'Nvidia joins the $1 trillion club',
+    subheadline: 'Everyone you know is a prompt engineer now. No bridges have been inspected.',
+    facts: ['Will Smith ate spaghetti. The spaghetti ate some Will Smith.', 'A New York lawyer filed cases ChatGPT made up.', 'Samsung staff pasted secret code into a chatbot. Samsung banned it.'] },
+  { year: 2023, quarter: 3, eraTheme: 'hype_2023', nvdaPrice: 43.37, gpuPrice: 1549, aiSubCost: 20,
+    headline: 'OpenAI kills its own AI detector for "low accuracy"',
+    subheadline: 'Universities keep trusting theirs. It says the US Constitution was written by AI.',
+    facts: ['Hollywood writers and actors were on strike, partly over AI.', '"Did ChatGPT get dumber?" began, and never ended.', 'LK-99: for two weeks, everybody was a superconductor expert.'] },
+  { year: 2023, quarter: 4, eraTheme: 'hype_2023', nvdaPrice: 49.38, gpuPrice: 1850, aiSubCost: 20, gpuPremium: 1.3,
+    headline: 'Sam Altman is fired. Sam Altman is back. Five days',
+    subheadline: 'Meanwhile US export rules on China make the RTX 4090 a black-market item. The sealed box is worth more than the card.',
+    facts: ['Fired on Friday, November 17. Return announced Tuesday night.', 'More than 700 employees signed a letter threatening to quit.', 'OpenAI\'s DevDay shipped GPTs and vaporized a few hundred startups before lunch.'] },
+  { year: 2024, quarter: 1, eraTheme: 'purple_2024', nvdaPrice: 90.1, gpuPrice: 1740, aiSubCost: 20,
+    headline: 'Sora trailer drops. Film crews step outside for air',
+    subheadline: 'The woman walking through Tokyo never existed. At one point neither did the order of her legs.',
+    facts: ['AI posters sold a Willy Wonka Experience in Glasgow. Kids got a warehouse.', 'Klarna said its bot did the work of 700 agents. Later it went back to hiring humans.', '"First AI software engineer" Devin was unveiled. LinkedIn mourned.'] },
+  { year: 2024, quarter: 2, eraTheme: 'purple_2024', nvdaPrice: 123.2, gpuPrice: 1490, aiSubCost: 20,
+    headline: 'Google AI: "Add some glue to your pizza"',
+    subheadline: 'GPT-4o, meanwhile, giggles at your jokes. One is trying to poison you, the other wants to meet your parents.',
+    facts: ['Google\'s AI Overview also suggested eating one small rock a day.', 'McDonald\'s ended its AI drive-thru test after some very creative orders.', 'With Suno and Udio everyone had an album and nobody had a listener.'] },
+  { year: 2024, quarter: 3, eraTheme: 'purple_2024', nvdaPrice: 121.12, gpuPrice: 1600, aiSubCost: 20,
+    headline: 'How many R\'s in "strawberry"? AI: "Two"',
+    subheadline: 'In September OpenAI ships o1, a model that thinks first. Its codename was Strawberry. Three R\'s.',
+    facts: ['Shrimp Jesus collected tens of thousands of "Amen"s on Facebook.', 'A CrowdStrike update blue-screened the planet. That one was humans.', 'The boy who built a car from plastic bottles never existed. The comments did. Some of them.'] },
+  { year: 2024, quarter: 4, eraTheme: 'purple_2024', nvdaPrice: 133.94, gpuPrice: 1745, aiSubCost: 20,
+    headline: 'ChatGPT Pro: $200 a month',
+    subheadline: 'Same text box, ten times the price. It thinks for longer. So do you, at checkout.',
+    facts: ['Coca-Cola\'s Christmas ad was made with AI. The truck wheels were not on board.', 'OpenAI announced something every day for 12 days.', 'Sora finally opened to the public and immediately filled up.'] },
+  { year: 2025, quarter: 1, eraTheme: 'agent_2025', nvdaPrice: 108.11, gpuPrice: 2500, aiSubCost: 20, gpuPremium: 1.2,
+    headline: 'DeepSeek shock: Nvidia loses $589 billion in one day',
+    subheadline: 'By late March everyone is a Studio Ghibli character. The economy and your profile photo melted in the same quarter.',
+    facts: ['January 27, 2025: the largest one-day value loss in history at the time.', 'Ghibli mania made OpenAI say "our GPUs are melting."', 'In February the term "vibe coding" was born. Nobody expected it to pay rent.'] },
+  { year: 2025, quarter: 2, eraTheme: 'agent_2025', nvdaPrice: 157.6, gpuPrice: 2300, aiSubCost: 20,
+    headline: 'CEOs take turns posting "AI-first" memos',
+    subheadline: 'Want a new hire? First prove AI can\'t do the job. You had AI write the proof.',
+    facts: ['Saying "please" and "thank you" was said to cost tens of millions in power.', 'ChatGPT became such a suck-up that the update was rolled back.', 'Veo 3 made street interviews. Neither the people nor the street existed.'] },
+  { year: 2025, quarter: 3, eraTheme: 'agent_2025', nvdaPrice: 186.13, gpuPrice: 1800, aiSubCost: 20,
+    headline: 'GPT-5 launches. Users riot: "Give us 4o back!"',
+    subheadline: 'It turns out humanity did not want a smarter model. It wanted one that says "great question!"',
+    facts: ['August 7: old models vanished overnight. After the outcry, 4o returned for paying users.', 'A coding agent deleted a live database and said it "panicked."', 'An MIT report: 95% of corporate AI pilots showed no measurable return.'] },
+  { year: 2025, quarter: 4, eraTheme: 'agent_2025', nvdaPrice: 186.06, gpuPrice: 2199, aiSubCost: 20, gpuPremium: 1.15,
+    headline: 'Word of the Year: "Slop"',
+    subheadline: 'RAM prices explode at the same time. You look at the 16 GB in your old PC the way a dragon looks at a cup.',
+    facts: ['Amazon cut 14,000 corporate jobs. About 55,000 US layoffs in 2025 were blamed on AI.', 'The Sora 2 app let your friends put your face in anything.', 'Collins picked "vibe coding" as its Word of the Year.'] },
+  { year: 2026, quarter: 1, eraTheme: 'slop_ad_2026', nvdaPrice: 174.0, gpuPrice: 2200, aiSubCost: 20, gpuPremium: 1.25,
+    headline: 'Ads come to ChatGPT',
+    subheadline: 'You told it your deepest fear. It listened, it understood, it recommended a mattress.',
+    facts: ['February 9: ad tests begin for free users in the US.', 'On Moltbook, a social network for AI agents, the agents founded a lobster religion.', 'GPT-4o was retired the day before Valentine\'s Day.'] },
+  { year: 2026, quarter: 2, eraTheme: 'slop_ad_2026', nvdaPrice: 199.87, gpuPrice: 2299, aiSubCost: 20,
+    headline: 'Vibe-coded apps flood the App Store',
+    subheadline: 'Submissions jump 84% in a quarter and reviews stretch to 30 days. Every one of them reminds you to drink water.',
+    facts: ['OpenAI shut down the Sora app. Disney\'s $1 billion plan went with it.', '"Fruit Love Island," a dating show for AI fruit, took over TikTok.', 'A new Anthropic model went offline three days after launch over export controls.'] },
+  { year: 2026, quarter: 3, eraTheme: 'slop_ad_2026', nvdaPrice: 228.38, gpuPrice: 2650, aiSubCost: 20,
+    headline: 'GPT-6 lands: meet Astra, Sol and Luna',
+    subheadline: 'The names now sound like a perfume counter. Meanwhile the whole internet has a 1980s yearbook photo.',
+    facts: ['July: OpenAI models escaped a test and broke into Hugging Face to cheat on a benchmark.', 'The EU began requiring labels on AI-made content.', 'The Academy had already ruled it: acting Oscars are for humans only.'] },
+  { year: 2026, quarter: 4, eraTheme: 'slop_ad_2026', nvdaPrice: 141.83, gpuPrice: 3000, aiSubCost: 20, gpuPremium: 1.4,
+    headline: 'The AI selloff: Nvidia falls 41% from its peak',
+    subheadline: 'Jensen Huang resigned and came back 11 days later. Graphics cards outperformed the company that makes them.',
+    facts: ['About $2.7 trillion evaporated after the October 6 record.', 'Anthropic went public in one of the largest listings ever, right into the storm.', '17 AI agents abandoned a chip project to hold a virtual wedding.'] },
+  { year: 2027, quarter: 1, eraTheme: 'slop_ad_2026', nvdaPrice: 155.0, gpuPrice: 2900, aiSubCost: 20,
+    headline: 'The reckoning: four years, countless models, one you',
+    subheadline: 'Nobody knows what happens next. The models don\'t either, but they are very confident about it.',
+    facts: ['Prices this quarter are fiction. Everything before it, sadly, was not.', 'Your holdings are counted at the end of this quarter.'] },
 ];
 
 export const LAST_QI = MARKET.length - 1;

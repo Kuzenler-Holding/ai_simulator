@@ -13,8 +13,10 @@ export type GamePhase =
 
 export type EraTheme = 'classic_2022' | 'hype_2023' | 'purple_2024' | 'agent_2025' | 'slop_ad_2026';
 export type MiniGameId = 'detector' | 'real_or_slop' | 'vibe_fix';
-export type Platform = 'X' | 'LinkedIn' | 'Eksi';
+export type Platform = 'X' | 'LinkedIn' | 'Reddit';
 export type SubTier = 0 | 20 | 200;
+/** The four timelines a run can bend towards. */
+export type RouteId = 'builder' | 'hustler' | 'human' | 'trader';
 
 export interface StatDelta {
   cash?: number;
@@ -29,14 +31,14 @@ export interface SocialPost {
   author: string;
   content: string;
   likes: string;
-  /** Gelecek çeyreğe dair ipucu taşıyan "dedikodu" gönderisi */
+  /** Hints at next quarter's market */
   rumor?: boolean;
-  /** Oyuncunun kararıyla tetiklendi */
+  /** Triggered by a player decision */
   mine?: boolean;
   qi?: number;
 }
 
-/** Stat dışı etkiler: motor bunları store/engine.ts içinde uygular. */
+/** Effects beyond stats, applied in store/engine.ts */
 export type SpecialEffect =
   | 'PANIC_SELL'
   | 'LOAN_DIP'
@@ -56,20 +58,24 @@ export interface EventChoice {
   removeFlags?: string[];
   outcomeText: string;
   socialPostTrigger?: { platform: Platform; author: string; content: string; likes: string };
-  /** Beyaz yakanın optimizasyon radarına etkisi */
+  /** White-collar only: effect on the Optimization Radar */
   radar?: number;
+  /** Which timeline this decision pulls you towards */
+  route?: RouteId;
   special?: SpecialEffect;
 }
 
 export interface GameEvent {
   id: string;
-  /** 0 ise takvime bağlı değildir, boşluk doldurur */
+  /** 0 = not tied to the calendar, used as filler */
   year: number;
   quarter: 1 | 2 | 3 | 4;
   classes?: CharacterClassId[];
   requiredFlag?: string;
   excludedFlag?: string;
-  /** Destede mutlaka yer alır */
+  /** Only drawn while the player is on this timeline */
+  route?: RouteId;
+  /** Always dealt */
   must?: boolean;
   title: string;
   tag: string;
@@ -86,14 +92,14 @@ export interface Hustle {
   peakQuarters: number;
   setupCost: number;
   monthlyUpkeep: number;
-  /** Doygunluk 1.0 iken çeyreklik brüt gelir */
+  /** Gross income per quarter at saturation 1.0 */
   baseIncome: number;
   slopPenaltyRate: number;
   sanityDrainPerQuarter: number;
-  /** Çeyrek başına ifşa olma yüzdesi */
+  /** Percent chance per quarter of being exposed */
   authenticityRisk: number;
   requirements?: Partial<Record<StatKey, number>>;
-  /** İnsan işi: doygunluğa uğramaz, inandırıcılıkla büyür */
+  /** Human work: never saturates, grows with authenticity */
   human?: boolean;
 }
 
@@ -106,10 +112,9 @@ export interface QuarterMarket {
   gpuPrice: number;
   aiSubCost: number;
   eraTheme: EraTheme;
-  usdTry: number;
-  /** "Aaa bu da olmuştu" kutusu: gerçek olaylar */
+  /** Real events for the "Oh right, that happened" box */
   facts: string[];
-  /** Çip krizinde karaborsa satış çarpanı */
+  /** Black-market resale multiplier during chip shortages */
   gpuPremium?: number;
 }
 
@@ -120,7 +125,7 @@ export interface CharacterClass {
   pitch: string;
   strengths: string[];
   risks: string[];
-  difficulty: 'Kolay' | 'Orta' | 'Zor';
+  difficulty: 'Easy' | 'Medium' | 'Hard';
   start: Record<StatKey, number>;
   salary: number;
   expenses: number;
@@ -162,6 +167,12 @@ export interface GameState {
   qi: number;
   stats: Record<StatKey, number>;
   flags: string[];
+  /** Where each flag came from, so later cards can say which decision caused them */
+  origins: Record<string, { qi: number; label: string }>;
+  routePoints: Record<RouteId, number>;
+  route: RouteId | null;
+  /** Dominant route of every finished quarter, drawn as the timeline */
+  trail: (RouteId | null)[];
   deck: string[];
   deckPos: number;
   resolved: { choiceId: string; applied: StatDelta; notes: string[] } | null;
