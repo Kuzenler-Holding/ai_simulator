@@ -2,8 +2,9 @@ import { memo, useMemo } from 'react';
 import type { CastId } from '../data/cast';
 import type { GameState } from '../types/game';
 import { thingsOf, type ThingId } from '../data/path';
-import { sceneOf, type Hour, type PlaceId, type Pose } from '../data/places';
+import { sceneOf, type Hour, type MomentId, type PlaceId, type Pose } from '../data/places';
 import { Portrait } from './Cast';
+import { MOMENTS } from './Moments';
 import { Mess, Room, Sky, Table } from './Places';
 import { Thing } from './Things';
 
@@ -16,7 +17,7 @@ import { Thing } from './Things';
 export interface View {
   qi: number; classId: GameState['classId']; gpus: number; sanity: number; cash: number; hype: number; authenticity: number; aiSkill: number;
   roof: boolean; things: ThingId[]; cat: boolean; guests: CastId[]; photos: Photo[]; look?: number; phoneOut?: boolean;
-  place: PlaceId; hour: Hour; pose: Pose; wet: boolean;
+  place: PlaceId; hour: Hour; pose: Pose; wet: boolean; moment: MomentId | null;
 }
 /** One per quarter: whoever was there for the decision that weighed most. */
 export interface Photo { qi: number; who: CastId; tone: 'good' | 'bad'; label: string }
@@ -55,7 +56,8 @@ function City({ list, base, fill, pane, dim, t }: { list: Tower[]; base: number;
 
 /** The view for one screen shape. On a phone the Model stands right in your window. */
 const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean }) {
-  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, place, hour, pose, wet } = v;
+  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, place, hour, pose, wet, moment } = v;
+  const day = moment && !roof ? MOMENTS[moment] : null, Behind = day?.sky, Whole = day?.room, Front = day?.front;
   const t = qi / 17, ex = phone ? 574 : 640, r = (118 + t * 150) * (phone ? 0.72 : 1), ey = phone ? 470 - t * 20 : 470 - t * 150, dawn = qi >= 17;
   const heat = 0.32 + (Math.max(0, Math.min(100, sanity)) / 100) * 0.92;
   const notes = Math.max(0, Math.min(6, Math.ceil(cash / 1400)));
@@ -90,7 +92,9 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
         <City list={NEAR} base={770} fill="var(--near)" pane={5} dim={0.9} t={t} />
         {qi >= 9 && !dawn && <Drones n={qi >= 13 ? 4 : 2} />}
       </g>
+      {moment === 'asleep' && !roof && <g><circle cx={ex} cy={ey} r={r - 11} fill="#0b1115" /><path fill="none" stroke="#4d666c" strokeWidth="7" strokeLinecap="round" d={`M${ex - r * 0.6} ${ey}Q${ex} ${ey + r * 0.42} ${ex + r * 0.6} ${ey}M${ex - r * 0.3} ${ey + r * 0.2}l-9 18M${ex} ${ey + r * 0.24}v20M${ex + r * 0.3} ${ey + r * 0.2}l9 18`} /></g>}
       {!roof && <Sky hour={hour} wet={wet} qi={qi} storm={sanity < 25} />}
+      {Behind && <g key={moment} className="cut" transform={phone ? undefined : 'translate(-30 -190) scale(1.3)'}><Behind /></g>}
       {roof ? (
         <>
           <path fill="var(--roof)" d={`M-200 900V${GROUND}H60v-20h84v20H742l8-34h22l6 34h140v-46h64v46H1800V900Z`} />
@@ -102,6 +106,13 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} />}
           <Fire heat={heat} />
         </>
+      ) : Whole ? (
+        <g key={moment} className="cut">
+          <Whole />
+          {day!.desk !== false ? <Table place="office" /> : <path fill="#1a2226" d={`M296 ${GROUND - 54}H364v54h-68Z`} />}
+          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} rest={day!.desk === false} />}
+          {Front && <Front />}
+        </g>
       ) : place !== 'home' ? (
         <g key={place} className="cut">
           <Room place={place} hour={hour} />
@@ -113,7 +124,7 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           <Walls top={phone ? 344 : 118} right={phone ? 796 : 1540} />
           <g className={sanity < 30 ? 'lamp-bad' : 'embers'}><circle cx="552" cy="610" r={330 * heat} fill={url('warm')} opacity={0.35 + heat * 0.4} /><ellipse cx="500" cy={GROUND + 4} rx={300 * heat} ry={40 * heat} fill={url('warm')} opacity=".7" /></g>
           <Shelves notes={notes} />
-          {things.filter((x) => WHERE[x][2] === 0).map((x) => <Placed key={x} id={x} />)}
+          {things.filter((x) => WHERE[x][2] === 0 && !(day && WHERE[x][0] > 400)).map((x) => <Placed key={x} id={x} />)}
           <Line photos={photos} hype={hype} />
           <Sofa />
           {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}
@@ -123,8 +134,9 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           <Desk gpus={gpus} heat={heat} />
           <Mess sanity={sanity} cash={cash} />
           {things.filter((x) => WHERE[x][2] === 2).map((x) => <Placed key={x} id={x} />)}
-          {aiSkill >= 45 && <Helper x={456} y={516} />}
-          {aiSkill >= 70 && <Helper x={262} y={500} late />}
+          {!day && aiSkill >= 45 && <Helper x={456} y={516} />}
+          {!day && aiSkill >= 70 && <Helper x={262} y={500} late />}
+          {Front && <g key={moment} className="cut"><Front /></g>}
         </>
       )}
       <rect y={GROUND + 6} x="-200" width="2100" height="130" fill="var(--roof)" />
@@ -242,8 +254,8 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
 );
 
 /** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
-function Survivor({ who, glitch, phone, pose = 'type' }: { who: View['classId']; glitch: boolean; phone: boolean; pose?: Pose }) {
-  const at = phone ? 'type' : pose;
+function Survivor({ who, glitch, phone, pose = 'type', rest }: { who: View['classId']; glitch: boolean; phone: boolean; pose?: Pose; /** Nothing to type on */ rest?: boolean }) {
+  const at = phone ? 'type' : rest && pose === 'type' ? 'think' : pose;
   const jacket = { white_collar: ['#7f909c', '#b9c4ca', '#404753'], student: ['#435a74', '#5f7c9b', '#364451'], neet: ['#343831', '#4c5148', '#33363a'], bro: ['#2a3138', '#4a5661', '#3b4048'], artist: ['#8d918c', '#cdcfc6', '#4a4a50'] }[who ?? 'neet'];
   const skin = { white_collar: ['#d3ab8b', '#8f6a55'], student: ['#8f6b55', '#624d41'], neet: ['#d6c1ae', '#998174'], bro: ['#c4906a', '#7c5139'], artist: ['#d8b594', '#8f6a52'] }[who ?? 'neet'];
   const body = (
@@ -295,7 +307,7 @@ function Survivor({ who, glitch, phone, pose = 'type' }: { who: View['classId'];
       {/* what is over your head, so that the mood reads from across the room */}
       {at === 'low' && <g className="arrive"><path className="hover" fill="none" stroke="#a7b1b1" strokeWidth="4" strokeLinecap="round" d="M-24-228q-16-14 4-22 4-20 24-10 20-12 26 6 20 4 8 20-10 12-24 2-16 12-26 0-20 6-14-10 10-14 26-4" /></g>}
       {at === 'proud' && <path className="arrive" fill="none" stroke="var(--glow)" strokeWidth="5" strokeLinecap="round" d="M26-226 18-242M48-234V-252M70-224 80-238" />}
-      {at === 'think' && <g className="arrive" fill="#c5cdca"><circle cx="34" cy="-222" r="4" /><circle cx="50" cy="-238" r="6" /><circle cx="72" cy="-256" r="9" /></g>}
+      {at === 'think' && !rest && <g className="arrive" fill="#c5cdca"><circle cx="34" cy="-222" r="4" /><circle cx="50" cy="-238" r="6" /><circle cx="72" cy="-256" r="9" /></g>}
     </g>
   );
 }

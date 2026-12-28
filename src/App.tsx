@@ -18,6 +18,7 @@ import { Actor, eraIndex, StatIcon, STATS } from './components/ui';
 import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
 import { jobOf, selfOf } from './data/path';
+import { MOMENT } from './data/places';
 import { setLevels, setMood, sfx, wake } from './lib/audio';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
@@ -112,7 +113,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
-        visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} mood={isGuest(event.id) ? 'neutral' : E.trust(s, who) >= 3 ? 'pleased' : E.trust(s, who) < 0 ? 'worried' : 'neutral'} lean={!!choice} look={-0.5} className="h-full" /></div>}>
+        visitor={event && who && !flash && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={who} mood={isGuest(event.id) ? 'neutral' : E.trust(s, who) >= 3 ? 'pleased' : E.trust(s, who) < 0 ? 'worried' : 'neutral'} lean={!!choice} look={-0.5} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
           <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
@@ -130,7 +131,7 @@ export function App() {
       {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
       {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
       {rescue && <Rescue s={s} onDone={rescued} />}
-      {event && !s.resolved && !flash && s.deckPos > 0 && E.market(s).year === 2026 && s.sub !== 200 && !NO_ADS.has(who!) && <AdBanner key={s.qi} seed={s.qi} />}
+      {event && !s.resolved && !flash && s.deckPos > 0 && !MOMENT[event.id] && E.market(s).year === 2026 && s.sub !== 200 && !NO_ADS.has(who!) && <AdBanner key={s.qi} seed={s.qi} />}
 
       {drawers}
     </MotionConfig>

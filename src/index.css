@@ -77,6 +77,9 @@
   .rim { filter: drop-shadow(-4px 0 0 var(--ember)) drop-shadow(3px 0 0 color-mix(in srgb, var(--signal) 55%, transparent)); }
   .split .visitor { height: 66%; right: 4%; }
   @media (max-width: 1023px) { .split .visitor { height: 74%; right: 0; } }
+  /* On a day with a picture of its own, whoever talks steps aside */
+  .split .visitor[data-moment="true"] { height: 50%; right: 0; }
+  @media (min-width: 1024px) { .split .visitor[data-moment="true"] { height: 41%; right: 2%; } }
   .face { width: 100%; height: 100%; transform-origin: 50% 100%; transition: transform .38s cubic-bezier(.2, 1.4, .4, 1); }
   .face[data-mood="pleased"] { transform: translateY(-1.5%) rotate(-1.6deg) scale(1.045); }
   .face[data-mood="worried"] { transform: translate(5%, 2%) rotate(3deg) scale(.96); }
@@ -171,12 +174,19 @@
 .arrive { animation: arrive .7s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 @keyframes lamp { 0%, 100% { opacity: .9; } 61% { opacity: .25; } 64% { opacity: .8; } 67% { opacity: .15; } 72% { opacity: .9; } }
 .nod { transition: transform .6s cubic-bezier(.2, 1.4, .4, 1); }
-.cut { animation: cut .5s ease-out backwards; }
+.cut { animation: cut .6s ease-out backwards; }
+.swim { animation: swim 11s ease-in-out infinite alternate; }
+.blink { animation: blink 1.2s steps(1) infinite; }
+.plunge { animation: plunge 2.6s cubic-bezier(.5, 0, .9, .6) infinite; }
+.revolve { animation: revolve 5s ease-in-out infinite alternate; }
+@keyframes swim { from { transform: translate(-14px, 6px); } to { transform: translate(34px, -10px); } }
+@keyframes blink { 50% { opacity: .15; } }
+@keyframes plunge { 0% { transform: translateY(-60px); } 85%, 100% { transform: translateY(260px); } }
+@keyframes revolve { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
 .raining { animation: drop .9s linear infinite; }
 .snowing { animation: drop 14s linear infinite; }
 .bolt { animation: bolt 9s linear infinite; }
 .steam { animation: glow 2.6s ease-in-out infinite alternate; }
-@keyframes cut { from { opacity: 0; } }
 @keyframes drop { to { transform: translateY(400px); } }
 @keyframes bolt { 0%, 93%, 100% { opacity: 0; } 94% { opacity: .3; } 95% { opacity: .05; } 96.5% { opacity: .2; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
@@ -209,7 +219,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
-  .weather, .flame, .embers, .lamp-bad, .arrive, .sweep, .hover, .glitch, .breathe, .raining, .snowing, .bolt, .steam, .cut { animation: none !important; }
+  .weather, .flame, .embers, .lamp-bad, .arrive, .sweep, .hover, .glitch, .breathe, .raining, .snowing, .bolt, .steam, .cut, .swim, .blink, .plunge, .revolve { animation: none !important; }
 }
 
 @layer components {
