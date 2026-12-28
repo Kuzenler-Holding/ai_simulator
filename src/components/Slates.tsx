@@ -52,15 +52,16 @@ export function Flashback({ qi, label, who, onDone }: { qi: number; label: strin
 
 /** The worst night of the run, and footsteps on the stairs. */
 export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
-  const { who, kind, amount } = s.rescue!, [step, setStep] = useState(0), go = useRef<HTMLButtonElement>(null);
+  const { who, kind, amount } = s.rescue!, [step, setStep] = useState(0), go = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    box.current?.focus(); // or Enter would still press whatever is behind the dark
     sfx.end();
     const t = [setTimeout(() => setStep(1), calm() ? 0 : 2100), setTimeout(() => { setStep(2); sfx.trust(); }, calm() ? 0 : 3300)];
     return () => t.forEach(clearTimeout);
   }, []);
   useEffect(() => { if (step === 2) { sfx.voice(who, 12); go.current?.focus({ preventScroll: true }); } }, [step, who]);
   return (
-    <div className="after" onClick={() => setStep(2)} style={{ background: '#000', cursor: step < 2 ? 'pointer' : 'default' }} role="dialog" aria-modal="true" aria-label="Somebody comes up the stairs">
+    <div ref={box} tabIndex={-1} className="after outline-none" onClick={() => setStep(2)} style={{ background: '#000', cursor: step < 2 ? 'pointer' : 'default' }} role="dialog" aria-modal="true" aria-label="Somebody comes up the stairs">
       {step >= 1 && <div className="actor" style={{ animation: 'zoomface 1.2s ease-out' }}><Actor who={who} mood={step === 2 ? 'pleased' : 'neutral'} className="h-full" /></div>}
       <div className="shade" style={{ background: step ? undefined : 'none' }} />
       <div className="script">
@@ -76,14 +77,17 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
 
 /** Four years on. Who comes up, and what they say. The Model is always free. */
 export function LastNight({ s, who, line, onDone }: { s: GameState; who: CastId[]; line: string | null; onDone(): void }) {
-  const cast = who.slice(0, 4), shots: { who: CastId | null; text: string; by: string }[] = [
-    { who: null, text: cast.length ? 'The last night. You light the fire and put out more chairs than you need.' : 'The last night. You light the fire. You put out one more chair, in case.', by: '' },
-    ...(line ? [{ who: (s.promise === 'june' ? 'granny' : s.promise) as CastId, text: line, by: '' }] : []),
+  const promised = line ? ((s.promise === 'june' ? 'granny' : s.promise) as CastId) : null;
+  const cast = who.filter((id) => id !== promised).slice(0, 4), shots: { who: CastId | null; text: string; by: string }[] = [
+    { who: null, text: who.length ? 'The last night. You light the fire and put out more chairs than you need.' : 'The last night. You light the fire. You put out one more chair, in case.', by: '' },
+    ...(line ? [{ who: promised, text: line, by: '' }] : []),
     ...cast.map((id) => ({ who: id, text: VOICES[id].lastNight, by: nameOf(id) })),
-    ...(cast.length ? [] : [{ who: 'model' as CastId, text: VOICES.model.lastNight, by: nameOf('model') }]),
+    ...(who.length ? [] : [{ who: 'model' as CastId, text: VOICES.model.lastNight, by: nameOf('model') }]),
   ];
   const [i, setI] = useState(0), shot = shots[i];
-  const next = useCallback(() => { if (i + 1 < shots.length) setI(i + 1); else onDone(); }, [i, onDone, shots.length]);
+  const born = useRef(0);
+  useEffect(() => { born.current = performance.now(); }, [i]);
+  const next = useCallback(() => { if (performance.now() - born.current < 400) return; if (i + 1 < shots.length) setI(i + 1); else onDone(); }, [i, onDone, shots.length]);
   useEffect(() => { if (shot.who) sfx.voice(shot.who, shot.text.split(' ').length * 0.7); else sfx.fire(); }, [shot]);
   useEffect(() => { const t = setTimeout(next, 2600 + shot.text.split(' ').length * 260); return () => clearTimeout(t); }, [next, shot]);
   useOnward(next);

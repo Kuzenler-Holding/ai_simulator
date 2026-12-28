@@ -112,7 +112,7 @@ export const EVENTS_22_23: GameEvent[] = [
     'Samsung engineers pasted confidential code into ChatGPT, and now IT wants a meeting. Topic: whoever typed "summarize this client list." The timestamp matches your lunch.', [
       ch('G', 'Clear your history and look shocked', fx(0, -10, -8, 0, 0), '"Who would do such a thing?" you said. Raj from IT minimized a window with your name on it. You owe him one coffee, forever.', { addFlags: ['raj_knows'] }),
       ch('H', 'Confess, and offer to write a policy', fx(0, -3, 12, 6, 0), 'They made you write it. "Think before you paste" now hangs in the elevator. With your name on it.', { radar: -8 }),
-      ch('B', 'Propose an open model that runs in-house', fx(-100, -5, 5, 14, 0), 'Something hums in the server room now. Nobody knows what it is, but IT has started nodding at you.', { radar: -6, addFlags: ['local_llm_nerd'] }),
+      ch('B', 'Propose an open model that runs in-house', fx(-100, -5, 5, 14, 0), 'Something hums in the server room now. Nobody knows what it is, but IT has started nodding at you.', { radar: -6 }),
       ch('O', 'Say you\'ve never even opened it', fx(0, 4, 7, -3, 0), 'IT checked. It was true. They wrote your name on a different list, called "Digitally Reluctant."'),
     ], office),
   ev('q2_fake_cases', 2023, 2, 'Campus', 'Bibliography: 14 papers that don\'t exist',

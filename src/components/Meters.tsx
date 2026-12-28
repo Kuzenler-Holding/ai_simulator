@@ -46,8 +46,7 @@ export function Meters({ qi, stats, hints = {}, muted, onToggleSound, onFeed, on
         </div>
         <div className="flex max-md:-mr-1">
           <Icon label="Open the feed" onClick={onFeed}><path fillRule="evenodd" d="M6 1h12v22H6zM8 4v14h8V4zM10.500 19.500v1.500h3v-1.500z" /></Icon>
-          <Icon label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={onToggleSound}><path d="M2 8h5l7-6v20l-7-6H2z" />{muted ? <path d="M17 9l5 6m0-6l-5 6" stroke="currentColor" strokeWidth="2" /> : <path d="M17 8q3 4 0 8M20 5q5 7 0 14" fill="none" stroke="currentColor" strokeWidth="2" />}</Icon>
-          <Icon label="Menu" onClick={onMenu}><path d="M2 4h20v3H2zM2 10.500h20v3H2zM2 17h20v3H2z" /></Icon>
+          <Knobs {...{ muted, onToggleSound, onMenu }} />
         </div>
       </div>
       <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(36dvh-38px)] max-md:grid max-md:grid-cols-4 max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 max-md:pb-1 max-md:pt-2.5 md:mt-6 md:grid md:w-[270px] md:gap-3">
@@ -68,6 +67,16 @@ export function Meters({ qi, stats, hints = {}, muted, onToggleSound, onFeed, on
     </header>
   );
 }
+
+interface KnobProps { muted: boolean; onToggleSound(): void; onMenu(): void }
+const Knobs = ({ muted, onToggleSound, onMenu }: KnobProps) => (
+  <>
+    <Icon label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={onToggleSound}><path d="M2 8h5l7-6v20l-7-6H2z" />{muted ? <path d="M17 9l5 6m0-6l-5 6" stroke="currentColor" strokeWidth="2" /> : <path d="M17 8q3 4 0 8M20 5q5 7 0 14" fill="none" stroke="currentColor" strokeWidth="2" />}</Icon>
+    <Icon label="Menu" onClick={onMenu}><path d="M2 4h20v3H2zM2 10.500h20v3H2zM2 17h20v3H2z" /></Icon>
+  </>
+);
+/** Sound and menu, for the screens without meters. Title cards lie on top of it. */
+export const Corner = (p: KnobProps) => <div className="fixed right-2 top-3 z-20 flex rounded-(--corner) bg-[color-mix(in_srgb,var(--sky1)_60%,transparent)] md:right-7 md:top-6"><Knobs {...p} /></div>;
 
 const Mark = ({ k, size }: { k: StatKey; size: 1 | 2 }) => <span className="ml-1.5 inline-block rounded-full align-middle" style={{ width: size * 4 + 3, height: size * 4 + 3, background: statColor(k) }} />;
 function Icon({ label, onClick, children }: { label: string; onClick(): void; children: ReactNode }) {

@@ -77,14 +77,18 @@ export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
     return () => window.removeEventListener('keydown', key);
   }, [tap]);
 
+  // Long ones scroll on a small phone. The newest line stays in sight
+  const script = useRef<HTMLDivElement>(null);
+  useEffect(() => { script.current?.scrollTo({ top: script.current.scrollHeight }); }, [beat]);
+
   const trustLine = r.bond > 0 ? `${name} trusts you more` : r.bond < 0 ? `${name} trusts you less` : null;
-  const costs = beat > lines.length;
+  const costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <BuzzNote key={i} b={b} delay={i * 420} />);
   return (
     <div ref={root} tabIndex={-1} className={`after outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
       {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={r.who} mood={beat >= 1 ? mood : 'neutral'} look={beat >= 1 && feel < 0 ? 0.7 : -0.5} className="h-full" /></div>}
       {beat >= 0 && (
-        <div className="script" aria-live="polite">
+        <div ref={script} className="script" aria-live="polite">
           {lines.slice(0, Math.max(0, beat)).map((l, i) => <p key={i} className="line" style={{ fontWeight: i === lines.length - 1 && lines.length > 1 ? 700 : 450, color: i === lines.length - 1 ? undefined : 'color-mix(in srgb, var(--ink) 82%, transparent)' }}>{l}</p>)}
           {costs && (
             <>
@@ -103,10 +107,11 @@ export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
               {(trustLine || r.remembered || r.notes.length > 0) && <p className="mt-4 text-pretty text-[16px] font-semibold leading-snug md:text-[19px]" style={{ animation: 'rise .4s .25s backwards' }}>{trustLine && <span style={{ color: r.bond > 0 ? 'var(--glow)' : 'var(--spot)' }}>{trustLine}. </span>}{r.remembered && 'This will come back. '}{r.notes.join(' ')}</p>}
             </>
           )}
+          {phone && <div className="mt-4 grid gap-2 md:hidden" style={{ animation: 'ring .42s linear' }}>{notes}</div>}
           <button className="mt-4 min-h-11 text-[17px] font-semibold underline underline-offset-4 md:mt-6" style={{ visibility: beat >= last ? 'visible' : 'hidden' }} onClick={(e) => { e.stopPropagation(); tap(); }}>Continue</button>
         </div>
       )}
-      {beat >= lines.length + 2 && <div className="absolute z-[6] grid gap-2 max-md:inset-x-3 max-md:top-[7.5dvh] md:right-[4vw] md:top-[10dvh] md:w-[400px]" style={{ animation: 'ring .42s linear' }}>{r.buzz.map((b, i) => <BuzzNote key={i} b={b} delay={i * 420} />)}</div>}
+      {phone && <div className="absolute z-[6] grid gap-2 max-md:hidden md:right-[4vw] md:top-[10dvh] md:w-[400px]" style={{ animation: 'ring .42s linear' }}>{notes}</div>}
       {beat === -1 && <div className="mine"><h2>{choice.label}</h2></div>}
     </div>
   );

@@ -58,7 +58,7 @@ export const ECHO_EVENTS: GameEvent[] = [
     ], echo('raj_knows', 6, { classes: W, excludedFlag: 'laid_off' })),
   ev('e_snake', 0, 1, 'Echo', 'Your friend\'s new startup is doing well',
     'The one whose customers you took. She\'s on a magazine cover. In the interview they ask what drives her. "Someone I used to trust," she says. She\'s looking right into the lens.', [
-      ch('H', 'Write to her and don\'t explain', fx(0, -7, 15, 0, 0), '"I\'m sorry. That\'s all." It took her nine days. "Ramen?" she wrote.', { removeFlags: ['snake'], addFlags: ['founder_friend'] }),
+      ch('H', 'Write to her and don\'t explain', fx(0, -7, 15, 0, 0), '"I\'m sorry. That\'s all." It took her nine days. "Ramen?" she wrote.', { removeFlags: ['snake'] }),
       ch('T', 'Invest in her, anonymously', fx(-400, 2, 6, 0, 0), 'She found out in a week. She kept the money. There\'s a line in the report now: "Snake, 0.4%."'),
       ch('G', 'Tell people you inspired her', fx(0, -4, -11, 0, 11), 'Technically correct. The comments agree, in detail.'),
       ch('O', 'Turn the magazine over', fx(0, 3, -3, 0, 0), 'There was an ad on the back. It was her too.'),
@@ -304,10 +304,10 @@ export const ECHO_EVENTS: GameEvent[] = [
       ch('O', 'Read it, smile, don\'t answer', fx(0, 3, -3, 0, -3), 'At eight your phone buzzed. A photo of all of them, and an empty stool. "We know you\'ve read this."'),
     ], life(5)),
   ev('f_scamcall', 0, 1, 'Life', 'Your own voice is on the phone',
-    'Your grandmother says you called an hour ago, crying, asking for $800. You didn\'t. It was your voice. She said no. "You never cry with your mouth closed," she explains.', [
+    'June says you called an hour ago, crying, asking for $800. You didn\'t. It was your voice. She said no. "You never cry with your mouth closed," she explains.', [
       ch('H', 'Agree on a family password', fx(0, 4, 11, 3, 0), 'It\'s "dumplings, but sad." Nobody will ever guess it. Everybody has already forgotten it, except for her.'),
       ch('B', 'Go after the caller', fx(120, -8, 3, 10, 0), 'You kept their bot busy with your bot for nine hours. By the end they were discussing their childhoods.'),
-      ch('T', 'Sell her "no" as a course', fx(450, -3, -6, 0, 9), '"No, with Grandma." Twelve lessons, one word. She gets 60%. She negotiated.'),
+      ch('T', 'Sell her "no" as a course', fx(450, -3, -6, 0, 9), '"No, with June." Twelve lessons, one word. She gets 60%. She negotiated.'),
       ch('O', 'Turn off your phone, visit in person', fx(-20, 9, 10, -1, 0), 'She made you cry a little to be sure. Then there was pie.'),
     ], life(6)),
   ev('f_fridge', 0, 1, 'Life', 'The fridge has an opinion',

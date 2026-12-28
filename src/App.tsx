@@ -9,14 +9,14 @@ import { EndingScreen } from './components/EndingScreen';
 import { Feed, PostCard } from './components/Feed';
 import { PromiseNight } from './components/Fire';
 import { HustleMarket, type Act } from './components/HustleMarket';
-import { hintsFor, Meters } from './components/Meters';
+import { Corner, hintsFor, Meters } from './components/Meters';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { Stage } from './components/Stage';
 import { Timeline } from './components/Timeline';
 import { Actor, eraIndex, STATS } from './components/ui';
-import { nameOn, speakerOf } from './data/cast';
+import { isGuest, nameOn, speakerOf } from './data/cast';
 import { eventById } from './data/events';
 import { setLevels, setMood, sfx, wake } from './lib/audio';
 import type { Shot as Score } from './lib/music';
@@ -29,7 +29,7 @@ export function App() {
   const [lean, setLean] = useState<string | null>(null);
   const [panel, setPanel] = useState<'feed' | 'menu' | null>(null);
   // What this visit has already been shown. A reload simply plays the last title card again.
-  const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false);
+  const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false), [billed, setBilled] = useState(-1);
   const [beat, setBeat] = useState<'hold' | 'good' | 'bad'>('hold');
   const close = useCallback(() => setPanel(null), []);
 
@@ -38,7 +38,7 @@ export function App() {
   const because = event ? E.becauseOf(s, event.id) : null;
   const flash = !!because && !s.resolved && flashed !== event!.id;
   const after = !!s.resolved && !told;
-  const rescue = !!s.rescue && !s.rescue.shown && !after;
+  const rescue = !!s.rescue && !s.rescue.shown && !after && (s.phase !== 'QUARTER_SUMMARY' || billed === s.qi);
 
   const score: Score = s.phase === 'CLASS_SELECT' || s.phase === 'PROMISE' ? 'menu' : slate || flash ? 'title' : rescue ? 'hold' : s.phase === 'QUARTER_INTRO' ? 'feed'
     : after ? beat : s.phase === 'EVENT_DECK' ? 'talk' : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'work';
@@ -55,42 +55,11 @@ export function App() {
   const act: Act = useCallback((fn, sound = 'tap') => { (sfx[sound] as () => void)(); run(fn); }, [run]);
   const next = useCallback(() => { setTold(false); setLean(null); sfx.paper(); run(E.advance); }, [run]);
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
-  const again = () => { setSlated(-1); setFlashed(''); setTold(false); setPanel(null); restart(); };
+  const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
 
-  if (s.phase === 'CLASS_SELECT') return <Stage s={s} layout="over"><ClassSelect onPick={(id) => { sfx.slam(); start(id); }} /></Stage>;
-  if (s.phase === 'PROMISE') return <Stage s={s} layout="over"><PromiseNight onPromise={(id) => run((g) => E.promise(g, id))} /></Stage>;
-  if (s.phase === 'ENDING' || s.phase === 'GAME_OVER') return <Stage s={s} shot="end" layout="over"><EndingScreen s={s} onAgain={again} /></Stage>;
-
-  const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
-  const who = event && speakerOf(event);
-  const meters = <Meters qi={s.qi} stats={s.stats} hints={choice && !s.resolved ? hintsFor(choice) : {}} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
-  const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
-  const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
-  const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
-
-  return (
-    <MotionConfig reducedMotion="user">
-      <Stage s={s} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
-        hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
-        visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} lean={!!choice} look={-0.5} className="h-full" /></div>}>
-        {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
-        {event && who && !s.resolved && (
-          <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={E.trust(s, who)} because={because} live={!flash}
-            tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. The icons show what it touches, not which way.' : undefined}
-            locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
-            onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
-        )}
-        {s.phase === 'ACTION_MARKET' && <HustleMarket s={s} act={act} onDone={() => act(E.endActions, 'commit')} />}
-        {s.phase === 'MINIGAME' && <MiniGameModal id={s.pendingMinigame!} cash={s.stats.cash} onFinish={(reward, result) => run((g) => E.finishMinigame(g, g.pendingMinigame!, reward, result))} />}
-        {s.phase === 'QUARTER_SUMMARY' && <QuarterSummary s={s} paused={rescue || !!panel} onNext={next} />}
-      </Stage>
-
-      {event && after && <Aftermath key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
-      {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
-      {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
-      {rescue && <Rescue s={s} onDone={rescued} />}
-      {event && !s.resolved && !flash && s.deckPos > 0 && E.market(s).year === 2026 && s.sub !== 200 && <AdBanner key={s.qi} seed={s.qi} />}
-
+  const corner = <Corner muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
+  const drawers = (
+    <>
       {panel === 'feed' && (
         <Drawer title="The feed" onClose={close}>
           <ul className="grid gap-3">{s.feed.map((p, i) => <li key={i} className={`post !w-full ${p.mine ? 'about-you' : ''}`} style={{ background: 'var(--field)' }}><PostCard post={p} /></li>)}</ul>
@@ -104,10 +73,51 @@ export function App() {
             <p>Four people come up every quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over, unless somebody trusts you enough to climb the stairs. That happens once.</p>
             <p>Your answers bend your line. Whichever way it leans decides who comes looking for you.</p>
             <p>The game saves itself in this browser.</p>
-            <button className="btn btn-main" onClick={again}>Give up this life and start over</button>
+            {s.phase !== 'CLASS_SELECT' && <button className="btn btn-main" onClick={again}>Give up this life and start over</button>}
           </div>
         </Drawer>
       )}
+    </>
+  );
+  const outside = s.phase === 'CLASS_SELECT' ? <ClassSelect onPick={(id) => { sfx.slam(); start(id); }} />
+    : s.phase === 'PROMISE' ? <PromiseNight onPromise={(id) => run((g) => E.promise(g, id))} />
+    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} onAgain={again} /> : null;
+  if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
+
+  const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
+  const who = event && speakerOf(event);
+  // Until the footsteps, the counter does not know about the money either
+  const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
+  const meters = <Meters qi={s.qi} stats={shown} hints={choice && !s.resolved ? hintsFor(choice) : {}} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
+  const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
+  const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
+  const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <Stage s={s} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+        hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
+        visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} lean={!!choice} look={-0.5} className="h-full" /></div>}>
+        {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
+        {event && who && !s.resolved && (
+          <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} live={!flash}
+            tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. The icons show what it touches, not which way.' : undefined}
+            locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
+            onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
+        )}
+        {s.phase === 'ACTION_MARKET' && <HustleMarket s={s} act={act} onDone={() => act(E.endActions, 'commit')} />}
+        {s.phase === 'MINIGAME' && <MiniGameModal id={s.pendingMinigame!} cash={s.stats.cash} onFinish={(reward, result) => run((g) => E.finishMinigame(g, g.pendingMinigame!, reward, result))} />}
+        {s.phase === 'QUARTER_SUMMARY' && <QuarterSummary s={s} paused={rescue || !!panel} onNext={() => { if (s.rescue && !s.rescue.shown) setBilled(s.qi); else next(); }} />}
+      </Stage>
+
+      {over && corner}
+      {event && after && <Aftermath key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
+      {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
+      {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
+      {rescue && <Rescue s={s} onDone={rescued} />}
+      {event && !s.resolved && !flash && s.deckPos > 0 && E.market(s).year === 2026 && s.sub !== 200 && <AdBanner key={s.qi} seed={s.qi} />}
+
+      {drawers}
     </MotionConfig>
   );
 }

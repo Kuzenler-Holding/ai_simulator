@@ -61,7 +61,7 @@ const ESSAY = `*In today's fast-paced world,* my summer job at the pool was hard
   .split('*').map((t, i) => ({ t, bad: i % 2 === 1 })).filter((x) => x.t.trim());
 
 function Detector({ onFinish }: { cash: number; onFinish: Finish }) {
-  const [on, setOn] = useState(false), [cut, setCut] = useState<number[]>([]);
+  const [on, setOn] = useState(false), [cut, setCut] = useState<number[]>([]), born = useRef(0);
   const total = ESSAY.filter((x) => x.bad).length;
   const end = (list: number[]) => {
     const hit = list.filter((i) => ESSAY[i].bad).length, wrong = list.length - hit, score = Math.max(0, hit - wrong);
@@ -70,7 +70,7 @@ function Detector({ onFinish }: { cash: number; onFinish: Finish }) {
     else onFinish({ authenticity: -10, sanity: -4 }, '94% AI. A meeting has been scheduled.');
   };
   const left = useClock(15, on, () => end(cut));
-  if (!on) return <Intro title="Get past the detector" text="Your text goes through the AI detector in 15 seconds. Tap every phrase that sounds like a machine wrote it. Leave the human parts alone." onGo={() => setOn(true)} />;
+  if (!on) return <Intro title="Get past the detector" text="Your text goes through the AI detector in 15 seconds. Tap every phrase that sounds like a machine wrote it. Leave the human parts alone." onGo={() => { born.current = performance.now(); setOn(true); }} />;
   return (
     <div>
       <h2 className="text-[32px]">Cut what sounds like a machine</h2>
@@ -78,7 +78,7 @@ function Detector({ onFinish }: { cash: number; onFinish: Finish }) {
       <p className="sheet mt-5 p-5 text-[20px] leading-[1.75] md:p-8 md:text-[23px]">
         {ESSAY.map(({ t, bad }, i) => (
           <span key={i} role="button" tabIndex={0} aria-disabled={cut.includes(i)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.click()} className={`cursor-pointer ${cut.includes(i) ? (bad ? 'line-through opacity-40' : 'text-(--spot) line-through') : 'hover:underline'}`}
-            onClick={() => { if (cut.includes(i)) return; const n = [...cut, i]; setCut(n); (bad ? sfx.commit : sfx.error)(); if (n.filter((x) => ESSAY[x].bad).length === total) end(n); }}>{t}</span>
+            onClick={() => { if (cut.includes(i) || performance.now() - born.current < 400) return; const n = [...cut, i]; setCut(n); (bad ? sfx.commit : sfx.error)(); if (n.filter((x) => ESSAY[x].bad).length === total) end(n); }}>{t}</span>
         ))}
       </p>
     </div>
@@ -158,7 +158,7 @@ function VibeFix({ cash, onFinish }: { cash: number; onFinish: Finish }) {
         <div className="mt-3 h-4 rounded-[2px] border-2 border-(--ink)"><div className="h-full bg-(--ink) transition-[width] duration-[400ms]" style={{ width: `${q}%` }} /></div>
         <p className="mt-4 min-h-[3em] text-[20px]" aria-live="polite">{log}</p>
         <div className="grid gap-3 md:grid-cols-2">
-          <button className="btn !bg-(--field)" aria-disabled={broke || q >= 100 || undefined} onClick={() => !broke && q < 100 && fix()}>{q >= 100 ? 'Nothing left to fix' : broke ? 'You cannot afford another bill' : 'Type "fix it"'}</button>
+          <button className="btn btn-dim" aria-disabled={broke || q >= 100 || undefined} onClick={() => !broke && q < 100 && fix()}>{q >= 100 ? 'Nothing left to fix' : broke ? 'You cannot afford another bill' : 'Type "fix it"'}</button>
           <button className="btn btn-main num" onClick={ship}>Ship it for {money(pay.cash ?? 0)}</button>
         </div>
       </div>

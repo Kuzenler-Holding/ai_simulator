@@ -19,11 +19,11 @@ const SQUARE: Record<RouteId | 'none', string> = { builder: 'ðŸŸ¦', hustler: 'ðŸ
 
 /** The last night, or the night the fire went out. Then a cover made to be screenshotted, and the longer story under it. */
 export function EndingScreen({ s, onAgain }: { s: GameState; onAgain(): void }) {
-  const e = endingById(s.endingId!), lost = s.phase === 'GAME_OVER' || s.qi < LAST_QI, [told, setTold] = useState(false);
+  const e = endingById(s.endingId!), lost = s.phase === 'GAME_OVER' || s.qi < LAST_QI || s.endingId === 'aegean_tomato', [told, setTold] = useState(false);
   const promise = PROMISES.find((p) => p.id === s.promise), kept = !!promise && s.flags.includes(`${promise.id}_kept`), broken = !!promise && s.flags.includes(`${promise.id}_broken`);
   const promiseLine = promise && (kept ? promise.kept : broken ? promise.broken : null);
   if (!told) return lost
-    ? <Blackout why={`${quarterLabel(s.qi)}. ${s.phase === 'GAME_OVER' ? 'There is no money left to burn.' : 'You put your phone down, and then you put everything else down.'}`} onDone={() => setTold(true)} />
+    ? <Blackout why={`${quarterLabel(s.qi)}. ${s.endingId === 'family_eviction' ? 'You carry the boxes down past the living room. The TV is on, and nobody is watching it.' : s.phase === 'GAME_OVER' ? 'There is no money left to burn.' : 'You put your phone down, and then you put everything else down.'}`} onDone={() => setTold(true)} />
     : <LastNight s={s} who={E.guests(s)} line={promiseLine ?? null} onDone={() => setTold(true)} />;
   return <Report {...{ s, e, lost, onAgain, promiseLine: promiseLine ?? null, kept }} />;
 }

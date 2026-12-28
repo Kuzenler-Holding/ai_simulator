@@ -59,7 +59,7 @@ export const ROUTE_EVENTS: GameEvent[] = [
       ch('B', 'Read every line they write', fx(500, -13, 9, 12, 0), 'On line 88,412 you found a comment: "TODO: ask the human." Nobody had. You answered it. You felt briefly essential.', { addFlags: ['reads_code'] }),
       ch('G', 'Ship it all unread', fx(1300, 4, -11, 2, 9), 'Eleven products in a month. One of them is a bank. You found that out from the bank.', { addFlags: ['ships_blind'] }),
       ch('H', 'Write one small program by hand', fx(0, 13, 11, 4, 0), 'It draws a circle. It took all afternoon. You showed it to everyone. It\'s a really good circle.'),
-      ch('T', 'Rent your forty agents to others', fx(1700, -7, -5, 4, 3), 'They come back from other people\'s projects with new habits. One of them now says "circle back."', { addFlags: ['ships_blind'] }),
+      ch('T', 'Rent your forty agents to others', fx(1700, -7, -5, 4, 3), 'They come back from other people\'s projects with new habits. One of them now says "circle back."'),
     ], B),
   ev('rb_6r', 2026, 3, 'Builder', 'The one person who knew where the wire was',
     'When a wave of agents went haywire this summer, half the city\'s small businesses stopped. You read the code, all of it, in spring. Your phone has 61 missed calls. One is the mayor.', [
@@ -88,14 +88,14 @@ export const ROUTE_EVENTS: GameEvent[] = [
     'People keep asking how you do it. You are not sure what "it" is, but you have a landing page. It needs a name, a price, and a photo of you leaning on a car.', [
       ch('G', '"AI Millionaire Academy," $497', fx(1100, -6, -13, 0, 13), 'It wasn\'t your car. The owner came out halfway through the shoot and enrolled.', { addFlags: ['academy_big'], subtext: 'Big promise, big money' }),
       ch('B', '"AI for Tired People," $19', fx(380, -3, 4, 5, 7), 'Lesson one: how to make it write the email you\'ve been avoiding. A nurse wrote, "I got my Sunday back." You did not expect to be useful.', { addFlags: ['academy_small'], subtext: 'Small promise, kept' }),
-      ch('T', 'Sell the landing page itself', fx(700, -2, -5, 0, 4), 'Somebody else owns the dream now. You own seven hundred dollars and no car.', { addFlags: ['academy_small'] }),
+      ch('T', 'Sell the landing page itself', fx(700, -2, -5, 0, 4), 'Somebody else owns the dream now. You own seven hundred dollars and no car.'),
       ch('H', 'Put a photo of your actual car', fx(210, 4, 9, 0, 8), 'It\'s a 2004 hatchback with a dent. Enrollment doubled. "He\'s one of us," wrote a man from Leeds.', { addFlags: ['academy_small'] }),
     ], G),
   ev('rg_2b', 2024, 3, 'Grifter', 'Student success story, needed urgently',
     'The ad needs a graduate who got rich. You\'ve called 300 students. The most successful one saved $11 on a parking ticket. He is available and owns a blazer.', [
       ch('G', 'Generate "Marcus, 26, from Dubai"', fx(1500, -8, -16, 4, 10), 'Marcus is charming. Marcus has two left ears if you look closely. Four people have asked Marcus out.', { addFlags: ['fake_marcus'] }),
       ch('H', 'Run the ad with the parking ticket guy', fx(420, 5, 12, 0, 12), '"I saved eleven dollars." He says it so proudly. It\'s the best performing ad you have ever made and nobody can explain it.', { addFlags: ['parking_guy'] }),
-      ch('T', 'Sell the student list', fx(1200, -7, -17, 0, -3), 'They now get four offers a day, from people who bought it from the man you sold it to. One of the offers is yours.', { addFlags: ['fake_marcus'] }),
+      ch('T', 'Sell the student list', fx(1200, -7, -17, 0, -3), 'They now get four offers a day, from people who bought it from the man you sold it to. One of the offers is yours.'),
       ch('B', 'Fix the course so that someone succeeds', fx(0, -9, 9, 10, 0), 'A florist doubled her orders in a month. She cried on camera. It was the first time you\'d seen it work.', { addFlags: ['parking_guy'] }),
     ], { ...G, requiredFlag: 'academy_big' }),
   ev('rg_2s', 2024, 3, 'Grifter', 'The $19 class is full of someone\'s mothers',
@@ -117,7 +117,7 @@ export const ROUTE_EVENTS: GameEvent[] = [
       ch('G', 'Hire an actor called Kevin', fx(-500, -13, -15, 0, 6), 'Kevin was magnificent. Kevin cried. The panel gave him a standing ovation, and Kevin has started his own academy.', { addFlags: ['kevin'] }),
       ch('H', 'Walk in and say "I\'m Marcus"', fx(-900, -6, 21, 0, -8), 'It cost you a fine and most of a year. The woman across the table slid you a biscuit. "You\'d be amazed," she said, "how rarely anyone comes."', { addFlags: ['came_clean'] }),
       ch('T', 'Settle quietly', fx(-1300, 2, -3, 0, 0), 'You signed that you\'d done nothing wrong and wouldn\'t do it again. Marcus has been retired, with honors, to a folder.'),
-      ch('O', 'Move, and don\'t leave an address', fx(-200, -9, -12, 0, -15), 'The letters find you anyway. They\'re addressed to Marcus. The new neighbors think that\'s your name.'),
+      ch('O', 'Move, and don\'t leave an address', fx(0, -9, -12, 0, -15), 'The letters find you anyway. They\'re addressed to Marcus. The new neighbors think that\'s your name.'),
     ], { ...G, requiredFlag: 'fake_marcus' }),
   ev('rg_4p', 2025, 3, 'Grifter', 'The parking ticket guy wants a raise',
     'He is recognized at airports now. "It\'s Eleven Dollars!" they shout. He would like a cut, a dressing room, and for people to know that his name is Leonard.', [

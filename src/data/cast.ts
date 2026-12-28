@@ -16,13 +16,13 @@ const SPEAKERS: Partial<Record<CastId, string>> = {
   mom: 'q10_please q17_neet q8_streamer q12_sora2 q11_grind e_ninefeet',
   granny: 'ro_4 q15_80s rh_1 rh_2p rh_6t rh_7 f_scamcall q12_aws',
   uncle: 'q2_cover q0_cousin q13_neet_seedance q2_spaghetti f_fridge',
-  kid: 'q9_brainrot f_neighbor_kid rt_4r e_burritino e_injection e_ram',
+  kid: 'q9_brainrot f_neighbor_kid e_burritino e_injection e_ram',
   professor: 'ro_2p q0_homework q1_teacher_wakes q2_fake_cases q3_accused q4_finals q5_thesis q15_student_teach q17_student e_copypaste e_teacher e_thesis e_real_thesis q10_brain_study q12_portfolio',
-  friend: 'ro_1 ro_6b q4_devday q5_sora q6_graduation q7_discord e_snake e_founder f_reunion q16_student_reunion q16_wedding e_mentor e_priya e_keepgoing q11_4o rh_3',
-  rosa: 'rt_1 rt_2p rt_2t rt_4l rt_6r rt_7 q10_syco q16_human_ad e_soup',
+  friend: 'ro_1 q4_devday q5_sora q6_graduation q7_discord e_snake e_founder f_reunion q16_student_reunion q16_wedding q11_4o rh_3',
+  rosa: 'rt_4r rt_1 rt_2p rt_2t rt_4l rt_6r rt_7 q10_syco q16_human_ad e_soup',
   barber: 'q9_deepseek q16_ipo q7_strawberry q9_ghibli',
   suit: 'ro_2l q5_daphne q8_cola q12_ram q16_crash q4_gpu_hoard rt_3 rg_4m rb_4s rb_6b e_banana e_liar_file q14_student_loan e_wheels e_cameclean q15_label q17_first_chat',
-  stranger: 'q0_art_dead q1_balenciaga q1_pope q3_lk99 q12_neet_offer q11_grok rb_1 rb_2o e_colonel q14_fruit q13_slop_purge q15_neet_streamer',
+  stranger: 'ro_6b e_mentor e_priya e_keepgoing q0_art_dead q1_balenciaga q1_pope q3_lk99 q12_neet_offer q11_grok rb_1 rb_2o e_colonel q14_fruit q13_slop_purge q15_neet_streamer',
   guru: 'ro_5 ro_6l q2_prompt_eng q8_guru_refund q15_gpt6 rg_1 rg_3 rg_5 rg_7 e_notemuse e_told e_guru2 e_guru3 q11_figurine q12_word e_gourmet rg_6o',
   client: 'q11_dream_ghibli q0_fingers q3_strike q5_wonka q6_drivethru q8_jobless_winter rb_2p rg_2b rg_4p rg_2s rg_6t rh_2t rh_4k rh_5 rh_6r e_scab e_picket e_spreadsheet f_doctor q7_junior_wall rb_6r',
   cat: 'f_cat e_cat_feed f_garden',
@@ -30,9 +30,11 @@ const SPEAKERS: Partial<Record<CastId, string>> = {
   agent: 'q2_agentgpt q9_agents_desk q13_lobster q15_office_boss q10_night_shift q14_vibe q14_appstore q10_veo e_atlas_p e_atlas_e e_lobster rb_5 rb_7 f_wrong_meeting q5_pin',
 };
 /** Somebody else at the door than the portrait's usual owner */
-const NAME_ON_CARD: Record<string, string> = { q0_cousin: 'Your cousin' };
+const NAME_ON_CARD: Record<string, string> = { q0_cousin: 'Your cousin', e_priya: 'Priya', e_mentor: 'Your old student', ro_6b: 'The woman with the badge' };
 const BY_EVENT = new Map(Object.entries(SPEAKERS).flatMap(([who, ids]) => ids!.split(' ').map((id) => [id, who as CastId] as const)));
 export const speakerOf = (e: { id: string; speaker?: CastId }): CastId => e.speaker ?? BY_EVENT.get(e.id) ?? 'stranger';
 export const nameOf = (id: CastId): string => CAST[id];
 export const nameOn = (e: { id: string; speaker?: CastId }): string => NAME_ON_CARD[e.id] ?? CAST[speakerOf(e)];
+/** The portrait stands in for somebody else, so its history with you does not count */
+export const isGuest = (id: string): boolean => id in NAME_ON_CARD;
 export const spokenIds = [...BY_EVENT.keys()];

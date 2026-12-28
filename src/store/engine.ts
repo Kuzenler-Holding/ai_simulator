@@ -213,10 +213,13 @@ export const guests = (s: GameState): CastId[] =>
 
 /** Once per run, the person who trusts you most comes up the stairs. */
 function tryRescue(s: GameState, kind: 'cash' | 'sanity'): boolean {
-  const who = guests(s).find((id) => trust(s, id) >= TUNING.bond.rescue && id !== 'cat');
-  if (s.rescue || !who) return false;
   const amount = kind === 'cash' ? Math.ceil((-s.stats.cash + expensesNow(s) * 0.5) / 10) * 10 : TUNING.bond.sanityBack;
+  // A child's savings only go so far
+  const who = guests(s).find((id) => trust(s, id) >= TUNING.bond.rescue && id !== 'cat' && (id !== 'kid' || kind === 'sanity' || amount <= 300));
+  if (s.rescue || !who) return false;
   s.stats[kind] = kind === 'cash' ? s.stats.cash + amount : amount;
+  // Whoever pays the rent also makes you lie down
+  if (kind === 'cash') s.stats.sanity = Math.max(s.stats.sanity, 20);
   s.rescue = { who, kind, qi: s.qi, amount, shown: false };
   return true;
 }
@@ -248,12 +251,18 @@ export function saveTip(s: GameState, i: number) { s.feedUse.tip = s.feedUse.tip
 // ------------------------------------------------------------------ decision cards
 export const STAT_NAME: Record<StatKey, string> = { cash: 'Cash', sanity: 'Sanity', authenticity: 'Authenticity', aiSkill: 'AI skill', hype: 'Hype' };
 
+/** A card must always have a way out: when you can afford none of the answers, the cheapest one is open. */
+function lastResort(s: GameState, c: EventChoice): boolean {
+  const all = EVENTS.find((e) => e.choices.includes(c))?.choices ?? [];
+  const cheapest = [...all].filter((x) => !x.requirements).sort((a, b) => (b.effects.cash ?? 0) - (a.effects.cash ?? 0))[0];
+  return cheapest === c && all.every((x) => x.requirements || s.stats.cash + (x.effects.cash ?? 0) < 0);
+}
 export function lockReason(s: GameState, c: EventChoice): string | null {
   const { requiredFlag, ...req } = c.requirements ?? {};
   if (requiredFlag && !hasFlag(s, requiredFlag)) return 'You would have needed to do something about this earlier';
   for (const k of Object.keys(req) as StatKey[]) if (s.stats[k] < req[k]!) return `Needs ${STAT_NAME[k]} ${req[k]}`;
   const cost = c.effects.cash ?? 0;
-  if (cost < 0 && s.stats.cash + cost < 0) return `Costs $${-cost}, more than you have`;
+  if (cost < 0 && s.stats.cash + cost < 0 && !lastResort(s, c)) return `Costs $${-cost}, more than you have`;
   return null;
 }
 
@@ -621,8 +630,8 @@ export function settleQuarter(s: GameState) {
   s.summary = sum;
   s.history.push({ qi: s.qi, netWorth: Math.round(netWorth(s)), stats: { ...s.stats } });
   s.phase = 'QUARTER_SUMMARY';
-  if (s.stats.cash < 0 && !tryRescue(s, 'cash')) lose(s, `bankrupt_${s.classId}`);
-  else if (s.ultimatums >= 2) lose(s, 'family_eviction');
+  if (s.ultimatums >= 2) lose(s, 'family_eviction');
+  else if (s.stats.cash < 0 && !tryRescue(s, 'cash')) lose(s, `bankrupt_${s.classId}`);
   else checkSanity(s);
 }
 
@@ -661,12 +670,18 @@ function classPressure(s: GameState, sum: QuarterSummary) {
       s.ultimatums += 1;
       s.stats.sanity = clamp(s.stats.sanity - 18);
       if (s.ultimatums < 2) sum.alerts.push({ title: 'Dad turned the TV off', text: 'Three quarters without real income. Your share of the house money goes up by $200 a quarter. There will not be a third talk.', tone: 'bad' });
+      else sum.alerts.push({ title: 'The third talk', text: 'It was short. Your things were already in boxes, and your mother had labeled them. One says "cables, important." You have until Sunday.', tone: 'bad' });
     } else if (s.familyPressure > 0) sum.alerts.push({ title: 'A sigh from the living room', text: `You earned less than you cost this quarter. ${3 - s.familyPressure} more like it and there will be a talk.`, tone: 'bad' });
   }
 }
 
 function lose(s: GameState, id: string) { s.endingId = id; }
-function checkSanity(s: GameState) { if (s.stats.sanity <= 0 && !tryRescue(s, 'sanity')) s.endingId = 'aegean_tomato'; }
+function checkSanity(s: GameState) {
+  if (s.stats.sanity > 0 || tryRescue(s, 'sanity')) return;
+  s.endingId = 'aegean_tomato';
+  // In your own time there is no bill to read first
+  if (s.phase === 'ACTION_MARKET') s.phase = 'ENDING';
+}
 
 /** Moves on once the player has read the current screen, or ends the run. */
 export function advance(s: GameState) {

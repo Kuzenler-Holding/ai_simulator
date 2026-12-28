@@ -23,7 +23,7 @@ function Row({ title, note, children }: { title: ReactNode; note?: ReactNode; ch
   );
 }
 function Do({ off, on, children, onClick }: { off?: boolean; on?: boolean; children: ReactNode; onClick(): void }) {
-  return <button aria-disabled={off || undefined} aria-pressed={on} onClick={() => (off ? sfx.error() : onClick())} className={`btn num !px-4 text-[17px] ${on ? 'btn-main' : '!bg-(--field-2)'}`}>{children}</button>;
+  return <button aria-disabled={off || undefined} aria-pressed={on} onClick={() => (off ? sfx.error() : onClick())} className={`btn num !px-4 text-[17px] ${on ? 'btn-main' : 'btn-dim'}`}>{children}</button>;
 }
 
 const TABS = ['Your time', 'Side jobs', 'Your money'] as const;
@@ -38,7 +38,7 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
     <section className="flex flex-1 flex-col px-4 pt-4 md:pl-4 md:pr-10 md:pt-8" aria-label="Your own time">
       <h2 className="text-[34px] md:text-[clamp(40px,4vw,62px)]">The rest of {quarterLabel(s.qi)} is yours</h2>
       <div role="tablist" className="mt-4 grid grid-cols-3 gap-1.5">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} className={`btn !px-1 text-[16px] md:text-[18px] ${t === tab ? 'btn-main' : '!bg-(--field-2)'}`} onClick={() => { sfx.swipe(); setTab(t); }}>{t}</button>)}
+        {TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} className={`btn !px-1 text-[16px] md:text-[18px] ${t === tab ? 'btn-main' : 'btn-dim'}`} onClick={() => { sfx.swipe(); setTab(t); }}>{t}</button>)}
       </div>
       <div className="flex-1 py-4" role="tabpanel" aria-label={tab}>
         {tab === 'Your time' && (

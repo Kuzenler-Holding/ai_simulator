@@ -4,7 +4,7 @@ import { sfx } from '../lib/audio';
 import * as E from '../store/engine';
 import type { GameState, SocialPost } from '../types/game';
 import { FeedArt } from './FeedArt';
-import { calm, money } from './ui';
+import { calm, money, useOnward } from './ui';
 
 // ------------------------------------------------------------------ who posts
 const hash = (t: string) => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -65,7 +65,7 @@ export function PostCard({ post, live = false, actions, children }: CardProps) {
         {post.mine && <span className="rounded-[3px] bg-(--glow) px-2 py-1 text-[14px] font-bold leading-none text-(--on-glow)">About you</span>}
       </div>
       <p className={`mt-3 whitespace-pre-line text-pretty font-[480] ${size}`}>{post.content}</p>
-      {post.art && <div className="mt-3 aspect-video overflow-hidden rounded-[10px]"><FeedArt id={post.art} /></div>}
+      {post.art && <div className="mt-3 aspect-video min-h-[96px] w-full shrink overflow-hidden rounded-[10px]"><FeedArt id={post.art} /></div>}
       {children}
       {post.replies?.length ? (
         <ul className="mt-3 grid gap-2 border-t border-(--field-2) pt-3">
@@ -115,6 +115,8 @@ export function Feed({ s, paused, act, onNext }: Props) {
     return () => window.removeEventListener('keydown', key);
   }, [go, items.length, paused]);
 
+  useOnward(onNext, !paused);
+
   const actions = (post: SocialPost, i: number) => i < 0 ? null : (
     <>
       <button className="act" aria-pressed={use.repost === i} aria-disabled={(use.repost !== undefined && use.repost !== i) || undefined} style={{ '--c': '#6fe08a' } as React.CSSProperties} onClick={() => { if (use.repost === undefined) { act((g) => E.repost(g, i)); (post.bot ? sfx.down : sfx.up)(); } }}><G d={LOOP} />Repost</button>
@@ -123,10 +125,10 @@ export function Feed({ s, paused, act, onNext }: Props) {
     </>
   );
   return (
-    <section className="flex min-h-dvh flex-col justify-end bg-[linear-gradient(180deg,var(--sky1)_18%,color-mix(in_srgb,var(--sky1)_45%,transparent)_60%,transparent)] pb-4 md:pb-6" aria-label={`The feed, ${m.year} quarter ${m.quarter}`} onPointerDown={() => setAuto(false)} onWheel={() => setAuto(false)}>
-      <div className="px-[max(5vw,16px)] pt-[84px] [text-shadow:0_2px_18px_var(--sky1)] md:max-w-[62%] md:pt-6">
-        <h1 className={`!leading-[.92] ${m.headline.length > 40 ? 'text-[34px] md:text-[clamp(44px,5vw,76px)]' : 'text-[42px] md:text-[clamp(52px,6vw,92px)]'}`}>{m.headline}</h1>
-        <p className="mt-2 max-w-[34em] text-pretty text-[17px] leading-[1.35] max-md:line-clamp-2 md:mt-3 md:text-[21px]">{m.subheadline}</p>
+    <section className="flex h-dvh flex-col justify-end bg-[linear-gradient(180deg,var(--sky1)_18%,color-mix(in_srgb,var(--sky1)_45%,transparent)_60%,transparent)] pb-4 md:pb-6" aria-label={`The feed, ${m.year} quarter ${m.quarter}`} onPointerDown={() => setAuto(false)} onWheel={() => setAuto(false)}>
+      <div className="px-[max(5vw,16px)] pt-[84px] short:max-md:pt-[62px] [text-shadow:0_2px_18px_var(--sky1)] md:max-w-[62%] md:pt-6">
+        <h1 className={`!leading-[.92] ${m.headline.length > 40 ? 'text-[34px] md:text-[min(clamp(44px,5vw,76px),8dvh)]' : 'text-[42px] md:text-[min(clamp(52px,6vw,92px),9dvh)]'}`}>{m.headline}</h1>
+        <p className="mt-2 max-w-[34em] text-pretty text-[17px] leading-[1.35] max-md:line-clamp-2 short:max-md:hidden md:mt-3 md:text-[21px]">{m.subheadline}</p>
       </div>
       <div ref={reel} className="reel mt-4 md:mt-6" onScroll={onScroll} role="group" aria-label="Posts">
         {items.map((it, k) => it === 'news' ? (
@@ -146,7 +148,7 @@ export function Feed({ s, paused, act, onNext }: Props) {
           </article>
         ))}
       </div>
-      <div className="mt-2 flex items-center gap-3 px-[max(5vw,16px)] md:mt-3">
+      <div className="mt-2 flex shrink-0 items-center gap-3 px-[max(5vw,16px)] md:mt-3">
         <button className="btn grid size-12 shrink-0 place-items-center !p-0 max-md:hidden" aria-label="Previous post" aria-disabled={at === 0 || undefined} onClick={() => go(Math.max(0, at - 1))}><G d="M15 4l-8 8 8 8" /></button>
         <button className="btn grid size-12 shrink-0 place-items-center !p-0 max-md:hidden" aria-label="Next post" aria-disabled={at === items.length - 1 || undefined} onClick={() => go(Math.min(items.length - 1, at + 1))}><G d="M9 4l8 8-8 8" /></button>
         <div className="flex flex-1 gap-1" aria-hidden="true">

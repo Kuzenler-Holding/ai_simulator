@@ -35,14 +35,14 @@ export function PromiseNight({ onPromise }: { onPromise(id: PromiseId): void }) 
   );
   return (
     <section className="flex min-h-dvh flex-col justify-between overflow-hidden">
-      <div className="bg-[linear-gradient(180deg,var(--sky1)_60%,transparent)] px-[max(5vw,20px)] pb-16 pt-[7dvh]">
-        <h1 className="text-[clamp(44px,8vw,120px)] !leading-[.88]">Who do you sit down with?</h1>
+      <div className="bg-[linear-gradient(180deg,var(--sky1)_60%,transparent)] px-[max(5vw,20px)] pb-16 pt-[7dvh] short:pb-4 short:pt-[5dvh]">
+        <h1 className="text-[clamp(44px,min(8vw,13dvh),120px)] !leading-[.88]">Who do you sit down with?</h1>
         <p className="mt-3 max-w-[32em] text-[18px] leading-snug md:text-[23px]">You will make one promise tonight. It is a small one. The next four years will make it difficult.</p>
       </div>
       <ul className="grid grid-cols-3 px-1 md:gap-6 md:px-[5vw]">
         {PROMISES.map((x) => (
           <li key={x.id}><button className="pickme" onClick={() => { sfx.tap(); setAt(x.id); }}>
-            <Actor who={x.who} className="mx-auto aspect-[320/340] w-full max-w-[52dvh]" />
+            <Actor who={x.who} className="mx-auto aspect-[320/340] w-full max-w-[50dvh] short:md:max-w-[42dvh]" />
             <span className="block min-h-[104px] bg-(--panel) px-2.5 py-3 text-left md:px-5"><b className="block text-[19px] font-extrabold leading-tight text-(--glow) md:text-[26px]">{nameOf(x.who)}</b><span className="mt-1 block text-[16px] leading-tight md:text-[19px]">{HOOK[x.id]}</span></span>
           </button></li>
         ))}
