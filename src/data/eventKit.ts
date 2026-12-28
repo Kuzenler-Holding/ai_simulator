@@ -24,7 +24,7 @@ export const W: CharacterClassId[] = ['white_collar'];
 export const N: CharacterClassId[] = ['neet'];
 export const S: CharacterClassId[] = ['student'];
 
-type Opts = Partial<Pick<GameEvent, 'classes' | 'requiredFlag' | 'excludedFlag' | 'must' | 'route'>>;
+type Opts = Partial<Pick<GameEvent, 'classes' | 'requiredFlag' | 'excludedFlag' | 'must' | 'route' | 'from'>>;
 
 export const ev = (
   id: string, year: number, quarter: 1 | 2 | 3 | 4, tag: string, title: string, description: string,

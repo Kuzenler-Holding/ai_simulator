@@ -67,12 +67,14 @@ export interface EventChoice {
 
 export interface GameEvent {
   id: string;
-  /** 0 = not tied to the calendar, used as filler */
+  /** 0 = not tied to the calendar: echoes of earlier decisions and everyday life */
   year: number;
   quarter: 1 | 2 | 3 | 4;
   classes?: CharacterClassId[];
   requiredFlag?: string;
   excludedFlag?: string;
+  /** For undated cards: first quarter index in which they may appear */
+  from?: number;
   /** Only drawn while the player is on this timeline */
   route?: RouteId;
   /** Always dealt */
