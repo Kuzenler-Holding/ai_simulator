@@ -65,10 +65,10 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
       {step >= 1 && <div className="actor" style={{ animation: 'zoomface 1.2s ease-out' }}><Actor who={who} mood={step === 2 ? 'pleased' : 'neutral'} className="h-full" /></div>}
       <div className="shade" style={{ background: step ? undefined : 'none' }} />
       <div className="script">
-        <p className="line" style={{ fontWeight: 700 }}>{kind === 'cash' ? 'You have nothing left. The fire is almost out.' : 'You have not slept in four days. You are not sure this is the roof.'}</p>
+        <p className="line" style={{ fontWeight: 700 }}>{kind === 'cash' ? 'You have nothing left. They have switched off the lights.' : 'You have not slept in four days. You are not sure this is your room.'}</p>
         {step >= 1 && <p className="line">Footsteps on the stairs.</p>}
         {step >= 2 && <><p className="line text-(--glow)">{VOICES[who].rescue}</p>
-          <p className="mt-5 text-[17px] font-semibold leading-snug md:text-[20px]">{nameOf(who)} {kind === 'cash' ? `puts ${money(amount)} on the crate and doesn't mention it again` : 'stays until you sleep'}. This happens once.</p>
+          <p className="mt-5 text-[17px] font-semibold leading-snug md:text-[20px]">{nameOf(who)} {kind === 'cash' ? `puts ${money(amount)} on the desk and doesn't mention it again` : 'stays until you sleep'}. This happens once.</p>
           <button ref={go} className="btn btn-main mt-6 px-10 text-[19px]" onClick={(e) => { e.stopPropagation(); onDone(); }}>Get up again</button></>}
       </div>
     </div>
@@ -79,7 +79,7 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
 export function LastNight({ s, who, line, onDone }: { s: GameState; who: CastId[]; line: string | null; onDone(): void }) {
   const promised = line ? ((s.promise === 'june' ? 'granny' : s.promise) as CastId) : null;
   const cast = who.filter((id) => id !== promised).slice(0, 4), shots: { who: CastId | null; text: string; by: string }[] = [
-    { who: null, text: who.length ? 'The last night. You light the fire and put out more chairs than you need.' : 'The last night. You light the fire. You put out one more chair, in case.', by: '' },
+    { who: null, text: who.length ? 'The last night, up on the roof. You light the fire and put out more chairs than you need.' : 'The last night, up on the roof. You light the fire. You put out one more chair, in case.', by: '' },
     ...(line ? [{ who: promised, text: line, by: '' }] : []),
     ...cast.map((id) => ({ who: id, text: VOICES[id].lastNight, by: nameOf(id) })),
     ...(who.length ? [] : [{ who: 'model' as CastId, text: VOICES.model.lastNight, by: nameOf('model') }]),

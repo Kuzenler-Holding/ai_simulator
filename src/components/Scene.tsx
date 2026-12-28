@@ -1,16 +1,19 @@
 import { memo, useMemo } from 'react';
 import type { CastId } from '../data/cast';
 import type { GameState } from '../types/game';
+import { thingsOf, type ThingId } from '../data/path';
 import { Portrait } from './Cast';
+import { Thing } from './Things';
 
 /**
- * Your camp on a roof, and the city it looks out on. Everything in it is game state: the fire is your
- * sanity, crates are cash, the bulbs on the line are hype, the photos on it are what you did, the
- * people on the bench are the ones who trust you, and the eye on the horizon is the Model.
+ * Your room, and the city outside its window. Everything in it is game state: the lamp is your sanity,
+ * the banknotes are cash, the bulbs on the string are hype, the photos on it are what you did, the
+ * people on the sofa are the ones who trust you, the things are what your answers made of you, and the
+ * eye outside is the Model. The first and the last night happen one floor up, around the neighbors' fire.
  */
 export interface View {
   qi: number; classId: GameState['classId']; gpus: number; sanity: number; cash: number; hype: number; authenticity: number; aiSkill: number;
-  cat: boolean; guests: CastId[]; photos: Photo[]; look?: number; phoneOut?: boolean;
+  roof: boolean; things: ThingId[]; cat: boolean; guests: CastId[]; photos: Photo[]; look?: number; phoneOut?: boolean;
 }
 /** One per quarter: whoever was there for the decision that weighed most. */
 export interface Photo { qi: number; who: CastId; tone: 'good' | 'bad'; label: string }
@@ -47,12 +50,12 @@ function City({ list, base, fill, pane, dim, t }: { list: Tower[]; base: number;
   );
 }
 
-/** The view for one screen shape. On a phone the Model stands right behind your fire. */
+/** The view for one screen shape. On a phone the Model stands right in your window. */
 const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean }) {
-  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, cat, guests, photos, look = 0, phoneOut } = v;
+  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut } = v;
   const t = qi / 17, ex = phone ? 574 : 640, r = (118 + t * 150) * (phone ? 0.72 : 1), ey = phone ? 470 - t * 20 : 470 - t * 150, dawn = qi >= 17;
   const heat = 0.32 + (Math.max(0, Math.min(100, sanity)) / 100) * 0.92;
-  const crates = Math.max(0, Math.min(5, Math.ceil(cash / 1600)));
+  const notes = Math.max(0, Math.min(6, Math.ceil(cash / 1400)));
   const id = phone ? 'p' : 'd', url = (n: string) => `url(#${id}-${n})`;
   return (
     <svg viewBox={phone ? '120 316 690 500' : '0 0 1600 900'} preserveAspectRatio={phone ? 'xMidYMax slice' : 'xMinYMax slice'} className={`absolute inset-0 h-full w-full ${phone ? 'md:hidden' : 'hidden md:block'}`} aria-hidden="true">
@@ -77,38 +80,103 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
         </g>
       </g>
       {qi >= 8 && !dawn && <path className="sweep" d={`M${ex - 8} ${ey + r * 0.1}L${ex - 460} 800H${ex - 200}Z`} fill={url('beam')} style={{ transformOrigin: `${ex}px ${ey}px` }} />}
-      <City list={FAR} base={700} fill="var(--far)" pane={3.5} dim={0.55} t={t} />
-      <rect x="-200" y="480" width="2100" height="230" fill={url('fog')} />
-      {qi >= 13 && !dawn && <Billboards />}
-      <City list={NEAR} base={770} fill="var(--near)" pane={5} dim={0.9} t={t} />
-      {qi >= 9 && !dawn && <Drones n={qi >= 13 ? 4 : 2} />}
-      {/* the roof */}
-      <path fill="var(--roof)" d={`M-200 900V${GROUND}H60v-20h84v20H742l8-34h22l6 34h140v-46h64v46H1800V900Z`} />
-      <path fill="none" stroke="var(--roof)" strokeWidth="5" d="M842 772V436M842 590h-44M842 590h46M842 624h-30M842 624h32M842 566 930 772M150 772V428" />
-      <g className="embers"><ellipse cx="452" cy={GROUND + 4} rx={350 * heat} ry={68 * heat} fill={url('warm')} /><circle cx="452" cy={GROUND - 86} r={260 * heat} fill={url('warm')} opacity=".85" /></g>
-      {/* shelter */}
-      <path fill="#121b21" d={`M96 ${GROUND}L132 ${GROUND - 214}L306 ${GROUND - 168}L330 ${GROUND}Z`} />
-      <path fill="#1c2830" d={`M132 ${GROUND - 214}L306 ${GROUND - 168}L296 ${GROUND - 146}L128 ${GROUND - 190}Z`} />
-      <path fill="#5a3f2a" d={`M306 ${GROUND - 168}L330 ${GROUND}H320L298 ${GROUND - 160}Z`} />
-      <Goods n={crates} gpus={gpus} />
-      <Line photos={photos} hype={hype} />
-      <Company who={guests} />
-      <Prop who={classId} />
-      {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} />}
-      {cat && <path fill="#05080a" stroke="#b86a30" strokeWidth="1.500" d={`M516 ${GROUND}c-8-26 2-40 12-44l-2-14 8 8h8l8-8-1 16c8 10 10 28 8 42z`} />}
-      <Fire heat={heat} />
-      {aiSkill >= 45 && <Helper x={250} y={600} />}
-      {aiSkill >= 70 && <Helper x={402} y={508} late />}
+      <g transform={roof ? undefined : 'translate(0 -84)'}>
+        <City list={FAR} base={700} fill="var(--far)" pane={3.5} dim={0.55} t={t} />
+        <rect x="-200" y="480" width="2100" height="230" fill={url('fog')} />
+        {qi >= 13 && !dawn && <Billboards />}
+        <City list={NEAR} base={770} fill="var(--near)" pane={5} dim={0.9} t={t} />
+        {qi >= 9 && !dawn && <Drones n={qi >= 13 ? 4 : 2} />}
+      </g>
+      {roof ? (
+        <>
+          <path fill="var(--roof)" d={`M-200 900V${GROUND}H60v-20h84v20H742l8-34h22l6 34h140v-46h64v46H1800V900Z`} />
+          <path fill="none" stroke="var(--roof)" strokeWidth="5" d="M842 772V436M842 590h-44M842 590h46M842 624h-30M842 624h32M842 566 930 772M150 772V428" />
+          <g className="embers"><ellipse cx="452" cy={GROUND + 4} rx={350 * heat} ry={68 * heat} fill={url('warm')} /><circle cx="452" cy={GROUND - 86} r={260 * heat} fill={url('warm')} opacity=".85" /></g>
+          <Line photos={photos} hype={hype} />
+          <Company who={guests} />
+          <Prop who={classId} />
+          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} />}
+          <Fire heat={heat} />
+        </>
+      ) : (
+        <>
+          <Walls top={phone ? 344 : 118} right={phone ? 796 : 1540} />
+          <g className={sanity < 30 ? 'lamp-bad' : 'embers'}><circle cx="552" cy="610" r={330 * heat} fill={url('warm')} opacity={0.35 + heat * 0.4} /><ellipse cx="500" cy={GROUND + 4} rx={300 * heat} ry={40 * heat} fill={url('warm')} opacity=".7" /></g>
+          <Shelves notes={notes} />
+          {things.filter((x) => WHERE[x][2] === 0).map((x) => <Placed key={x} id={x} />)}
+          <Line photos={photos} hype={hype} />
+          <Sofa who={guests} />
+          {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}
+          {cat && <path transform="translate(212 -146)" fill="#05080a" stroke="#b86a30" strokeWidth="1.500" d={`M516 ${GROUND}c-8-26 2-40 12-44l-2-14 8 8h8l8-8-1 16c8 10 10 28 8 42z`} />}
+          <Prop who={classId} />
+          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} />}
+          <Desk gpus={gpus} heat={heat} />
+          {things.filter((x) => WHERE[x][2] === 2).map((x) => <Placed key={x} id={x} />)}
+          {aiSkill >= 45 && <Helper x={366} y={560} />}
+          {aiSkill >= 70 && <Helper x={452} y={520} late />}
+        </>
+      )}
       <rect y={GROUND + 6} x="-200" width="2100" height="130" fill="var(--roof)" />
     </svg>
   );
-}, (a, b) => a.phone === b.phone && (Object.keys(b.v) as (keyof View)[]).every((k) => (k === 'guests' || k === 'photos' ? JSON.stringify(a.v[k]) === JSON.stringify(b.v[k]) : a.v[k] === b.v[k])));
+}, (a, b) => a.phone === b.phone && (Object.keys(b.v) as (keyof View)[]).every((k) => (k === 'guests' || k === 'photos' || k === 'things' ? JSON.stringify(a.v[k]) === JSON.stringify(b.v[k]) : a.v[k] === b.v[k])));
 
 export function Scene(v: View) {
-  return <><Picture v={v} phone={false} /><Picture v={v} phone /><div className="weather" aria-hidden="true" /></>;
+  return <><Picture v={v} phone={false} /><Picture v={v} phone />{v.roof && <div className="weather" aria-hidden="true" />}</>;
 }
 
-/** A washing line between two poles: bulbs that light up with your hype, and a photo for every quarter you lived. */
+/** Where each thing stands: x, y of its foot, and whether it is on the wall (0), on the floor behind you (1) or on the desk (2). */
+const WHERE: Record<ThingId, [number, number, 0 | 1 | 2]> = {
+  books: [176, 620, 0], plaque: [222, 620, 0], radio: [180, 552, 0], printer: [232, 552, 0], chart: [290, 552, 0], neon: [446, 600, 0], dollar: [268, 504, 0], letters: [346, 606, 0], plant: [668, 626, 0], wall: [604, 388, 0],
+  server: [716, GROUND, 1], ringlight: [682, GROUND, 1], safe: [776, GROUND, 1], bike: [860, GROUND, 1], telescope: [756, GROUND, 1], guitar: [318, GROUND, 1],
+  screen: [606, 680, 2], arm: [648, 680, 2], mic: [540, 680, 2], mug: [518, 680, 2],
+};
+const Placed = ({ id }: { id: ThingId }) => <g transform={`translate(${WHERE[id][0]} ${WHERE[id][1]})`}><g className="arrive"><Thing id={id} /></g></g>;
+
+/** The wall with a hole in it. Same color as the year, only darker, because it is your side of the glass. */
+const Walls = ({ top, right }: { top: number; right: number }) => (
+  <g>
+    <path fill="var(--wall)" fillRule="evenodd" d={`M-200-20H1900V${GROUND + 8}H-200ZM376 ${top}H${right}V626H376Z`} />
+    <path fill="none" stroke="var(--frame)" strokeWidth="11" d={`M376 ${top}H${right}V626H376Z`} />
+    <path fill="none" stroke="var(--frame)" strokeWidth="6" d={`M${(376 + right) / 2 + (right > 900 ? -60 : 116)} ${top}V626M376 ${top + 74}H${right}`} />
+    <path fill="var(--frame)" d={`M362 626H${right + 14}v12H362ZM-200 ${GROUND - 14}H1900v16H-200Z`} />
+    <path fill="var(--signal)" opacity=".07" d={`M376 638H${right}L${right - 90} ${GROUND}H300Z`} />
+  </g>
+);
+/** Two boards, with your cash on the lower one where you can see it. */
+const Shelves = ({ notes }: { notes: number }) => (
+  <g>
+    <path fill="var(--frame)" d="M140 552H330v7H140ZM140 620H330v7H140ZM156 559h5v14h-5ZM308 559h5v14h-5ZM156 627h5v14h-5ZM308 627h5v14h-5Z" />
+    {Array.from({ length: notes }, (_, i) => <g key={i} transform={`translate(${i < 3 ? 256 : 292} ${620 - (i % 3) * 11})`}><path fill="#6d9a62" d="M0 0V-9H32V0Z" /><path fill="#8dbb7c" d="M0-9H32v3H0Z" /><path fill="#e9e4d8" d="M12-10h8V0h-8Z" /></g>)}
+  </g>
+);
+/** Empty until somebody trusts you. */
+const Sofa = ({ who }: { who: CastId[] }) => (
+  <g>
+    <path fill="var(--sofa)" d={`M84 ${GROUND - 78}q0-14 14-14H290q14 0 14 14V${GROUND - 20}H84Z`} />
+    <g style={{ filter: 'brightness(.86) saturate(.9)' }}>
+      {who.filter((w) => w !== 'cat').slice(0, 3).map((w, i) => <svg key={w} x={[206, 142, 88][i]} y={GROUND - 126 + [0, 6, -2][i]} width="88" height="94" viewBox="0 0 320 340"><Portrait id={w} bust /></svg>)}
+    </g>
+    <path fill="var(--sofa-2)" d={`M70 ${GROUND - 56}q0-10 10-10h8q10 0 10 10v16H290v-16q0-10 10-10h8q10 0 10 10v48H70Z`} />
+    <path fill="var(--roof)" d={`M80 ${GROUND - 8}h10v8H80ZM298 ${GROUND - 8}h10v8h-10Z`} />
+  </g>
+);
+/** Where you spend the four years. The lamp is how you are doing. */
+const Desk = ({ gpus, heat }: { gpus: number; heat: number }) => (
+  <g>
+    {Array.from({ length: Math.min(6, gpus) }, (_, i) => (
+      <g key={i} transform={`translate(566 ${GROUND - i * 14})`}><path fill="#1b262d" d="M0 0V-12H70V0Z" /><circle cx="20" cy="-6" r="4" fill="#0a0f12" /><circle cx="46" cy="-6" r="4" fill="#0a0f12" /><path fill="var(--signal)" d="M62-8h4v3h-4Z" /></g>
+    ))}
+    <path fill="#5a3f2a" d="M404 680H684v11H404Z" /><path fill="#7d5a3b" d="M404 680H684v3H404Z" /><path fill="#33241a" d={`M424 691h9V${GROUND}h-9ZM658 691h9V${GROUND}h-9Z`} />
+    <path fill="#0d1418" d="M430 680v-5h66l3 5Z" /><path fill="#1c272e" d="M494 675 514 622l5 2-20 54Z" /><path fill="var(--signal)" d="M492 674 511.500 623l2 .6-19 51.500Z" />
+    <path fill="var(--signal)" opacity=".13" d="M510 624 494 674 404 676 392 588Z" />
+    <path fill="none" stroke="#26343c" strokeWidth="4" d="M566 678 586 628 556 596" /><path fill="#26343c" d="M548 680h36v-5h-36ZM546 588l26 10-8 18-34-13Z" />
+    <path fill="#ffdd9a" opacity={0.25 + heat * 0.6} d="M530 603l34 13-4 5q-20 2-30-18Z" />
+    <path fill="#ffdd9a" opacity={heat * 0.16} d="M530 604 562 617 566 680H436Z" />
+  </g>
+);
+
+/** A string between two poles: bulbs that light up with your hype, and a photo for every quarter you lived. */
 function Line({ photos, hype }: { photos: Photo[]; hype: number }) {
   const at = (i: number) => { const u = (i + 0.5) / 18; return [150 + u * 692, 432 + u * 6 + 38 * 4 * u * (1 - u)] as const; };
   const lit = Math.round((hype / 100) * 19);
@@ -131,7 +199,7 @@ function Line({ photos, hype }: { photos: Photo[]; hype: number }) {
   );
 }
 
-/** The bench by the fire. Whoever trusts you comes up and stays. */
+/** The bench by the fire, on the last night. */
 function Company({ who }: { who: CastId[] }) {
   const seats = [[540, 0], [614, 8], [690, -2], [760, 6]];
   return (
@@ -163,7 +231,7 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
   <g className="hover" style={{ animationDelay: late ? '-2s' : undefined }}><path fill="#24343d" d={`M${x} ${y}h26v18h-26Z`} /><path fill="#34474f" d={`M${x} ${y}h26v5h-26Z`} /><path fill="var(--signal)" d={`M${x + 6} ${y + 9}h5v4h-5ZM${x + 15} ${y + 9}h5v4h-5Z`} /><path fill="#24343d" d={`M${x - 8} ${y - 6}h16v2h-16ZM${x + 18} ${y - 6}h16v2h-16Z`} /></g>
 );
 
-/** Seated by the fire, facing it. Dark planes, with the light only on the side that faces the flames. What is on the head says who you were. */
+/** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
 function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolean; phone: boolean }) {
   const jacket = who === 'white_collar' ? ['#1b2c3a', '#25405a', '#1f3447'] : who === 'student' ? ['#3a2d1c', '#5a4527', '#48371f'] : ['#182229', '#223039', '#1d2931'];
   const body = (
@@ -211,18 +279,6 @@ const Fire = ({ heat }: { heat: number }) => (
   </g>
 );
 
-/** Savings are crates, graphics cards are a stack that keeps itself warm. */
-const Goods = ({ n, gpus }: { n: number; gpus: number }) => (
-  <g>
-    {[[232, 0], [180, 0], [206, 40], [128, 0], [154, 40]].slice(0, n).map(([x, y], i) => (
-      <g key={i} transform={`translate(${x} ${GROUND - y})`}><path fill="#33434c" d="M0 0V-38H48V0Z" /><path fill="#475a65" d="M0-38H48V-31H0ZM21-31h6V0h-6Z" /><path fill="#a56c3c" d="M45-38h3V0h-3Z" /></g>
-    ))}
-    {Array.from({ length: Math.min(6, gpus) }, (_, i) => (
-      <g key={i} transform={`translate(62 ${GROUND - 20 - i * 17})`}><path fill="#1b262d" d="M0 0V-14H78V0Z" /><circle cx="22" cy="-7" r="5" fill="#0a0f12" /><circle cx="52" cy="-7" r="5" fill="#0a0f12" /><path fill="var(--signal)" d="M70-9h4v3h-4Z" /></g>
-    ))}
-  </g>
-);
-
 const Prop = ({ who }: { who: View['classId'] }) =>
   who === 'white_collar' ? (
     <g transform={`translate(330 ${GROUND})`}><path fill="#0d1418" d="M-34-48H34v-8H-34ZM-4-48H4v28H-4ZM-28-6-4-22H4L28-6v6H20L4-12H-4L-20 0h-8ZM-40-112h10l6 60h-10Z" /></g>
@@ -238,5 +294,5 @@ export const photosOf = (s: GameState): Photo[] => {
 };
 export const useView = (s: GameState, guests: CastId[], look: number, phoneOut: boolean): View => useMemo(() => ({
   qi: s.qi, classId: s.classId, gpus: s.gpus, sanity: s.stats.sanity, cash: s.stats.cash, hype: s.stats.hype, authenticity: s.stats.authenticity, aiSkill: s.stats.aiSkill,
-  cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
+  roof: s.phase === 'PROMISE' || s.phase === 'ENDING', things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
 }), [s, guests, look, phoneOut]);

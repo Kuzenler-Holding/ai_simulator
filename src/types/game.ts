@@ -1,4 +1,5 @@
 import type { CastId } from '../data/cast';
+import type { LifeStep } from '../data/path';
 
 export type CharacterClassId = 'white_collar' | 'neet' | 'student';
 export type StatKey = 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype';
@@ -206,6 +207,8 @@ export interface Resolved {
   /** Worth the full film treatment */
   big: boolean;
   buzz: Buzz[];
+  /** What it did to your work, your name for yourself and your room. Missing in older saves */
+  life?: LifeStep;
 }
 
 export interface GameState {
@@ -260,7 +263,7 @@ export interface GameState {
   feed: SocialPost[];
   history: { qi: number; netWorth: number; stats: Record<StatKey, number> }[];
   /** weight: how hard the decision hit, for the report card */
-  decisions: { qi: number; title: string; label: string; weight?: number; who?: CastId; tone?: 'good' | 'bad' }[];
+  decisions: { qi: number; title: string; label: string; weight?: number; who?: CastId; tone?: 'good' | 'bad'; /** Somebody else behind the portrait */ guest?: boolean }[];
   scandals: number;
   endingId: string | null;
   rng: number;

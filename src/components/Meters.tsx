@@ -18,25 +18,26 @@ function Pop({ k, v }: { k: StatKey; v: number }) {
 }
 
 interface Props {
-  qi: number; stats: Record<StatKey, number>; muted: boolean;
+  qi: number; /** Your job, and what your answers call you */ life: string; stats: Record<StatKey, number>; muted: boolean;
   onToggleSound(): void; onFeed(): void; onMenu(): void;
 }
 
 /** What keeps you going: one counter, one number, four bars. */
-export function Meters({ qi, stats, muted, onToggleSound, onFeed, onMenu }: Props) {
+export function Meters({ qi, life, stats, muted, onToggleSound, onFeed, onMenu }: Props) {
   return (
-    <header className="max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--sky1)_88%,transparent)_55%,transparent)] max-md:pb-5 md:pointer-events-auto md:p-8">
+    <header className="max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--sky1)_88%,transparent)_55%,transparent)] max-md:pb-5 md:pointer-events-auto md:p-8 short:md:p-5">
       <div className="flex items-start justify-between p-3 md:p-0">
         <div className="[text-shadow:0_1px_10px_var(--sky1)]">
-          <h2 className="num text-[30px] md:text-[64px]">Day {dayOf(qi)}</h2>
+          <h2 className="num text-[30px] md:text-[64px] short:md:text-[44px]">Day {dayOf(qi)}</h2>
           <p className="num relative mt-1 flex w-max items-center gap-1.5 text-[16px] font-semibold md:text-[20px]"><StatIcon k="cash" /><Roll to={stats.cash} format={money} /><Pop k="cash" v={stats.cash} /><span className="font-medium text-(--soft)">{quarterLabel(qi)}</span></p>
+          <p key={life} className="mt-0.5 text-[15px] font-semibold leading-tight text-(--glow) md:mt-1 md:text-[18px]" style={{ animation: 'rise .5s backwards' }}>{life}</p>
         </div>
         <div className="flex max-md:-mr-1">
           <Icon label="Open the feed" onClick={onFeed}><path fillRule="evenodd" d="M6 1h12v22H6zM8 4v14h8V4zM10.500 19.500v1.500h3v-1.500z" /></Icon>
           <Knobs {...{ muted, onToggleSound, onMenu }} />
         </div>
       </div>
-      <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--edge,36dvh)-38px)] max-md:grid max-md:h-[39px] max-md:grid-cols-4 max-md:items-center max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 md:mt-6 md:grid md:w-[270px] md:gap-3">
+      <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--edge,36dvh)-38px)] max-md:grid max-md:h-[39px] max-md:grid-cols-4 max-md:items-center max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 md:mt-6 md:grid md:w-[270px] md:gap-3 short:md:mt-3 short:md:gap-1.5">
         {STATS.filter(({ key }) => key !== 'cash').map(({ key, label }) => {
           const v = stats[key], low = v < 25;
           return (

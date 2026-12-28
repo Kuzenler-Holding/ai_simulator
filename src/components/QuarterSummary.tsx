@@ -40,7 +40,7 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
         <div className="border-t-2 border-[#12181b] pt-3" style={{ visibility: at > lines ? 'visible' : 'hidden', animation: at > lines ? 'said .35s backwards' : undefined }}>
           <h2 className="text-[38px] md:text-[46px]" style={{ color: total < 0 ? '#b3291a' : '#1d6b35' }}>{total >= 0 ? `${money(total)} better off` : `${money(-total)} poorer`}</h2>
           <p className="mt-1 text-[16px] font-semibold">{broke ? `${money(s.stats.cash - saved.amount)} in cash. That is less than nothing.` : `${money(s.stats.cash)} in cash, ${money(E.netWorth(s))} counting everything.`}</p>
-          {saved?.shown && <p className="mt-2 flex justify-between gap-4 border-t border-dashed border-[#12181b66] pt-2 text-[17px] font-bold text-[#1d6b35]" style={{ animation: 'said .4s backwards' }}><span>{nameOf(saved.who)}, on the crate</span><span>+{money(saved.amount)}</span></p>}
+          {saved?.shown && <p className="mt-2 flex justify-between gap-4 border-t border-dashed border-[#12181b66] pt-2 text-[17px] font-bold text-[#1d6b35]" style={{ animation: 'said .4s backwards' }}><span>{nameOf(saved.who)}, on the desk</span><span>+{money(saved.amount)}</span></p>}
         </div>
       </div>
       <div className="mt-4 grid gap-2">
@@ -54,7 +54,7 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
       </div>
       <div className="mt-6 flex-1"><Timeline qi={s.qi} trail={s.trail} variant="full" /></div>
       <div className="sticky bottom-0 -mx-4 bg-(--panel) px-4 py-3 md:mx-0 md:px-0 md:py-5">
-        <button className="btn btn-main w-full text-[20px]" onClick={go}>{broke ? 'Sit in the dark' : s.endingId ? 'See what became of you' : s.qi >= LAST_QI ? 'Light the last fire' : `On to ${quarterLabel(s.qi + 1)}`}</button>
+        <button className="btn btn-main w-full text-[20px]" onClick={go}>{broke ? 'Sit in the dark' : s.endingId ? 'See what became of you' : s.qi >= LAST_QI ? 'Go up to the roof' : `On to ${quarterLabel(s.qi + 1)}`}</button>
       </div>
     </section>
   );

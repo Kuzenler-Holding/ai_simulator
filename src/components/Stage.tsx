@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import type { CastId } from '../data/cast';
 import * as E from '../store/engine';
 import type { GameState } from '../types/game';
 import { Scene, useView } from './Scene';
@@ -11,7 +12,9 @@ interface Props {
   look?: number;
   /** Over the scene on the left: vitals and the line */
   hud?: ReactNode;
-  /** Whoever is on the roof with you */
+  /** Who is talking to you right now */
+  away?: CastId | null;
+  /** Whoever is in the room with you */
   visitor?: ReactNode;
   /** split: the scene keeps the left side, words sit right. over: children lie across the whole picture. */
   layout?: 'split' | 'over';
@@ -20,10 +23,11 @@ interface Props {
   children: ReactNode;
 }
 
-/** The set. It never leaves the screen: every moment of the game is a different shot of the same roof. */
-export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', screen = '', children }: Props) {
+/** The set. It never leaves the screen: every moment of the game is a different shot of the same room. */
+export function Stage({ s, shot = 'wide', look = 0, hud, visitor, away, layout = 'split', screen = '', children }: Props) {
   useLayoutEffect(() => { document.documentElement.dataset.era = eraOf(s.qi); }, [s.qi]);
-  const guests = useMemo(() => E.guests(s), [s]);
+  // Whoever is at the door is not on the sofa as well
+  const guests = useMemo(() => E.guests(s).filter((g) => g !== away), [s, away]);
   const view = useView(s, guests, look, shot === 'feed');
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => {

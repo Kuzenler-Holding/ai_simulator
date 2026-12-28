@@ -17,13 +17,14 @@ const takes = [
   ['menu', { ...base, era: 0, shot: 'menu' }], ['talk2024', { ...base, era: 2, shot: 'talk' }], ['lean2024', { ...base, era: 2, shot: 'talk', lean: true }], ['hold2025', { ...base, era: 3, shot: 'hold' }],
   ['good2025', { ...base, era: 3, shot: 'good' }], ['bad2025', { ...base, era: 3, shot: 'bad' }], ['calm2026', { ...base, era: 4, shot: 'feed', calm: 0.95, route: 'human' }],
   ['trader2026', { ...base, era: 4, shot: 'feed', calm: 0.1, route: 'trader' }], ['losing_it2025', { ...base, era: 3, shot: 'feed', sanity: 8 }],
+  ['news2024', { ...base, era: 2, shot: 'talk', news: true }], ['roof2022', { ...base, era: 0, shot: 'menu', roof: true }],
 ];
 const rows = await Promise.all(takes.map(async ([name, mood]) => {
   const { pcm, ...m } = await page.evaluate(async (mood) => {
     const sr = 32000, secs = 16, c = new OfflineAudioContext(2, sr * secs, sr), g = c.createGain();
     g.gain.value = 0.8; g.connect(c.destination);
     const m = new globalThis.M.Music(c, g);
-    m.set(mood, 0); m.run(secs);
+    m.set(mood, 0); if (mood.news) { m.run(4); m.resume(m.news(4.1)); } m.run(secs);
     const buf = await c.startRendering(), l = buf.getChannelData(0), r = buf.getChannelData(1), from = sr * 4;
     let sum = 0, peak = 0, low = 0, high = 0, a = 0, b2 = 0, on = 0; const ka = 1 - Math.exp(-2 * Math.PI * 200 / sr), kb = 1 - Math.exp(-2 * Math.PI * 2000 / sr);
     for (let i = from; i < l.length; i++) { const v = (l[i] + r[i]) / 2; sum += v * v; peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i])); a += (v - a) * ka; b2 += (v - b2) * kb; low += a * a; high += (v - b2) ** 2; }

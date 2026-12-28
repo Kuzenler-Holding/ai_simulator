@@ -46,7 +46,7 @@ export function Say({ text, who, pace = 30, delay = 0 }: { text: string; who?: C
   return <span className="say">{words.map((w, i) => <span key={i} style={{ animationDelay: `${delay + i * pace}ms` }}>{w}{i < words.length - 1 ? ' ' : ''}</span>)}</span>;
 }
 
-/** Somebody standing on the roof, cut out against the city. */
+/** Somebody standing in your room, cut out against the city. */
 export function Actor({ who, mood = 'neutral', look = -0.4, lean, className = '', style }: { who: CastId; mood?: Mood; look?: number; lean?: boolean; className?: string; style?: CSSProperties }) {
   return (
     <div className={className} style={style} aria-hidden="true">

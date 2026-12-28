@@ -15,7 +15,7 @@ export function PromiseNight({ onPromise }: { onPromise(id: PromiseId): void }) 
   if (!open) return (
     <button className="slate w-full text-left" onClick={() => setOpen(true)}>
       <h1 className="!text-[clamp(52px,11vw,170px)]">30 November 2022</h1>
-      <p>There is a fire on the roof. Something called ChatGPT came out today. Nobody up here has tried it.</p>
+      <p>The whole building is up on the roof, around a fire. Something called ChatGPT came out today. Nobody up here has tried it.</p>
     </button>
   );
   if (p && said) return <div className="after"><div className="mine"><h2>{p.words}</h2></div></div>;
@@ -51,9 +51,9 @@ export function PromiseNight({ onPromise }: { onPromise(id: PromiseId): void }) 
   );
 }
 
-/** The fire goes out. Nothing happens for a moment, and then you see who you were. */
+/** The lights go out. Nothing happens for a moment, and then you see who you were. */
 export function Blackout({ why, onDone }: { why: string; onDone(): void }) {
   const done = useRef(onDone); done.current = onDone;
   useEffect(() => { sfx.end(); const t = setTimeout(() => done.current(), calm() ? 1600 : 4600); return () => clearTimeout(t); }, []);
-  return <button className="slate w-full text-left" onClick={onDone}><h1 className="!text-[clamp(56px,12vw,190px)]" style={{ animationDelay: calm() ? undefined : '1.3s' }}>The fire is out</h1><p style={{ animationDelay: calm() ? undefined : '2.2s' }}>{why}</p></button>;
+  return <button className="slate w-full text-left" onClick={onDone}><h1 className="!text-[clamp(56px,12vw,190px)]" style={{ animationDelay: calm() ? undefined : '1.3s' }}>Lights out</h1><p style={{ animationDelay: calm() ? undefined : '2.2s' }}>{why}</p></button>;
 }

@@ -20,6 +20,17 @@ export function setLevels(l: Partial<typeof level>) {
 /** Tells the score where the story is. Safe to call before there is any sound. */
 export function setMood(m: Mood) { mood = m; music?.set(m); }
 
+let comeback: ReturnType<typeof setTimeout> | undefined;
+/** Breaking news: the jingle, then the score picks up again. Returns the way to call it off. */
+export function newsflash() {
+  if (level.muted) return;
+  wake();
+  if (!music || !ctx) return;
+  const end = music.news();
+  clearTimeout(comeback);
+  comeback = setTimeout(() => music!.resume(), (end - ctx.currentTime) * 1000 + 40);
+}
+
 /** Browsers only allow sound after a click, so the first click builds the studio. */
 export function wake() {
   try {
@@ -103,13 +114,18 @@ export const sfx = {
   buzz: () => play([[152, 0, 0.13, 0.13, 'square'], [76, 0, 0.13, 0.2, 'sawtooth'], [152, 0.19, 0.13, 0.13, 'square'], [76, 0.19, 0.13, 0.2, 'sawtooth']], [{ dur: 0.03, gain: 0.1, from: 900 }]),
   ping: () => play([[1318, 0, 0.16, 0.07, 'sine'], [1975, 0.07, 0.26, 0.05, 'sine']], [], 0.4),
   cash: () => play([[1046, 0, 0.07, 0.07, 'square'], [1568, 0.06, 0.2, 0.07, 'square'], [2093, 0.1, 0.3, 0.03, 'sine']], [{ dur: 0.05, gain: 0.1, from: 5000, type: 'highpass' }]),
-  /** A crate slides off the stack */
+  /** Banknotes slide off the stack */
   drop: () => play([[180, 0, 0.12, 0.2, 'triangle', 70], [140, 0.13, 0.2, 0.22, 'triangle', 48]], [{ dur: 0.06, gain: 0.2, from: 900 }, { at: 0.13, dur: 0.1, gain: 0.24, from: 700 }]),
   up: (i = 0) => play([[523 * 1.122 ** i, 0, 0.1, 0.07], [784 * 1.122 ** i, 0.06, 0.16, 0.06]]),
   down: (i = 0) => play([[330 / 1.122 ** i, 0, 0.12, 0.09], [233 / 1.122 ** i, 0.07, 0.22, 0.09]]),
   /** Somebody trusts you a little more, or stops */
-  trust: () => play([[349, 0, 0.5, 0.07], [440, 0.09, 0.5, 0.06], [523, 0.18, 0.8, 0.06]], [], 0.7),
-  snap: () => play([[660, 0, 0.05, 0.1, 'sawtooth', 200], [174, 0.05, 0.7, 0.09, 'triangle', 164]], [{ dur: 0.03, gain: 0.3, from: 3000, type: 'highpass' }], 0.5),
+  trust: () => play([[73, 0, 0.9, 0.3, 'sine', 55], [294, 0, 1.1, 0.07], [440, 0.07, 1.1, 0.06], [587, 0.14, 1.4, 0.05], [880, 0.24, 1.2, 0.025, 'sine']], [{ dur: 0.5, gain: 0.05, from: 900, to: 5000, type: 'bandpass' }], 0.9),
+  /** Metal, and a floor that gives way */
+  snap: () => play([[82, 0, 1.2, 0.55, 'sine', 31], [660, 0, 0.05, 0.1, 'sawtooth', 200], [147, 0.02, 1.1, 0.06, 'sawtooth', 139], [156, 0.02, 1.1, 0.05, 'sawtooth', 147], [1244, 0.01, 0.9, 0.018, 'sine', 1180]], [{ dur: 0.05, gain: 0.35, from: 3000, type: 'highpass' }, { dur: 0.5, gain: 0.14, from: 700, to: 80 }], 0.8),
+  /** Something new stands in your room, or somebody calls you something new */
+  arrive: () => play([[110, 0, 0.28, 0.32, 'sine', 62], [587, 0.1, 0.5, 0.045], [880, 0.18, 0.6, 0.04], [1175, 0.26, 0.9, 0.03, 'sine']], [{ dur: 0.05, gain: 0.2, from: 1100 }], 0.8),
+  /** An old answer walks in with somebody */
+  remember: () => play([[220, 0.32, 1, 0.035, 'sine', 208], [330, 0.36, 1.1, 0.03, 'sine', 311]], [{ dur: 0.36, gain: 0.07, from: 400, to: 2600, type: 'bandpass', swell: true }], 1),
   error: () => play([[170, 0, 0.09, 0.09, 'square'], [130, 0.1, 0.16, 0.09, 'square']]),
   good: () => play([[523, 0, 0.12, 0.07], [659, 0.09, 0.12, 0.07], [784, 0.18, 0.24, 0.07]], [], 0.4),
   print: () => play([[240, 0, 0.02, 0.05, 'square']], [{ dur: 0.045, gain: 0.12, from: 2600, type: 'bandpass' }]),

@@ -1,4 +1,4 @@
-import { type CastId, speakerOf } from '../data/cast';
+import { type CastId, isGuest, speakerOf } from '../data/cast';
 import { classById } from '../data/classes';
 import { AWAITED, buzzOf, eventById, EVENTS } from '../data/events';
 import { repliesTo } from '../data/replies';
@@ -6,6 +6,7 @@ import type { PromiseId } from '../data/eventsPromise';
 import { HUSTLES, hustleById } from '../data/hustles';
 import { LAST_QI, MARKET, quarterIndex } from '../data/market';
 import { LIKES } from '../data/people';
+import { lifeNow, lifeStep, SAME_PERSON } from '../data/path';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { FEED } from '../data/socialFeed';
 import type {
@@ -177,10 +178,10 @@ export function buildDeck(s: GameState): string[] {
     ...now.filter((e) => e.must && e.requiredFlag),
     ...now.filter((e) => e.must && !e.requiredFlag),
     ...now.filter((e) => e.route && !e.must).slice(0, 1),
-    ...echoes.slice(0, 1),
+    ...echoes.slice(0, 2),
     ...shuffled(now.filter((e) => !e.must && e.classes)).slice(0, 1),
     ...(rand(s) < 0.25 ? life.slice(0, 1) : []),
-    ...news, ...echoes.slice(1), ...life,
+    ...news, ...echoes.slice(2), ...life,
   ];
   const deck = [...new Set(ranked)].slice(0, s.qi >= LAST_QI ? TUNING.cardsInFinale : TUNING.cardsPerQuarter);
   // A must card opens the quarter, the storyline card closes it
@@ -194,6 +195,16 @@ export function becauseOf(s: GameState, eventId: string): { qi: number; label: s
   const o = f ? s.origins[f] : undefined;
   return o?.eventId ? { qi: o.qi, label: o.label, who: speakerOf(eventById(o.eventId)) } : null;
 }
+
+/** The last thing you did when this same person stood here. */
+export function lastWith(s: GameState, eventId: string): { qi: number; label: string; tone: 'good' | 'bad' } | null {
+  const who = speakerOf(eventById(eventId));
+  if (!SAME_PERSON.has(who) || isGuest(eventId)) return null;
+  const d = [...s.decisions].reverse().find((x) => x.who === who && x.qi < s.qi && !x.guest);
+  return d ? { qi: d.qi, label: d.label, tone: d.tone ?? 'good' } : null;
+}
+/** One of these answers will come back. Says so, but not which one. */
+export const atStake = (s: GameState, eventId: string) => eventById(eventId).choices.some((c) => !lockReason(s, c) && c.addFlags?.some((f) => AWAITED.has(f) && !hasFlag(s, f)));
 
 // ------------------------------------------------------------------ people
 export const trust = (s: GameState, who: CastId) => s.bonds[who] ?? 0;
@@ -276,7 +287,7 @@ const PULL = Object.fromEntries(ROUTE_IDS.map((r) => [r, ROUTE_IDS.reduce((n, x)
 export function choose(s: GameState, choiceId: string) {
   const event = eventById(s.deck[s.deckPos]);
   const c = event.choices.find((x) => x.id === choiceId)!;
-  const before = { ...s.stats };
+  const before = { ...s.stats }, lived = lifeNow(s);
   const notes: string[] = [];
   const effects = landed(c.effects);
   applyDelta(s, effects);
@@ -296,8 +307,8 @@ export function choose(s: GameState, choiceId: string) {
   s.seen.push(event.id);
   const weight = Math.round((Object.keys(applied) as StatKey[]).reduce((n, k) => n + Math.abs(applied[k]!) / (k === 'cash' ? 60 : 1), 0));
   const remembered = !!c.addFlags?.some((f) => AWAITED.has(f)), tone = bond < 0 || (bond === 0 && (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) ? 'bad' : 'good';
-  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone });
-  s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz };
+  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, ...(isGuest(event.id) ? { guest: true } : {}) });
+  s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz, life: lifeStep(lived, s, c.route) };
   checkSanity(s);
 }
 
@@ -601,7 +612,7 @@ export function settleQuarter(s: GameState) {
   if (m.year === 2026 && s.sub !== 200) { drain += 3; sum.lines.push({ label: 'Ads everywhere', note: 'No ad-free plan: sanity −3', tone: 'bad' }); }
   if (hasFlag(s, 'real_cat')) { drain -= 3; sum.lines.push({ label: 'Render slept on your lap', note: 'Cat: sanity +3', tone: 'good' }); }
   const near = Math.min(TUNING.bond.guestMax, guests(s).length) * TUNING.bond.guestSanity;
-  if (near) { drain -= near; sum.lines.push({ label: 'Company at the fire', note: `People who trust you: sanity +${near}`, tone: 'good' }); }
+  if (near) { drain -= near; sum.lines.push({ label: 'Company on the sofa', note: `People who trust you: sanity +${near}`, tone: 'good' }); }
   if (s.route === 'human') { drain -= 2; applyDelta(s, { authenticity: 2 }); }
   s.stats.sanity = clamp(s.stats.sanity - drain);
   applyDelta(s, { aiSkill: s.sub === 200 ? 6 : s.sub === 20 ? 3 : 0 });

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../lib/audio';
+import type { LifeStep } from '../data/path';
 import type { Buzz, GameEvent, Resolved, StatKey } from '../types/game';
 import { Avatar } from './Feed';
 import { Portrait, type Mood } from './Cast';
 import type { CastId } from '../data/cast';
+import { ThingIcon } from './Things';
 import { Actor, calm, signed, STATS, statColor, StatIcon } from './ui';
 
 /** One sentence per shot. Abbreviations and quoted full stops stay together. */
@@ -59,6 +61,7 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
     if (beat >= 1 && !struck.current) { struck.current = true; (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)(); }
     if (beat >= 1 && beat <= lines.length) sfx.voice(r.who, lines[beat - 1].split(' ').length * 0.55);
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
+    if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
     if (beat === lines.length + 2 && r.buzz.length) (r.buzz[0].kind === 'dm' ? sfx.ping : sfx.buzz)();
     if (beat >= last) return;
     const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
@@ -106,6 +109,7 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
                   );
                 })}
               </ul>
+              {r.life && <Life step={r.life} />}
               {(trustLine || r.remembered || r.notes.length > 0) && <p className="mt-4 text-pretty text-[16px] font-semibold leading-snug md:text-[19px]" style={{ animation: 'rise .4s .25s backwards' }}>{trustLine && <span style={{ color: r.bond > 0 ? 'var(--glow)' : 'var(--spot)' }}>{trustLine}. </span>}{r.remembered && 'This will come back. '}{r.notes.join(' ')}</p>}
             </>
           )}
@@ -116,6 +120,22 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
       {phone && <div className="absolute z-[6] grid gap-2 max-md:hidden md:right-[4vw] md:top-[10dvh] md:w-[400px]" style={{ animation: 'ring .42s linear' }}>{notes}</div>}
       {seen <= 5 && beat < last && <p className="absolute inset-x-0 bottom-0 z-[7] grid h-[6.5dvh] place-items-center text-[16px] font-semibold text-(--soft)">Tap to skip ahead</p>}
       {beat === -1 && <div className="mine"><h2>{choice.label}</h2></div>}
+    </div>
+  );
+}
+
+/** What it did to your life: a job, a new name for yourself, something in your room. Or only a small habit. */
+function Life({ step }: { step: LifeStep }) {
+  const { job, self, thing, drift } = step, turn = job ?? self;
+  if (!turn && !thing) return drift ? <p className="mt-3 text-[16px] font-medium leading-snug text-(--soft) md:mt-5 md:text-[19px]" style={{ animation: 'rise .4s .3s backwards' }}>{drift}</p> : null;
+  return (
+    <div className="mt-3 flex items-center gap-3 border-l-4 border-(--glow) bg-[#0006] py-2 pl-3 pr-4 md:mt-6 md:w-max md:max-w-full md:gap-4 md:py-3" style={{ animation: 'rise .45s .3s cubic-bezier(.2,1.3,.4,1) backwards' }}>
+      {thing && <ThingIcon id={thing.id} size={52} />}
+      <div className="text-[16px] font-semibold leading-snug md:text-[19px]">
+        {job && <p><s className="font-medium text-(--soft)">{job[0]}</s> <b className="text-(--glow)">{job[1]}</b></p>}
+        {self && <p>{self[0] ? <><s className="font-medium text-(--soft)">{self[0]}</s> </> : 'You are now: '}<b className="text-(--glow)">{self[1]}</b></p>}
+        {thing && <p>New in your room: {thing.name}</p>}
+      </div>
     </div>
   );
 }

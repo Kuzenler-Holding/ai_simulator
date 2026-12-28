@@ -17,7 +17,8 @@ import { Stage } from './components/Stage';
 import { Timeline } from './components/Timeline';
 import { Actor, eraIndex, STATS } from './components/ui';
 import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
-import { eventById } from './data/events';
+import { eventById, isNews } from './data/events';
+import { jobOf, selfOf } from './data/path';
 import { setLevels, setMood, sfx, wake } from './lib/audio';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
@@ -38,6 +39,7 @@ export function App() {
 
   const slate = s.phase === 'QUARTER_INTRO' && slated !== s.qi;
   const event = s.phase === 'EVENT_DECK' ? eventById(s.deck[s.deckPos]) : null;
+  const last = event ? E.lastWith(s, event.id) : null, news = !!event && isNews(event);
   const because = event ? E.becauseOf(s, event.id) : null;
   const flash = !!because && !s.resolved && flashed !== event!.id;
   const after = !!s.resolved && !told;
@@ -45,8 +47,8 @@ export function App() {
 
   const score: Score = s.phase === 'CLASS_SELECT' || s.phase === 'PROMISE' ? 'menu' : slate || flash ? 'title' : rescue ? 'hold' : s.phase === 'QUARTER_INTRO' ? 'feed'
     : after ? beat : s.phase === 'EVENT_DECK' ? 'talk' : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'work';
-  const rp = s.routePoints, all = Object.values(rp).reduce((a, b) => a + b, 0), calm = (rp.human + rp.offline + 1.5) / (all + 3), leaning = !!lean;
-  useEffect(() => { setMood({ era: eraIndex(s.qi), shot: score, calm, sanity: s.stats.sanity, route: s.route, lean: leaning }); }, [s.qi, score, calm, s.stats.sanity, s.route, leaning]);
+  const rp = s.routePoints, all = Object.values(rp).reduce((a, b) => a + b, 0), calm = (rp.human + rp.offline + 1.5) / (all + 3), leaning = !!lean, roof = s.phase === 'PROMISE' || s.phase === 'ENDING';
+  useEffect(() => { setMood({ era: eraIndex(s.qi), shot: score, calm, sanity: s.stats.sanity, route: s.route, lean: leaning, roof }); }, [s.qi, score, calm, s.stats.sanity, s.route, leaning, roof]);
   useEffect(() => setLevels({ muted, music, fx }), [muted, music, fx]);
   useEffect(() => {
     const on = () => wake();
@@ -74,6 +76,7 @@ export function App() {
             <label className="font-bold">Music<input type="range" min="0" max="1" step="0.05" value={music} onChange={(e) => set({ music: +e.target.value, muted: false })} /></label>
             <label className="font-bold">Sound effects<input type="range" min="0" max="1" step="0.05" value={fx} onChange={(e) => set({ fx: +e.target.value, muted: false })} onPointerUp={() => sfx.good()} /></label>
             <p>Four people come up every quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over, unless somebody trusts you enough to climb the stairs. That happens once.</p>
+            <p>The room is yours. What stands in it, who sits on the sofa and how well the lamp burns all come from your answers.</p>
             <p>Your answers bend your line. Whichever way it leans decides who comes looking for you.</p>
             <p>The game saves itself in this browser.</p>
             {s.phase !== 'CLASS_SELECT' && <button className="btn btn-main" onClick={again}>Give up this life and start over</button>}
@@ -91,19 +94,19 @@ export function App() {
   const who = event && speakerOf(event);
   // Until the footsteps, the counter does not know about the money either
   const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
-  const meters = <Meters qi={s.qi} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
+  const meters = <Meters qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
   const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
   const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
   const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+      <Stage s={s} away={who} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
         visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} lean={!!choice} look={-0.5} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
-          <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} live={!flash}
+          <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
             tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. Say what you would say.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />

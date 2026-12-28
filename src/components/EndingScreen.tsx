@@ -39,7 +39,7 @@ function Report({ s, e, lost, promiseLine, kept, onAgain }: { s: GameState; e: R
   const item = 'border-t border-(--field-2) py-3 text-pretty';
   return (
     <div className="min-h-dvh bg-[color-mix(in_srgb,var(--panel)_90%,transparent)]">
-      <div className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-5 md:px-8 md:pt-9">
+      <div className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-16 md:px-8 md:pt-20">
         <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,480px)_1fr]">
           <article className="flex aspect-[5/7] w-full flex-col overflow-hidden rounded-(--corner) bg-[#f0f1ec] text-[#12181b] md:aspect-[4/5]" aria-label="AI Age Survival Report Card" style={{ animation: 'said .6s backwards' }}>
             <div className="px-5 pt-4 md:px-7 md:pt-6">
