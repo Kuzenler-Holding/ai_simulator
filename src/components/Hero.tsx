@@ -3,242 +3,187 @@ import type { CharacterClassId } from '../types/game';
 import type { Mood } from './Cast';
 
 /**
- * The three player characters. Drawn with the same knife as Cast.tsx (helpers copied from there):
- * light from the left, head turned slightly left, no backdrop. Wrap in `.rim` for the warm and cool edges.
+ * The three player characters, for the first screen. Same light as Cast.tsx (from the left, flat tones),
+ * but drawn with curves and bigger eyes, because this is where somebody decides to like them.
+ * No backdrop. The face is one builder; hair, clothes and small disasters are what tells them apart.
  */
 
-/* ---------- palette ---------- */
-type Tones = readonly [light: string, mid: string, dark: string];
-type Skin = readonly [light: string, mid: string, dark: string, deep: string];
-const SPOT = '#c43d2b';
-const INK: Tones = ['#363c42', '#25292d', '#17191c'];
-const PAPER: Tones = ['#e9ebe7', '#c8cdc8', '#9ea6a2'];
-const TEAL: Tones = ['#4d7780', '#385c65', '#28444c'];
-const OCHRE: Tones = ['#c39a52', '#a07a39', '#775927'];
-const GREY: Tones = ['#b9bebb', '#8f9694', '#686f6f'];
-const BROWN: Tones = ['#6e4f3c', '#50382b', '#37261e'];
-const OLIVE: Skin = ['#d0a37d', '#af805d', '#855a41', '#5b392a'];
-const UMBER: Skin = ['#a9754f', '#875739', '#633d29', '#41271b'];
-/** Indoors since spring. */
-const INDOOR: Skin = ['#ecd2b4', '#cfa987', '#a17a5d', '#6d4b39'];
-const SHIRT: Tones = ['#c6d5dc', '#9db2bd', '#70858f'];
-const DENIM: Tones = ['#5583a6', '#3c6485', '#294861'];
-const RUST: Tones = ['#c06a3c', '#944826', '#672e19'];
-const STRAW: Tones = ['#ead08a', '#c6a354', '#927236'];
-const WINE: Tones = ['#8f4450', '#6d303c', '#4b202a'];
+const X = 156; // middle of every face
+const f = (fill: string, d: string, o?: number) => <path fill={fill} d={d} opacity={o} />;
+const l = (stroke: string, w: number, d: string, o?: number) => <path fill="none" stroke={stroke} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" d={d} opacity={o} />;
 
-/* ---------- helpers ---------- */
+interface Skin { base: string; lit: string; shade: string; deep: string; line: string; blush: string; lip: string }
+const WARM: Skin = { base: '#eab68c', lit: '#f7cda6', shade: '#cf9069', deep: '#a9694a', line: '#5a2f24', blush: '#e58a6c', lip: '#bd5a50' };
+const BROWN: Skin = { base: '#a8693f', lit: '#c2814f', shade: '#874e2e', deep: '#66371f', line: '#33170e', blush: '#c2603f', lip: '#7d3b2e' };
+const PALE: Skin = { base: '#f6d9c0', lit: '#ffeada', shade: '#dfae93', deep: '#b98169', line: '#5b3830', blush: '#f0a08c', lip: '#c9786c' };
 
-const poly = (points: string, fill: string) => <polygon points={points} fill={fill} />;
+/* ---------- the face ---------- */
+interface Look { id: string; s: Skin; mood: Mood; iris: string; brow: string; browW?: number; /** 0 shut .. 1 wide */ open: number; lash?: boolean; bags?: boolean; size?: number; cocked?: boolean; age?: boolean }
 
-/** Flat tone between two hex colours. */
-const mix = (a: string, b: string, t: number) =>
-  '#' + [1, 3, 5].map((i) => {
-    const [x, y] = [a, b].map((c) => parseInt(c.slice(i, i + 2), 16));
-    return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
-  }).join('');
+const Neck = ({ s }: { s: Skin }) => <>
+  {f(s.base, `M${X - 25} 196V262Q${X} 288 ${X + 30} 262V196Z`)}
+  {f(s.deep, `M${X - 25} 212Q${X + 4} 246 ${X + 30} 214V262Q${X + 16} 276 ${X + 6} 277Q${X - 8} 248 ${X - 25} 232Z`, 0.75)}
+</>;
 
-type Head = {
-  skin: Skin;
-  cx: number; w: number; jaw: number; chin: number;
-  top: number; brow: number; eye: number; nose: number; mouth: number; bot: number;
-  noseW: number; neck: number;
-};
-const head = (skin: Skin, h: Partial<Head> = {}): Head => ({
-  skin, cx: 150, w: 58, jaw: 48, chin: 22, top: 64, brow: 121, eye: 137, nose: 171, mouth: 190, bot: 222, noseW: 14, neck: 30, ...h,
-});
+const Ear = ({ s }: { s: Skin }) => <>
+  {f(s.shade, `M${X + 55} 138q14-10 18 3t-7 27q-7 9-14 2Z`)}
+  {l(s.deep, 2.5, `M${X + 61} 146q6-3 6 3t-6 12`)}
+</>;
 
-function Neck({ h, y = 262 }: { h: Head; y?: number }) {
-  const { cx, neck: n, mouth, bot, skin } = h;
-  return <>
-    {poly(`${cx - n},${mouth} ${cx + n + 16},${mouth - 10} ${cx + n + 22},${y + 12} ${cx - n - 6},${y + 12}`, skin[1])}
-    {poly(`${cx - h.chin + 2},${bot - 6} ${cx + n + 16},${mouth - 10} ${cx + n + 22},${y + 12} ${cx + 18},${bot + 22}`, skin[2])}
-  </>;
-}
-
-/** Shoulders: light plane, chest, shadow plane. */
-function Torso({ h, t, y = 256, l = 34, r = 292, drop = 24 }: { h: Head; t: Tones; y?: number; l?: number; r?: number; drop?: number }) {
-  const { cx, neck: n } = h;
-  return <>
-    {poly(`${l - 18},340 ${l},${y + drop} ${cx - n - 8},${y} ${cx + n + 22},${y} ${r},${y + drop} ${r + 18},340`, t[1])}
-    {poly(`${l - 18},340 ${l},${y + drop} ${cx - n - 8},${y} ${l + 44},340`, t[0])}
-    {poly(`${cx + n + 22},${y} ${r},${y + drop} ${r + 18},340 ${r - 58},340`, t[2])}
-  </>;
-}
-
-/** The planes of the face, without eyes, brows and mouth. */
-function Face({ h, ear = true }: { h: Head; ear?: boolean }) {
-  const { cx, w, jaw, chin, top, brow, eye, nose, mouth, bot, noseW: n, skin: s } = h;
-  const far = w * 0.86, near = w * 1.14;
-  const soft = mix(s[0], s[1], 0.38);
-  const R = (k: number) => cx + near * k;
-  return <>
-    {ear && poly(`${R(0.9)},${eye - 6} ${R(1.12)},${eye - 14} ${R(1.24)},${eye - 4} ${R(1.16)},${nose - 4} ${R(1)},${nose + 6}`, s[1])}
-    {ear && poly(`${R(1.02)},${eye - 2} ${R(1.14)},${eye - 6} ${R(1.08)},${nose - 10} ${R(0.98)},${nose - 6}`, s[2])}
-    {poly(`${cx - far * 0.7},${top} ${R(0.62)},${top} ${R(0.97)},${brow - 16} ${R(1)},${eye + 14} ${cx + jaw * 1.1},${mouth + 4} ${cx + chin},${bot} ${cx - chin},${bot} ${cx - jaw * 0.84},${mouth + 6} ${cx - far},${eye + 16} ${cx - far * 0.96},${brow - 12}`, s[0])}
-    {/* side of the head, then the jaw turning under */}
-    {poly(`${R(0.62)},${top} ${R(0.97)},${brow - 16} ${R(1)},${eye + 14} ${cx + jaw * 1.1},${mouth + 4} ${cx + chin},${bot} ${cx + jaw * 0.6},${mouth + 2} ${R(0.58)},${eye + 22} ${R(0.78)},${eye} ${R(0.66)},${brow - 14}`, s[1])}
-    {poly(`${R(1)},${eye + 14} ${cx + jaw * 1.1},${mouth + 4} ${cx + chin},${bot} ${cx + jaw * 0.6},${mouth + 2}`, mix(s[1], s[2], 0.5))}
-    {/* far cheek and chin */}
-    {poly(`${cx - far},${eye + 16} ${cx - 26},${nose} ${cx - 24},${mouth + 8} ${cx - jaw * 0.84},${mouth + 6}`, soft)}
-    {poly(`${cx - chin},${bot} ${cx - 12},${mouth + 14} ${cx + 12},${mouth + 14} ${cx + chin},${bot}`, soft)}
-    {/* eye sockets */}
-    {poly(`${cx - far * 0.88},${brow + 2} ${cx - 8},${brow + 2} ${cx - 11},${eye + 6} ${cx - 26},${eye + 11} ${cx - far * 0.86},${eye + 4}`, mix(s[0], s[1], 0.65))}
-    {poly(`${cx + 6},${brow + 2} ${R(0.74)},${brow} ${R(0.76)},${eye + 3} ${cx + 30},${eye + 11} ${cx + 10},${eye + 6}`, mix(s[0], s[1], 0.85))}
-    {/* nose: lit bridge, shadow side, underside */}
-    {poly(`${cx - 7},${brow + 4} ${cx + 3},${brow + 4} ${cx},${nose - 4} ${cx - 8 - n * 0.5},${nose}`, mix(s[0], '#ffffff', 0.14))}
-    {poly(`${cx + 3},${brow + 4} ${cx + 9},${eye + 8} ${cx + n},${nose - 1} ${cx - 2},${nose - 3}`, s[1])}
-    {poly(`${cx - 8 - n * 0.5},${nose} ${cx - 2},${nose - 4} ${cx + n},${nose - 1} ${cx + 2},${nose + 6}`, s[2])}
-  </>;
-}
-
-type EyeOpts = { lid?: number; size?: number; gap?: number; bags?: boolean; lash?: boolean };
-/** Straight-edged eyes. `lid` 0..1 closes them, pupils follow `look`. */
-function Eyes({ h, look, lid = 0.2, size = 1, gap = 25, bags = false, lash = false }: { h: Head; look: number } & EyeOpts) {
-  const { skin: s, cx, eye } = h;
-  const px = look * 5 - 1;
-  const cover = -7 + lid * 11;
-  const one = (x: number, sx: number, shade: number) => (
-    <g transform={`translate(${x} ${eye}) scale(${sx * size * 1.1} ${size * 1.1})`}>
-      {bags && poly('-12,7 0,10 12,6 4,15 -6,15', mix(s[1], s[2], 0.35))}
+function Eye({ x, flip, p }: { x: number; flip?: boolean; p: Look }) {
+  const { s, mood, size = 1 } = p;
+  const o = Math.max(0.3, p.open + (mood === 'pleased' ? 0.06 : mood === 'worried' ? 0.1 : 0)), top = -13 * o, low = mood === 'pleased' ? 6 : 9;
+  const shape = `M-17 2Q-11 ${top} 2 ${top - 1}Q13 ${top} 17 0Q9 ${low} -2 ${low}Q-12 ${low - 1} -17 2Z`, clip = `${p.id}-${flip ? 'r' : 'l'}`;
+  return (
+    <g transform={`translate(${x} 150) scale(${(flip ? 1 : -1) * size} ${size})`}>
+      {p.bags && l(s.shade, 2.6, `M-13 ${low + 6}Q0 ${low + 12} 13 ${low + 4}`, 0.7)}
       <g className="cast-blink">
-        {poly('-13,1 -6,-7 6,-7 13,0 6,6 -6,6', mix(PAPER[0], s[1], shade))}
-        {poly(`${px - 5},-6 ${px + 5},-6 ${px + 6},0 ${px + 3},6 ${px - 3},6 ${px - 6},0`, INK[2])}
-        {poly(`-14,1 -7,-9 7,-9 14,0 7,${cover} -7,${cover}`, s[1])}
-        {poly(`-15,2 -7,${cover - 1} 7,${cover - 1} ${lash ? '19,-6' : '15,1'} 7,${cover + 2.5} -7,${cover + 2.5}`, s[3])}
+        <clipPath id={clip}><path d={shape} /></clipPath>
+        {f('#fdfaf4', shape)}
+        <g clipPath={`url(#${clip})`}>
+          <g transform={flip ? undefined : 'scale(-1 1)'}>
+            <circle cx={flip ? -2 : 1} cy="-1" r="9.500" fill={p.iris} />
+            <circle cx={flip ? -2 : 1} cy="-1" r="5" fill="#15100f" />
+            <circle cx={flip ? -5 : -2} cy="-4.500" r="2.800" fill="#fff" />
+          </g>
+          {f(s.line, `M-18 -16H18V${top + 1}Q0 ${top + 1.5} -18 ${top + 5}Z`, 0.22)}
+        </g>
+        {l(s.line, 4.2, `M-17 2Q-11 ${top} 2 ${top - 1}Q13 ${top} 17 0${p.lash ? 'l5-5' : ''}`)}
       </g>
+      {o < 0.75 && l(s.deep, 2.2, `M-13 ${top - 6}Q1 ${top - 11} 14 ${top - 5}`, 0.7)}
     </g>
   );
-  return <>{one(cx - gap, 0.9, 0.12)}{one(cx + gap + 3, 1, 0.24)}</>;
 }
 
-type BrowOpts = { tone: string; thick?: number; tilt?: number; lift?: number; gap?: number; cocked?: boolean };
-/** Brows. Positive tilt lowers the inner ends (stern), worry raises them. */
-function Brows({ h, mood, tone, thick = 7, tilt = 0, lift = 0, gap = 25, cocked = false }: { h: Head; mood: Mood } & BrowOpts) {
-  const a = mood === 'worried' ? -6 : mood === 'pleased' ? Math.min(tilt, 0) : tilt;
-  const y = h.brow - lift - (mood === 'pleased' ? 4 : mood === 'worried' ? 1 : 0);
-  const { cx } = h;
-  const r = cocked && mood !== 'worried' ? 7 : 0;
-  const L = cx - gap, Rr = cx + gap + 3;
+function Brow({ x, flip, p }: { x: number; flip?: boolean; p: Look }) {
+  const w = p.browW ?? 7, up = p.mood === 'pleased' ? 4 : p.mood === 'worried' ? 2 : 0, sad = p.mood === 'worried' ? 7 : 0, hop = p.cocked && flip && p.mood !== 'worried' ? 7 : 0;
+  const y = 126 - up - hop;
+  return <g transform={`translate(${x} ${y}) scale(${flip ? 1 : -1} 1)`}>{f(p.brow, `M-18 ${3 - sad}Q-3 ${-7 - hop / 2} 19 ${4 + sad / 2}Q2 ${w - 6} -17 ${3 + w - sad}Q-20 ${6 - sad} -18 ${3 - sad}Z`)}</g>;
+}
+
+function Face(p: Look & { children?: ReactNode }) {
+  const { s, mood } = p;
   return <>
-    {poly(`${L - 17},${y + 5 - a} ${L - 6},${y - 3 - a / 3} ${L + 14},${y + a} ${L + 13},${y + thick + a} ${L - 5},${y + thick - 3 - a / 3}`, tone)}
-    {poly(`${Rr - 15},${y + a} ${Rr + 6},${y - 3 - a / 3 - r} ${Rr + 19},${y + 5 - a - r / 2} ${Rr + 6},${y + thick - 3 - a / 3 - r} ${Rr - 14},${y + thick + a}`, tone)}
+    <Ear s={s} />
+    {f(s.base, `M${X - 59} 122C${X - 61} 168 ${X - 50} 196 ${X - 27} 217Q${X - 8} 233 ${X + 2} 233T${X + 32} 217C${X + 55} 195 ${X + 63} 168 ${X + 61} 122C${X + 58} 66 ${X - 56} 66 ${X - 59} 122Z`)}
+    {f(s.lit, `M${X - 59} 122C${X - 60} 158 ${X - 53} 184 ${X - 38} 205Q${X - 47} 172 ${X - 40} 148Q${X - 44} 116 ${X - 30} 88Q${X - 58} 96 ${X - 59} 122Z`)}
+    {f(s.shade, `M${X + 61} 122C${X + 63} 168 ${X + 55} 195 ${X + 32} 217Q${X + 14} 233 ${X + 2} 233Q${X + 34} 206 ${X + 42} 176Q${X + 53} 146 ${X + 44} 92Q${X + 60} 102 ${X + 61} 122Z`)}
+    <ellipse cx={X - 37} cy="177" rx="12" ry="7.500" fill={s.blush} opacity=".42" /><ellipse cx={X + 35} cy="177" rx="12" ry="7.500" fill={s.blush} opacity=".42" />
+    {p.age && <>{l(s.shade, 2.6, `M${X - 20} 180Q${X - 27} 189 ${X - 27} 197`)}{l(s.shade, 2.6, `M${X + 18} 180Q${X + 27} 189 ${X + 26} 197`)}</>}
+    {/* nose: a lit bridge and one shadow */}
+    {f(s.lit, `M${X - 5} 136Q${X - 9} 160 ${X - 12} 172Q${X - 6} 178 ${X - 1} 175Q${X + 2} 156 ${X + 1} 136Z`)}
+    {f(s.shade, `M${X + 1} 146Q${X + 5} 164 ${X + 12} 172Q${X + 11} 180 ${X} 181Q${X - 10} 181 ${X - 12} 174Q${X - 4} 178 ${X} 172Z`)}
+    {l(s.deep, 2.6, `M${X - 7} 179Q${X} 183 ${X + 8} 178.500`)}
+    <Eye x={X - 28} p={p} /><Eye x={X + 28} flip p={p} />
+    <Brow x={X - 28} p={p} /><Brow x={X + 28} flip p={p} />
+    {p.children}
+    <Mouth s={s} mood={mood} id={p.id} />
   </>;
 }
 
-type MouthOpts = { width?: number; curve?: number; kind?: 'closed' | 'teeth' | 'gap'; lip?: string; full?: number };
-/** Mouth planes. `curve` lifts the corners. */
-function Mouth({ h, mood, width = 19, curve = 0, kind = 'closed', lip, full = 4 }: { h: Head; mood: Mood } & MouthOpts) {
-  const { cx, mouth: y, skin: s } = h;
-  const c = curve + (mood === 'pleased' ? 5 : mood === 'worried' ? -5 : 0);
-  const x = cx - 3, l = x - width * 0.9, r = x + width * 1.05;
-  const upper = lip ?? mix(s[1], s[2], 0.7);
-  if (kind !== 'closed' && mood !== 'worried') {
-    const d = 9 + full + (mood === 'pleased' ? 3 : 0);
-    return <>
-      {poly(`${l},${y - 4 - c / 2} ${x},${y - 3} ${r},${y - 5 - c / 2} ${x + width * 0.55},${y + d} ${x - width * 0.5},${y + d}`, s[3])}
-      {poly(`${l + 3},${y - 3 - c / 2} ${x},${y - 2} ${r - 3},${y - 4 - c / 2} ${x + width * 0.62},${y + d * 0.6} ${x - width * 0.56},${y + d * 0.6}`, '#f3f4f0')}
-      {kind === 'gap' && poly(`${x - 1},${y - 3} ${x + 8},${y - 3} ${x + 7},${y + d * 0.62} ${x},${y + d * 0.62}`, s[3])}
-      {poly(`${x - width * 0.45},${y + d + 2} ${x + width * 0.5},${y + d + 2} ${x + 2},${y + d + 7}`, s[1])}
-    </>;
+function Mouth({ s, mood, id }: { s: Skin; mood: Mood; id: string }) {
+  const x = X, y = 202;
+  if (mood === 'pleased' && id !== 'wc') {
+    const d = `M${x - 18} ${y - 4}Q${x} ${y + 3} ${x + 19} ${y - 6}Q${x + 14} ${y + 14} ${x} ${y + 14}T${x - 18} ${y - 4}Z`;
+    return <>{f(s.line, d)}{f('#fdfaf4', `M${x - 14} ${y - 2.5}Q${x} ${y + 3} ${x + 15} ${y - 4}Q${x + 13} ${y + 4} ${x} ${y + 5}T${x - 14} ${y - 2.5}Z`)}{f(s.lip, `M${x - 8} ${y + 11}Q${x} ${y + 6} ${x + 9} ${y + 10}Q${x + 4} ${y + 14} ${x} ${y + 14}T${x - 8} ${y + 11}Z`)}{l(s.shade, 2.6, `M${x - 6} ${y + 20}Q${x} ${y + 22} ${x + 7} ${y + 20}`)}</>;
   }
+  const c = mood === 'worried' ? -6 : mood === 'pleased' ? 8 : 2; // how far the corners are up
   return <>
-    {poly(`${l},${y - c} ${x - 5},${y - 3} ${x},${y - 1.5} ${x + 5},${y - 3} ${r},${y - c} ${x},${y + 3}`, upper)}
-    {poly(`${l + 5},${y + 1 - c * 0.6} ${x},${y + 2} ${r - 5},${y + 1 - c * 0.6} ${x + 7},${y + 3 + full} ${x - 7},${y + 3 + full}`, lip ? mix(lip, s[0], 0.3) : mix(s[1], s[2], 0.15))}
-    {poly(`${l},${y - 0.5 - c} ${x},${y + 0.5} ${r},${y - 0.5 - c} ${x},${y + 2.5}`, s[3])}
+    {f(s.lip, `M${x - 13} ${y}Q${x - 5} ${y - 6} ${x} ${y - 3}Q${x + 6} ${y - 6} ${x + 14} ${y}Q${x + 6} ${y + 10} ${x} ${y + 10}T${x - 13} ${y}Z`, id === 'wc' ? 1 : 0.55)}
+    {l(s.line, 3.2, `M${x - 17} ${y - c}Q${x} ${y + c * 0.7 + 1} ${x + 19} ${y - c - (mood === 'worried' ? 0 : 3)}`)}
   </>;
 }
-
-/** Lines from nose to mouth: age. */
-const folds = (h: Head) => <>
-  {poly(`${h.cx - 17},${h.nose - 2} ${h.cx - 29},${h.mouth + 3} ${h.cx - 23},${h.mouth - 6}`, h.skin[1])}
-  {poly(`${h.cx + 17},${h.nose - 3} ${h.cx + 29},${h.mouth + 2} ${h.cx + 21},${h.mouth - 6}`, h.skin[2])}
-</>;
 
 /* ---------- the players ---------- */
 const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
+  /** Forty tabs, one bun, held up by a pencil since 8 a.m. */
   white_collar: (mood) => {
-    const h = head(OLIVE, { w: 54, jaw: 42, chin: 19, bot: 220, neck: 25 });
+    const H = '#2d3350', HL = '#46507a', HD = '#1d2138', SH = '#dcebf5', SM = '#b4cfe2', SD = '#86a8c4';
     return <>
-      {/* twisted up at 8 a.m., escaping since lunch */}
-      {poly('178,56 192,14 208,36 230,2 234,34 268,20 250,52 280,66 242,84 212,92', INK[1])}{poly('178,56 192,14 208,36 206,70', INK[0])}{poly('234,34 268,20 250,52 280,66 242,84 226,70', INK[2])}
-      <Neck h={h} />
-      <Torso h={h} t={SHIRT} l={40} r={284} />
-      {poly('118,252 148,312 194,250', OLIVE[1])}{poly('148,312 194,250 170,260 146,290', OLIVE[2])}
+      {/* bun and pencil */}
+      {f(H, 'M176 62C160 30 184 2 214 6C246 2 264 30 252 54C250 80 214 92 192 80Z')}{f(HL, 'M184 50C178 26 196 12 214 14C200 22 194 36 198 52Z')}{f(HD, 'M252 54C250 80 214 92 192 80C222 78 238 58 238 30C250 34 256 44 252 54Z')}
+      {l(H, 5, 'M246 22Q262 14 268 18')}{l(H, 5, 'M250 68Q266 74 270 88')}
+      {/* the pencil goes in one side and out the other */}
+      <g transform="translate(8 4) rotate(-24 214 44)">{f('#ffc53d', 'M160 40H262V50H160Z')}{f('#e09a1c', 'M160 46H262V50H160Z')}{f('#ff8c9b', 'M262 39h11q3 0 3 3v6q0 3-3 3h-11Z')}{f('#c9d0dd', 'M255 39h8v12h-8Z')}{f('#f7d9b0', 'M160 40L144 45 160 50Z')}{f(HD, 'M150 43 144 45 150 47Z')}</g>
+      {f(H, 'M196 26Q222 20 236 44Q232 66 206 68Q190 48 196 26Z')}{l(HL, 3, 'M202 60Q222 52 224 30')}
+      {/* hair behind */}
+      {f(HD, 'M92 128C82 60 122 40 160 42C206 40 230 70 224 132C226 168 222 190 214 206L200 150H106L98 196C90 176 92 150 92 128Z')}
+      <Neck s={WARM} />
+      {/* shirt */}
+      {f(SM, 'M18 340C22 296 44 276 84 266L128 252Q156 286 190 252L236 266C276 276 298 298 302 340Z')}{f(SH, 'M18 340C22 296 44 276 84 266L112 256Q96 296 98 340Z')}{f(SD, 'M302 340C298 298 276 276 236 266L214 259Q238 296 236 340Z')}
+      {f(WARM.shade, 'M130 250Q156 262 184 250L158 292Z')}
+      {/* tie at half mast */}
+      {f('#e0475b', 'M142 284H172L167 302H148Z')}{f('#c73549', 'M148 302H167L182 340H136Z')}{f('#a3263b', 'M160 302H167L182 340H165Z')}{l('#f07a88', 4, 'M147 326L166 312')}
+      {/* collar, open */}
+      {f('#fff', 'M126 246L104 262Q110 288 128 300L152 280Q134 268 126 246Z')}{f('#cfe0ec', 'M190 246L212 262Q206 288 188 300L162 280Q182 268 190 246Z')}
       {/* lanyard */}
-      {poly('86,260 96,256 116,314 106,316', TEAL[1])}{poly('208,252 218,257 116,320 108,312', TEAL[2])}
-      {poly('88,312 132,310 134,340 88,340', PAPER[0])}{poly('88,312 132,310 132,318 88,320', SPOT)}{poly('95,325 110,325 110,340 95,340', OLIVE[1])}
-      {/* tie at half mast, collar open */}
-      {poly('110,246 122,248 154,280 144,290', WINE[0])}{poly('198,244 208,248 170,290 158,280', WINE[2])}
-      {poly('138,276 174,274 167,298 146,299', WINE[0])}{poly('158,275 174,274 167,298 158,298', WINE[1])}{poly('146,299 167,298 184,340 138,340', WINE[0])}{poly('158,298 167,298 184,340 166,340', WINE[2])}
-      {poly('112,240 90,258 112,294 132,272 118,250', PAPER[0])}{poly('202,238 222,256 196,294 178,270 194,248', PAPER[2])}
-      <Face h={h} />
-      {/* hair, one grey streak */}
-      {poly('150,34 112,46 90,82 93,130 104,120 114,94 150,78 192,92 207,122 214,136 222,102 210,60 184,40', INK[1])}{poly('150,34 112,46 90,82 93,130 104,120 114,94 134,82', INK[0])}{poly('184,40 210,60 222,102 214,136 207,122 192,92 176,64', INK[2])}
-      {poly('150,34 168,37 154,56 138,82 114,94 124,66', PAPER[0])}{poly('168,37 154,56 138,82 146,56', GREY[0])}
-      {poly('93,118 104,114 100,150 104,186 94,160', INK[0])}{poly('214,126 222,120 226,164 218,196 218,160', INK[2])}
-      {poly('194,40 212,34 240,68 232,86 214,80', OCHRE[0])}{poly('212,34 240,68 232,86 222,64', OCHRE[2])}
-      {folds(h)}
-      <Eyes h={h} look={-0.2} lid={0.4} bags lash />
-      <Brows h={h} mood={mood} tone={INK[2]} thick={6} tilt={-1} cocked />
-      <Mouth h={h} mood={mood} width={18} curve={2} lip="#8f4a40" full={5} />
+      {l('#0f8f83', 7, 'M124 296Q112 306 96 312')}{l('#19b5a5', 7, 'M100 262Q96 290 90 312')}{f('#fff', 'M68 306h46q4 0 4 4v30H64v-30q0-4 4-4Z')}{f('#ff6b4a', 'M68 306h46q4 0 4 4v7H64v-7q0-4 4-4Z')}<circle cx="80" cy="330" r="6.500" fill={WARM.base} />{l('#9fb4c2', 3, 'M93 327H110M93 334H106')}
+      <Face id="wc" s={WARM} mood={mood} iris="#3f8f84" brow={HD} browW={7} open={0.72} lash bags cocked age>
+        {f('#ffcf4a', `M${X + 62} 172a5 5 0 1 0 .1 0Z`)}
+      </Face>
+      {/* hair in front: swept to one side, with the streak she earned */}
+      {f(H, 'M96 132C84 70 122 38 160 40C208 38 232 76 220 130C216 108 204 92 184 84C160 106 118 98 104 110C98 116 96 124 96 132Z')}
+      {f(HL, 'M100 104C102 68 128 48 156 46C134 58 120 78 116 100Q106 104 100 112Z')}{f(HD, 'M184 84C204 92 216 108 220 130C228 90 212 56 184 46C200 60 200 74 184 84Z')}
+      {f('#f3f5f8', 'M150 41C128 50 114 72 112 102Q128 98 142 97C138 74 150 54 172 42Q160 39 150 41Z')}{f('#c9d0dd', 'M172 42C150 54 138 74 142 97Q148 97 153 96C150 76 160 56 180 45Z')}
+      {l(H, 5, 'M98 124Q88 156 96 186')}{l(H, 4, 'M219 126Q228 158 217 184')}
     </>;
   },
 
+  /** Three essays due, none of them started. */
   student: (mood) => {
-    const h = head(UMBER, { w: 54, jaw: 41, chin: 18, bot: 218, neck: 24, top: 70 });
+    const C = '#f2762e', CL = '#ffa04f', CD = '#c94f1c', HO = '#3b82e0', HL = '#64a6f5', HD = '#2560b3';
+    const curl = (c: string, list: number[][]) => list.map(([x, y, r]) => <circle key={`${x}.${y}`} cx={x} cy={y} r={r} fill={c} />);
     return <>
-      {/* no brush was involved */}
-      {poly('150,6 116,20 88,6 78,38 40,36 54,70 20,88 48,112 30,144 64,154 78,184 108,176 206,176 232,186 242,158 276,150 258,120 294,98 262,78 276,44 236,44 226,12 190,24', RUST[1])}
-      {poly('88,6 78,38 40,36 54,70 20,88 48,112 30,144 64,154 78,184 96,150 86,100 116,60 116,20', RUST[0])}{poly('226,12 236,44 276,44 262,78 294,98 258,120 276,150 242,158 232,186 216,150 226,100 204,52', RUST[2])}
+      {/* hair behind */}
+      {curl(CD, [[232, 74, 32], [250, 114, 30], [244, 154, 28], [222, 184, 22], [204, 46, 30]])}
+      {curl(C, [[80, 76, 32], [62, 116, 30], [68, 156, 28], [90, 184, 22], [116, 44, 32], [160, 32, 32], [200, 48, 28], [228, 82, 26], [234, 124, 24]])}
+      {f(C, 'M84 70H214V160H84Z')}
+      {l(CL, 7, 'M44 128Q32 112 46 98')}{l(CL, 7, 'M58 88Q50 66 68 54')}{l(CL, 7, 'M96 34Q106 18 124 20')}{l(CL, 7, 'M50 170Q42 158 48 148')}{l(CL, 7, 'M144 12Q156 5 168 8')}
       {/* hood */}
-      {poly('92,214 54,250 74,290 224,290 270,248 222,210', DENIM[2])}
-      <Neck h={h} />
-      <Torso h={h} t={DENIM} l={42} r={282} y={262} />
-      {poly('92,226 56,256 112,306 148,300 112,262', DENIM[0])}{poly('220,222 268,254 194,308 148,300 196,258', DENIM[2])}
-      {poly('124,302 131,302 134,340 126,340', PAPER[0])}{poly('172,302 179,301 178,332 171,332', PAPER[1])}
-      <Face h={h} />
+      {f(HD, 'M92 224Q54 240 52 278Q156 312 264 276Q258 238 220 222Z')}
+      <Neck s={BROWN} />
+      {f(HO, 'M16 340C20 296 48 278 90 266Q156 318 226 266C268 278 298 298 302 340Z')}{f(HL, 'M16 340C20 296 48 278 90 266Q98 274 108 280Q86 304 86 340Z')}{f(HD, 'M302 340C298 298 268 278 226 266Q218 274 208 280Q236 306 236 340Z')}
+      {l('#fff', 6, 'M130 300Q126 318 130 336')}{l('#fff', 6, 'M182 300Q188 314 184 328')}
+      <Face id="st" s={BROWN} mood={mood} iris="#6b3a1c" brow={CD} browW={8} open={1} size={1.1}>
+        {[[-42, 168], [-34, 172], [-39, 176], [36, 168], [43, 173], [34, 176]].map(([x, y]) => <circle key={`${x}.${y}`} cx={X + x} cy={y} r="1.800" fill={BROWN.deep} />)}
+      </Face>
       {/* fringe */}
-      {poly('150,44 104,56 88,98 94,140 104,110 116,114 124,92 140,103 152,84 170,101 182,86 199,110 208,128 220,132 224,92 200,56', RUST[1])}{poly('150,44 104,56 88,98 94,140 104,110 116,114 124,92 136,72', RUST[0])}{poly('200,56 224,92 220,132 208,128 199,110 190,84', RUST[2])}
-      <Eyes h={h} look={-0.5} lid={0} size={1.14} />
-      <Brows h={h} mood={mood} tone={RUST[2]} thick={7} tilt={-4} lift={5} />
-      <Mouth h={h} mood={mood} width={15} curve={-1} full={5} />
+      {curl(C, [[106, 88, 20], [132, 78, 21], [162, 74, 22], [192, 80, 21], [213, 98, 17]])}{l(CL, 6, 'M92 86Q92 74 104 72')}{l(CL, 6, 'M118 70Q124 60 136 62')}{l(CL, 6, 'M150 62Q158 54 170 58')}
+      {l(CD, 3, 'M118 100Q130 104 136 94')}{l(CD, 3, 'M150 96Q164 100 170 88')}{l(CD, 3, 'M186 100Q198 102 202 92')}{l(CD, 3, 'M96 50Q106 40 118 46')}{l(CD, 3, 'M152 28Q164 20 176 30')}{l(CD, 3, 'M56 124Q62 136 74 132')}
       {/* pen behind the ear */}
-      <g transform="translate(26 -6)">{poly('182,150 184,141 262,108 266,118', PAPER[0])}{poly('182,150 266,118 264,113 183,146', PAPER[2])}{poly('240,117 262,108 274,106 276,114 266,118 244,127', SPOT)}{poly('182,150 184,141 172,150', INK[2])}</g>
+      <g transform="translate(212 134) rotate(-24)">{f('#fff', 'M0-5H52V5H0Z')}{f('#d5dde6', 'M0 1H52V5H0Z')}{f('#ff4f5e', 'M46-6H76Q80 0 76 6H46Z')}{f('#2b3040', 'M0-5-12 0 0 5Z')}</g>
       {/* headphones, off duty */}
-      {poly('92,238 104,232 122,272 154,288 190,270 210,228 222,234 200,282 154,304 112,284', PAPER[1])}{poly('154,288 190,270 210,228 222,234 200,282 154,304', PAPER[2])}
-      {poly('70,212 92,204 112,222 116,262 98,278 74,266', PAPER[0])}{poly('92,204 112,222 116,262 98,278 102,238', INK[1])}{poly('78,224 92,220 96,256 82,258', SPOT)}
-      {poly('200,222 220,202 244,208 250,260 228,276 204,262', INK[1])}{poly('220,202 244,208 250,260 228,276 216,240', PAPER[2])}{poly('226,220 239,222 242,254 230,258', SPOT)}
+      {l('#2b3040', 13, 'M92 254Q156 310 222 254')}{l('#525b75', 4, 'M100 256Q156 302 212 256')}
+      <g transform="rotate(12 86 242)"><rect x="66" y="212" width="40" height="58" rx="17" fill="#2b3040" /><rect x="60" y="217" width="26" height="48" rx="12" fill="#ffd84d" /><rect x="65" y="224" width="9" height="30" rx="4.500" fill="#fff" opacity=".65" /></g>
+      <g transform="rotate(-12 228 242)"><rect x="208" y="212" width="40" height="58" rx="17" fill="#2b3040" /><rect x="228" y="217" width="26" height="48" rx="12" fill="#e8b41f" /></g>
     </>;
   },
 
+  /** His majesty of the ground floor and below. */
   neet: (mood) => {
-    const h = head(INDOOR, { w: 51, jaw: 38, chin: 17, bot: 224, neck: 21, noseW: 15 });
+    const B = '#f5cf5b', BL = '#ffe78f', BD = '#d09a2c', R = '#8d3bb5', RL = '#b05cd8', RD = '#642487', FUR = '#fffaf0', FD = '#d9d3e2';
     return <>
-      {/* the blanket, fully in office */}
-      {poly('-14,340 4,268 44,216 88,184 216,180 268,212 308,266 332,340', WINE[1])}{poly('-14,340 4,268 44,216 88,184 72,260 60,340', WINE[0])}{poly('216,180 268,212 308,266 332,340 246,340 238,256', WINE[2])}
-      <Neck h={h} />
-      {poly('104,262 206,258 216,340 92,340', INK[1])}{poly('160,260 206,258 216,340 172,340', INK[2])}{poly('124,258 150,280 180,256', INDOOR[1])}
-      <Face h={h} />
-      {/* fleece lining as a royal collar */}
-      {poly('88,184 58,212 56,264 88,322 146,312 154,292 116,254 102,214', PAPER[0])}{poly('88,184 102,214 116,254 154,292 146,312 104,262', PAPER[1])}
-      {poly('216,180 250,208 254,262 218,322 156,312 150,292 190,252 204,212', PAPER[1])}{poly('216,180 250,208 254,262 218,322 214,256', PAPER[2])}
-      {['72,220 80,214 78,232', '74,256 84,250 82,270', '96,288 106,282 106,302', '94,234 100,230 101,246', '226,212 234,216 226,230', '232,252 241,256 232,270', '204,286 212,282 206,302'].map((d) => <g key={d}>{poly(d, INK[1])}</g>)}
+      {/* the blanket, worn as intended */}
+      {f(R, 'M-8 340C-4 270 40 216 98 204H214C276 216 322 270 328 340Z')}{f(RL, 'M-8 340C-4 270 40 216 98 204Q58 262 56 340Z')}{f(RD, 'M328 340C322 270 276 216 214 204Q262 262 262 340Z')}
+      {/* hair behind */}
+      {f(BD, 'M92 136C78 96 96 60 156 58C216 58 238 96 222 140L210 178H104Z')}
+      <Neck s={PALE} />
+      {f('#2c2f45', 'M96 340 112 262Q156 296 202 262L222 340Z')}{f('#40445f', 'M96 340 112 262Q120 270 128 274L122 340Z')}{l('#5ce6ff', 5, 'M146 316h8v8h8v-8h8')}
+      <Face id="ne" s={PALE} mood={mood} iris="#5876c9" brow={BD} browW={7} open={0.82} bags size={1.04}>
+        {[[-22, 208], [-15, 216], [-6, 221], [5, 222], [15, 218], [23, 210], [-26, 200], [27, 201]].map(([x, y]) => <circle key={x} cx={X + x} cy={y} r="1.300" fill={PALE.deep} opacity=".45" />)}
+      </Face>
+      {/* a crown, if you squint: it slept badly */}
+      {f(B, 'M92 142C82 122 78 108 84 92C70 90 60 80 54 66C68 72 78 70 84 66C80 48 84 32 74 16C96 22 110 34 118 46C124 28 138 14 158 6C154 22 160 34 168 42C180 26 198 18 220 20C208 32 208 44 212 54C228 50 242 54 256 66C240 68 232 76 230 88C236 108 230 126 222 142C222 122 214 108 200 98C190 108 176 112 164 110C168 102 168 96 166 90C152 108 128 112 108 108C98 116 94 128 92 142Z')}
+      {f(BL, 'M84 66C80 48 84 32 74 16C96 22 110 34 118 46C102 56 94 72 96 92C88 84 84 76 84 66ZM118 46C124 28 138 14 158 6C154 22 160 34 168 42C146 44 132 58 126 78C118 68 116 56 118 46Z')}
+      {f(BD, 'M212 54C228 50 242 54 256 66C240 68 232 76 230 88C236 108 230 126 222 142C222 122 214 108 200 98C212 86 216 70 212 54Z')}{l(BD, 3, 'M166 90Q172 74 190 62')}{l(BD, 3, 'M108 108Q122 98 130 84')}
+      {/* round glasses, a screen in each */}
+      {[X - 29, X + 29].map((x) => <g key={x}><circle cx={x} cy="150" r="25" fill="#8fe9ff" opacity=".12" />{f('#fff', `M${x - 15} 137L${x - 5} 131 ${x - 15} 153 ${x - 20} 150Z`, 0.6)}{f('#fff', `M${x} 130L${x + 5} 130 ${x - 11} 163 ${x - 14} 160Z`, 0.28)}<circle cx={x} cy="150" r="25" fill="none" stroke="#2c2f45" strokeWidth="6" /></g>)}
+      {l('#2c2f45', 6, `M${X - 5} 147Q${X} 142 ${X + 5} 147`)}{l('#2c2f45', 6, `M${X + 54} 146L${X + 64} 142`)}
+      {/* fleece as ermine */}
+      {f(FUR, 'M100 200C70 206 52 226 56 250C48 268 60 290 78 298C88 316 112 318 126 306Q146 300 148 290C126 276 110 250 108 226Q108 210 100 200Z')}{f(FD, 'M214 200C246 206 264 226 260 250C268 268 256 290 238 298C228 316 204 318 188 306Q168 300 164 290C188 276 204 250 206 226Q206 210 214 200Z')}
+      {['M76 226q8-2 6 14q-10-2-6-14Z', 'M70 260q9-1 6 15q-10-3-6-15Z', 'M94 252q8 0 7 15q-10-3-7-15Z', 'M98 288q9-1 6 14q-10-2-6-14Z', 'M236 226q8 2 3 14q-9-4-3-14Z', 'M246 262q8 2 2 15q-9-5-2-15Z', 'M218 254q8 1 4 15q-10-4-4-15Z', 'M214 288q9 1 3 14q-9-3-3-14Z'].map((d) => <g key={d}>{f('#2c2f45', d)}</g>)}
       {/* chip clip, worn as a brooch */}
-      {poly('128,290 174,286 178,302 132,307', SPOT)}{poly('132,300 177,296 178,302 132,307', '#8d2a1f')}{poly('144,289 158,287 156,276 147,277', '#e0705d')}
-      {/* bed hair, a crown of sorts */}
-      {poly('94,132 84,92 50,62 88,58 80,14 120,40 146,4 166,38 206,8 206,48 256,36 226,82 222,136 210,122 202,94 180,108 162,84 142,106 126,86 106,110', STRAW[1])}
-      {poly('94,132 84,92 50,62 88,58 80,14 120,40 146,4 142,60 126,86 106,110', STRAW[0])}{poly('206,8 206,48 256,36 226,82 222,136 210,122 202,94 188,60', STRAW[2])}
-      <Eyes h={h} look={-0.2} lid={0.35} size={0.95} bags />
-      <Brows h={h} mood={mood} tone={BROWN[1]} thick={6} tilt={1} lift={7} cocked />
-      <Mouth h={h} mood={mood} width={15} curve={1} />
-      {/* round glasses, one screen in each */}
-      {[[124, 0.92], [179, 1]].map(([x, k]) => <g key={x} transform={`translate(${x} 139) scale(${k} 1)`}>
-        <polygon points="-19,-14 -8,-21 8,-21 -14,14 -21,6 -22,-6" fill="#a9e3ea" opacity=".9" />
-        <polygon points="14,-17 18,-13 -5,21 -10,20" fill="#a9e3ea" opacity=".7" />
-        <polygon points="-9,-21 9,-21 20,-11 22,4 15,17 2,22 -13,18 -22,5 -20,-11" fill="none" stroke={INK[2]} strokeWidth="5" />
-      </g>)}
-      {poly('143,133 158,133 158,138 143,138', INK[2])}{poly('200,132 214,128 214,133 200,138', INK[2])}
+      <rect x="126" y="284" width="60" height="17" rx="5" fill="#ff5a4a" /><rect x="126" y="294" width="60" height="7" rx="3.500" fill="#c93a2e" /><rect x="146" y="273" width="20" height="14" rx="4" fill="#ff8a72" />
     </>;
   },
 };

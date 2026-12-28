@@ -64,7 +64,7 @@ const Knobs = ({ muted, onToggleSound, onMenu }: KnobProps) => (
   </>
 );
 /** Sound and menu, for the screens without meters. Title cards lie on top of it. */
-export const Corner = (p: KnobProps) => <div className="fixed right-2 top-3 z-20 flex rounded-(--corner) bg-[color-mix(in_srgb,var(--sky1)_60%,transparent)] md:right-7 md:top-6"><Knobs {...p} /></div>;
+export const Corner = ({ ink, ...p }: KnobProps & { /** On the bright poster */ ink?: boolean }) => <div className={`fixed right-2 top-3 z-20 flex rounded-(--corner) md:right-7 md:top-6 ${ink ? 'text-[#17110a] [--field-2:#0002]' : 'bg-[color-mix(in_srgb,var(--sky1)_60%,transparent)]'}`}><Knobs {...p} /></div>;
 
 function Icon({ label, onClick, children }: { label: string; onClick(): void; children: ReactNode }) {
   return <button aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-(--corner) hover:bg-(--field-2)"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">{children}</svg></button>;

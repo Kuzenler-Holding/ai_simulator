@@ -233,7 +233,7 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
 
 /** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
 function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolean; phone: boolean }) {
-  const jacket = who === 'white_collar' ? ['#1b2c3a', '#25405a', '#1f3447'] : who === 'student' ? ['#3a2d1c', '#5a4527', '#48371f'] : ['#182229', '#223039', '#1d2931'];
+  const jacket = who === 'white_collar' ? ['#7f9db5', '#bcd3e3', '#33405e'] : who === 'student' ? ['#1f4f91', '#3b7ad0', '#24405f'] : ['#4e1d6b', '#8038a8', '#2b2440'], skin = who === 'student' ? ['#a8693f', '#7b4629'] : who === 'neet' ? ['#f0cdb0', '#b9856b'] : ['#e5ad82', '#a9694a'];
   const body = (
     <>
       <path fill="#0c1216" d="M-14-58 34-62 38-46 48-6 34-6 24-42-12-40Z" />
@@ -242,16 +242,19 @@ function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolea
       <path fill={jacket[2]} d="M-10-62 42-68 52-52 58-8 42-8 36-46-8-40Z" />
       <path fill="#c97a38" d="M42-68 52-52 58-8H55.500L49-51 40-65 4-61 4-64Z" />
       <path fill="#0a0f12" d="M40-10H60L74-3V0H40Z" />
-      {who === 'neet' || !who ? <><path fill="#2a3942" d="M-24-146-28-172-14-194 10-198 26-184 30-164 18-146Z" /><path fill="#182229" d="M-24-146-28-172-14-194-2-196-8-170-4-146Z" /></>
-        : <><path fill={who === 'student' ? '#2b2019' : '#15110f'} d="M-18-148-22-170-10-190 10-194 24-184 22-172 4-168 2-146Z" /><path fill="#8d5836" d="M-6-160 6-172 10-146-6-144Z" /></>}
-      <path fill="#d99a63" d="M14-184 26-180 31-166 27-162 27-152 16-148 8-156 8-174Z" />
-      <path fill="#8d5836" d="M8-174 14-184 16-170 14-150 8-156Z" />
-      <path fill="#0a0f12" d="M20-172h6l1 4h-7Z" />
-      {who === 'student' && <><path fill="#b98a34" d="M-24-170-20-194-2-208 18-202 29-184 26-178-22-168Z" /><path fill="#8d6722" d="M-24-170-22-180 28-190 29-180-22-164Z" /></>}
-      {who === 'white_collar' && <><path fill="none" stroke="#cfd6d3" strokeWidth="5" d="M-4-166C-10-206 14-212 18-190" /><path fill="#cfd6d3" d="M-12-176H4V-156H-12Z" /><path fill="none" stroke="#c43d2b" strokeWidth="3" d="M-6-146 8-104M14-146 8-104" /><path fill="#e9ebe7" d="M1-106H15V-88H1Z" /></>}
+      {/* the same three people as on the first screen, from the side */}
+      <path fill={skin[1]} d="M-6-160 6-172 12-146-8-142Z" />
+      {who === 'white_collar' && <><circle cx="-22" cy="-196" r="13" fill="#2d3350" /><path fill="#ffc53d" d="M-46-196-4-208-3-204-45-192Z" /></>}
+      {who === 'student' && <g fill="#c94f1c"><circle cx="-18" cy="-184" r="15" /><circle cx="-18" cy="-162" r="12" /></g>}
+      <path fill={skin[0]} d="M12-190Q28-188 28-176L33-165 28-162Q29-150 20-148L8-152-2-162V-180Z" />
+      <path fill={skin[1]} d="M-2-180 8-184 12-170 10-152 8-152-2-162Z" />
+      <path fill="#1d2138" d="M20-173h5l1 6h-5Z" />
+      {who === 'white_collar' && <><path fill="#2d3350" d="M28-182Q22-200 2-198-24-196-24-172-22-154-12-148L-2-160Q0-176 14-182Z" /><path fill="#f3f5f8" d="M26-184Q20-196 8-197L-2-190Q10-190 16-183Z" /></>}
+      {who === 'student' && <><g fill="#f2762e"><circle cx="-4" cy="-196" r="15" /><circle cx="12" cy="-196" r="12" /><circle cx="-12" cy="-176" r="14" /><circle cx="23" cy="-189" r="8" /><circle cx="-6" cy="-162" r="9" /></g><path fill="none" stroke="#2b3040" strokeWidth="6" d="M-16-146Q0-134 18-142" /><rect x="-12" y="-154" width="13" height="19" rx="6" fill="#ffd84d" /></>}
+      {(who === 'neet' || !who) && <><path fill="#f5cf5b" d="M30-182 22-184 26-190 16-186 4-182 0-170-4-158-14-152Q-24-160-22-172L-34-176-22-184-28-198-12-194-6-210 4-198 18-208 18-196 34-198Z" /><path fill="#fffaf0" d="M-30-146Q-14-156 6-146L20-142Q16-126 2-128L-26-132Q-36-138-30-146Z" /><circle cx="22" cy="-170" r="6.500" fill="#8fe9ff" fillOpacity=".4" stroke="#2c2f45" strokeWidth="3" /><path stroke="#2c2f45" strokeWidth="3" d="M16-171H4" /></>}
       <path fill={jacket[1]} d="M-4-136 12-138 50-104 60-96 54-86 40-90 0-112Z" />
       <path fill="#d08140" d="M12-138 50-104 60-96 59-94 48-101 10-135Z" />
-      <path fill="#e0a26c" d="M56-98 68-96 72-88 60-85 54-88Z" />
+      <path fill={skin[0]} d="M56-98 68-96 72-88 60-85 54-88Z" />
       <path fill="#c97a38" d="M24-120 28-88 22-60H20.500L25-89 21.500-119Z" />
       {phone && <><path fill="var(--signal)" opacity=".2" d="M62-108 20-196 40-150Z" /><path fill="#0a0f12" d="M58-118 74-122 80-94 64-90Z" /><path fill="var(--signal)" d="M58-118 61-119 67-91 64-90Z" /></>}
     </>

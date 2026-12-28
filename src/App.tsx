@@ -62,7 +62,7 @@ export function App() {
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
   const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
 
-  const corner = <Corner muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
+  const corner = <Corner ink={s.phase === 'CLASS_SELECT'} muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
   const drawers = (
     <>
       {panel === 'feed' && (
