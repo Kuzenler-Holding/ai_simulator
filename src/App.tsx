@@ -9,13 +9,13 @@ import { EndingScreen } from './components/EndingScreen';
 import { Feed, PostCard } from './components/Feed';
 import { PromiseNight } from './components/Fire';
 import { HustleMarket, type Act } from './components/HustleMarket';
-import { Corner, Meters } from './components/Meters';
+import { HELP, Corner, Meters } from './components/Meters';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { Stage } from './components/Stage';
 import { Timeline } from './components/Timeline';
-import { Actor, eraIndex, STATS } from './components/ui';
+import { Actor, eraIndex, StatIcon, STATS } from './components/ui';
 import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
 import { jobOf, selfOf } from './data/path';
@@ -31,7 +31,7 @@ const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa',
 export function App() {
   const { game: s, muted, music, fx, start, act: run, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
-  const [panel, setPanel] = useState<'feed' | 'menu' | null>(null);
+  const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | null>(null);
   // What this visit has already been shown. A reload simply plays the last title card again.
   const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false), [billed, setBilled] = useState(-1);
   const [beat, setBeat] = useState<'hold' | 'good' | 'bad'>('hold');
@@ -74,6 +74,12 @@ export function App() {
           <ul className="grid gap-3">{s.feed.map((p, i) => <li key={i} className={`post !w-full ${p.mine ? 'about-you' : ''}`} style={{ background: 'var(--field)' }}><PostCard post={p} /></li>)}</ul>
         </Drawer>
       )}
+      {panel === 'bars' && (
+        <Drawer title="What keeps you going" onClose={close}>
+          <ul className="grid gap-5">{STATS.map(({ key, label }) => <li key={key} className="grid grid-cols-[34px_1fr] items-start"><StatIcon k={key} size={24} /><div><h3 className="text-[23px]">{label}</h3><p className="mt-0.5 text-[17px] leading-snug">{HELP[key]}</p></div></li>)}</ul>
+          <p className="mt-6 font-semibold">Too much of one thing is trouble too.</p>
+        </Drawer>
+      )}
       {panel === 'menu' && (
         <Drawer title="Menu" onClose={close}>
           <div className="grid gap-4">
@@ -98,7 +104,7 @@ export function App() {
   const who = event && speakerOf(event);
   // Until the footsteps, the counter does not know about the money either
   const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
-  const meters = <Meters qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
+  const meters = <Meters qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} onBars={() => setPanel('bars')} />;
   const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
   const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
   const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
@@ -111,7 +117,7 @@ export function App() {
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
           <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
-            tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. Say what you would say.' : undefined}
+            tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Say what you would say.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
         )}
