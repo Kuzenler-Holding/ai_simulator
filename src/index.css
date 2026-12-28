@@ -114,10 +114,27 @@
   .toast { position: absolute; z-index: 6; animation: toast .42s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 
   /* ------------------------------------------------ the feed */
-  .reel { display: flex; flex: 0 1 auto; min-height: 0; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 4px max(5vw, 16px) 10px; scroll-padding-inline: max(5vw, 16px); }
-  .reel::-webkit-scrollbar, .post::-webkit-scrollbar { display: none; }
-  .post { flex: none; width: min(84vw, 400px); scroll-snap-align: start; border-radius: 16px; background: var(--paper); padding: 16px 16px 8px; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: none; transition: transform .35s cubic-bezier(.2, .9, .2, 1), filter .35s; }
-  .post[data-on="false"] { filter: brightness(.5) saturate(.8); transform: scale(.955); }
+  .feed { display: flex; height: 100dvh; flex-direction: column; background: linear-gradient(180deg, var(--sky1) 12%, color-mix(in srgb, var(--sky1) 62%, transparent)); }
+  /* The sound and menu buttons sit at the right end of this row */
+  .tabs { display: flex; flex: none; align-items: center; gap: 4px; height: 66px; padding: 4px 104px 0 calc(max(5vw, 16px) - 6px); }
+  .tabs button { min-height: 44px; padding: 0 6px; font-size: 16px; font-weight: 700; color: var(--soft); }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-current] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--app, var(--ink)); }
+  [data-app="X"] { --app: #e8ecea; } [data-app="Reddit"] { --app: #f2784b; } [data-app="LinkedIn"] { --app: #5fa8dc; }
+  .reel { position: relative; display: grid; flex: 1; min-height: 0; align-content: start; gap: 20px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; padding: 4px max(5vw, 16px) 24px; }
+  .reel::-webkit-scrollbar { display: none; }
+  .paper { align-self: start; border-radius: 4px; background: #dcddd2; color: #12181b; padding: 14px 18px 16px; }
+  .app { display: flex; align-items: baseline; gap: 10px; }
+  .app h2 { font-size: 28px; color: var(--app); }
+  .app p { font-size: 16px; color: var(--soft); }
+  .post { border-radius: 14px; background: var(--paper); padding: 14px 16px 6px; }
+  @media (min-width: 1024px) {
+    .tabs { height: 78px; padding-top: 14px; padding-left: calc(5vw + 47% - 6px); gap: 14px; }
+    .tabs button { font-size: 18px; }
+    .tabs [data-app="news"] { display: none; }
+    .reel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4vw; padding-top: 8px; }
+    .paper { position: sticky; top: 0; padding: 18px 26px 20px; }
+  }
   .post.about-you { box-shadow: 0 0 0 3px var(--glow); }
   .act { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--soft); border-radius: 99px; padding: 0 8px; transition: color .12s; }
   .act:hover:not([aria-disabled="true"]) { color: var(--ink); }

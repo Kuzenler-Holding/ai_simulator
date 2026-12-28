@@ -29,7 +29,7 @@ async function play(cls, width, height, tag) {
     if (await has('.after[role=dialog]')) { seen.rescue++; await shot('rescue'); await page.getByRole('button', { name: 'Get up again' }).click(); continue; }
     if (s.phase === 'QUARTER_INTRO') {
       if ([0, 6, 9, 14].includes(s.qi)) await shot(`feed${s.qi}`);
-      if (s.qi % 3 === 0) { await page.locator('.post .act', { hasText: 'Repost' }).first().click(); await page.locator('.post .act', { hasText: 'Bot?' }).first().click(); }
+      if (s.qi % 3 === 0) { await page.locator('.post .act', { hasText: 'Repost' }).first().click(); if (s.qi) await page.locator('.post .act', { hasText: 'Bot?' }).first().click(); }
       await page.getByRole('button', { name: 'Put the phone down' }).click();
     } else if (s.phase === 'EVENT_DECK') {
       if (s.resolved) {
