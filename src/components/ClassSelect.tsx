@@ -1,31 +1,34 @@
-import type { CastId } from '../data/cast';
+import { useState } from 'react';
 import { CLASSES } from '../data/classes';
+import { sfx } from '../lib/audio';
 import type { CharacterClassId } from '../types/game';
-import { Portrait } from './Cast';
+import { Hero } from './Hero';
 import { money } from './ui';
 
-const FACE: Record<CharacterClassId, CastId> = { white_collar: 'raj', student: 'friend', neet: 'stranger' };
-
+/** The poster. Three people on a roof; one of them is you. */
 export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) {
+  const [id, setId] = useState<CharacterClassId>('white_collar'), c = CLASSES.find((x) => x.id === id)!;
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col px-4 pb-8 pt-7 md:px-8 md:pb-10 md:pt-10">
-      <h1 className="text-[clamp(58px,12.400vw,176px)] !leading-[.84] [font-stretch:66%] md:whitespace-nowrap">Survive the AI Age</h1>
-      <p className="mt-4 max-w-[36em] text-[20px] leading-[1.35] md:mt-5 md:text-[24px]">Late 2022 to early 2027, one decision at a time. Who are you when it starts?</p>
-      <div className="mt-4 grid flex-1 items-end md:grid-cols-3 md:gap-8"></div>
-      <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
-        {CLASSES.map((c) => (
-          <li key={c.id}>
-            <button onClick={() => onPick(c.id)} className="group grid h-full w-full grid-cols-[124px_1fr] gap-4 text-left md:grid-cols-1 md:gap-0">
-              <span className="block aspect-[320/340] w-full self-start overflow-hidden rounded-(--corner) md:aspect-auto md:h-[clamp(200px,calc(100dvh-540px),400px)]"><Portrait id={FACE[c.id]} look={0} mood="neutral" /></span>
-              <span className="flex flex-col md:mt-4">
-                <span className="text-[26px] font-extrabold leading-none [font-stretch:75%] md:text-[32px]">{c.name}</span>
-                <span className="mt-1.5 leading-[1.36]">{c.pitch}</span>
-                <span className="num mt-2 font-bold">{c.difficulty}, starts with {money(c.start.cash)}</span>
-              </span>
-            </button>
-          </li>
+    <div className="flex min-h-dvh flex-col overflow-hidden">
+      <div className="bg-[linear-gradient(180deg,var(--sky1)_62%,transparent)] px-[max(4vw,16px)] pb-10 pt-[4dvh]">
+        <h1 className="text-[clamp(68px,12.600vw,220px)] !leading-[.82] text-(--glow) [font-stretch:62%] md:whitespace-nowrap">Survive the AI Age</h1>
+        <p className="mt-4 text-[18px] leading-snug md:mt-[3.2vw] md:text-[25px]">Four years, one roof, and something on the horizon that is looking at you. Who are you?</p>
+      </div>
+      <ul className="mt-auto grid grid-cols-3 md:px-[4vw]">
+        {CLASSES.map((x) => (
+          <li key={x.id}><button className="pickme" data-on={x.id === id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { sfx.tap(); setId(x.id); }}>
+            <span className="rim relative left-1/2 block aspect-[320/340] w-[150%] -translate-x-1/2 md:w-full md:max-w-[40dvh]"><Hero id={x.id} mood={x.id === id ? 'pleased' : 'neutral'} /></span>
+            <span className="block py-2 text-center text-[16px] font-extrabold leading-tight md:text-[24px]" style={x.id === id ? { background: 'var(--glow)', color: 'var(--on-glow)' } : { background: 'var(--panel)' }}>{x.name}</span>
+          </button></li>
         ))}
       </ul>
+      <div className="bg-(--panel) px-[max(4vw,16px)] py-4 md:flex md:items-center md:justify-between md:gap-10 md:py-6">
+        <div key={id} style={{ animation: 'rise .3s backwards' }}>
+          <p className="max-w-[42em] text-pretty text-[17px] leading-[1.38] max-md:min-h-[4.200em] md:text-[21px]">{c.pitch}</p>
+          <p className="num mt-1 text-[16px] font-bold text-(--glow) md:text-[18px]">{c.difficulty}. Starts with {money(c.start.cash)}.</p>
+        </div>
+        <button className="btn btn-main mt-3 w-full shrink-0 px-10 text-[20px] md:mt-0 md:w-auto md:py-4 md:text-[24px]" onClick={() => onPick(id)}>This is me</button>
+      </div>
     </div>
   );
 }

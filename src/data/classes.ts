@@ -23,7 +23,7 @@ export const CLASSES: CharacterClass[] = [
     strengths: ['5 time a quarter, the most of anyone', 'You smell trends before they have names'],
     risks: ['Zero salary, almost no cash', '3 quarters without income and Dad calls a meeting'],
     difficulty: 'Hard',
-    start: { cash: 520, sanity: 65, authenticity: 55, aiSkill: 20, hype: 25 }, salary: 0, expenses: 260, time: 5,
+    start: { cash: 700, sanity: 65, authenticity: 55, aiSkill: 20, hype: 25 }, salary: 0, expenses: 260, time: 5,
   },
 ];
 

@@ -5,6 +5,7 @@ export type StatKey = 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype';
 
 export type GamePhase =
   | 'CLASS_SELECT'
+  | 'PROMISE'
   | 'QUARTER_INTRO'
   | 'EVENT_DECK'
   | 'ACTION_MARKET'
@@ -28,8 +29,17 @@ export interface StatDelta {
   hype?: number;
 }
 
+/** Pictures that can hang under a post. Drawn in components/FeedArt.tsx. */
+export const ART_IDS = [
+  'seven_fingers', 'puffer', 'spaghetti', 'levitating_pot', 'empty_chair', 'warehouse', 'glue_pizza', 'strawberry', 'shrimp', 'bottle_copter',
+  'truck', 'receipt', 'watercolor', 'chart_down', 'chart_up', 'figurine_box', 'ram_cushion', 'lobster', 'mattress_ad', 'water_app', 'banana_court',
+  'yearbook', 'agent_wedding', 'handwriting', 'whale', 'soup', 'gpu_box', 'cat',
+] as const;
+export type ArtId = (typeof ART_IDS)[number];
+
 export interface SocialPost {
   platform: Platform;
+  /** Handle: "@name", "u/name", or a LinkedIn "Name | Title | Title" */
   author: string;
   content: string;
   likes: string;
@@ -38,7 +48,16 @@ export interface SocialPost {
   /** Triggered by a player decision */
   mine?: boolean;
   qi?: number;
+  art?: ArtId;
+  /** The top one or two replies, [handle, text] */
+  replies?: [string, string][];
+  /** Written by a bot. The player may call one post per quarter; `tell` is what gave it away */
+  bot?: boolean;
+  tell?: string;
 }
+
+/** What your phone says right after you answered: a stranger's post, a message, or a notification. */
+export interface Buzz { kind: 'post' | 'dm' | 'push'; from: string; text: string; likes?: string }
 
 /** Effects beyond stats, applied in store/engine.ts */
 export type SpecialEffect =
@@ -65,6 +84,9 @@ export interface EventChoice {
   /** Which timeline this decision pulls you towards */
   route?: RouteId;
   special?: SpecialEffect;
+  /** How the person on the card takes it, -2 to 2. Left out: worked out from what they value (data/people.ts) */
+  bond?: number;
+  buzz?: Buzz;
 }
 
 export interface GameEvent {
@@ -81,6 +103,10 @@ export interface GameEvent {
   route?: RouteId;
   /** Always dealt */
   must?: boolean;
+  /** Who is on the card. Older cards are listed in data/cast.ts instead */
+  speaker?: CastId;
+  /** Needs a history with somebody: ['raj', 2] is trust of 2 or more, ['raj', -2] is -2 or worse */
+  bond?: [CastId, number];
   title: string;
   tag: string;
   description: string;
@@ -166,6 +192,20 @@ export interface EndingDef {
   epilogue: string;
 }
 
+export interface Resolved {
+  choiceId: string;
+  applied: StatDelta;
+  notes: string[];
+  who: CastId;
+  /** Change in trust with `who` */
+  bond: number;
+  /** Another card is waiting for this decision */
+  remembered: boolean;
+  /** Worth the full film treatment */
+  big: boolean;
+  buzz: Buzz[];
+}
+
 export interface GameState {
   phase: GamePhase;
   classId: CharacterClassId | null;
@@ -173,14 +213,26 @@ export interface GameState {
   stats: Record<StatKey, number>;
   flags: string[];
   /** Where each flag came from, so later cards can say which decision caused them */
-  origins: Record<string, { qi: number; label: string }>;
+  origins: Record<string, { qi: number; label: string; eventId?: string }>;
   routePoints: Record<RouteId, number>;
+  /** What bends the line: like routePoints, but old answers fade and deeds count too */
+  pull: Record<RouteId, number>;
+  /** Side income since January, taxed the next January */
+  yearEarned: number;
   route: RouteId | null;
   /** Dominant route of every finished quarter, drawn as the timeline */
   trail: (RouteId | null)[];
   deck: string[];
   deckPos: number;
-  resolved: { choiceId: string; applied: StatDelta; notes: string[] } | null;
+  resolved: Resolved | null;
+  /** Trust, -5 to 5, with everybody who has been on a card */
+  bonds: Partial<Record<CastId, number>>;
+  /** What you said on the first night, and to whom */
+  promise: 'dad' | 'friend' | 'june' | null;
+  /** What you did with this quarter's feed. Indices into FEED[qi] */
+  feedUse: { repost?: number; bot?: { i: number; right: boolean }; tip?: number };
+  /** The one time somebody comes and gets you */
+  rescue: { who: CastId; kind: 'cash' | 'sanity'; qi: number; amount: number; shown: boolean } | null;
   seen: string[];
   nvdaShares: number;
   nvdaBasis: number;
@@ -206,7 +258,7 @@ export interface GameState {
   feed: SocialPost[];
   history: { qi: number; netWorth: number; stats: Record<StatKey, number> }[];
   /** weight: how hard the decision hit, for the report card */
-  decisions: { qi: number; title: string; label: string; weight?: number }[];
+  decisions: { qi: number; title: string; label: string; weight?: number; who?: CastId; tone?: 'good' | 'bad' }[];
   scandals: number;
   endingId: string | null;
   rng: number;

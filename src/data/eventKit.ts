@@ -1,4 +1,4 @@
-import type { CharacterClassId, EventChoice, GameEvent, Platform, RouteId, StatDelta } from '../types/game';
+import type { Buzz, CharacterClassId, EventChoice, GameEvent, Platform, RouteId, StatDelta } from '../types/game';
 
 /** Shorthand for writing cards. The output is the GameEvent model from types/game.ts. */
 export const fx = (cash: number, sanity: number, authenticity: number, aiSkill: number, hype: number): StatDelta => {
@@ -24,7 +24,7 @@ export const W: CharacterClassId[] = ['white_collar'];
 export const N: CharacterClassId[] = ['neet'];
 export const S: CharacterClassId[] = ['student'];
 
-type Opts = Partial<Pick<GameEvent, 'classes' | 'requiredFlag' | 'excludedFlag' | 'must' | 'route' | 'from'>>;
+type Opts = Partial<Pick<GameEvent, 'classes' | 'requiredFlag' | 'excludedFlag' | 'must' | 'route' | 'from' | 'speaker' | 'bond'>>;
 
 export const ev = (
   id: string, year: number, quarter: 1 | 2 | 3 | 4, tag: string, title: string, description: string,
@@ -33,3 +33,12 @@ export const ev = (
   id, year, quarter, tag, title, description, ...opts,
   choices: choices.map((c, i) => ({ id: 'abcd'[i], ...c })),
 });
+
+/** One buzz per answer, in the order of the answers. */
+export type BuzzMap = Record<string, [Buzz, Buzz, Buzz, Buzz]>;
+/** A stranger posts about it */
+export const x = (from: string, text: string, likes: string): Buzz => ({ kind: 'post', from, text, likes });
+/** Somebody you know writes to you */
+export const dm = (from: string, text: string): Buzz => ({ kind: 'dm', from, text });
+/** An app, a bank or an institution notifies you */
+export const push = (from: string, text: string): Buzz => ({ kind: 'push', from, text });

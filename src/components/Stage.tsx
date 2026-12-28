@@ -1,32 +1,34 @@
-import { useLayoutEffect, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import * as E from '../store/engine';
 import type { GameState } from '../types/game';
-import { Scene } from './Scene';
+import { Scene, useView } from './Scene';
 import { eraOf } from './ui';
 
+export type Shot = 'wide' | 'feed' | 'talk' | 'lean' | 'close' | 'work' | 'end';
 interface Props {
   s: GameState;
+  shot?: Shot;
   look?: number;
-  /** Shown over the scene on the left: vitals and the line */
+  /** Over the scene on the left: vitals and the line */
   hud?: ReactNode;
-  /** split: the scene keeps the left side, the panel sits right. full: one wide panel over the scene. */
-  layout?: 'split' | 'full';
+  /** Whoever is on the roof with you */
+  visitor?: ReactNode;
+  /** split: the scene keeps the left side, words sit right. over: children lie across the whole picture. */
+  layout?: 'split' | 'over';
   children: ReactNode;
 }
 
-export function Stage({ s, look = 0, hud, layout = 'split', children }: Props) {
+/** The set. It never leaves the screen: every moment of the game is a different shot of the same roof. */
+export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', children }: Props) {
   useLayoutEffect(() => { document.documentElement.dataset.era = eraOf(s.qi); }, [s.qi]);
-  const scene = <Scene qi={s.qi} classId={s.classId} gpus={s.gpus} sanity={s.stats.sanity} cash={s.stats.cash} cat={s.flags.includes('real_cat')} look={look} />;
-  if (layout === 'full') return (
-    <div className="relative min-h-dvh">
-      <div className="fixed inset-0">{scene}</div>
-      <main className="relative mx-auto min-h-dvh w-full max-w-[1280px] bg-(--panel) md:my-0">{children}</main>
-    </div>
-  );
+  const guests = useMemo(() => E.guests(s), [s]);
+  const view = useView(s, guests, look, shot === 'feed');
+  const keep = useCallback((e: React.UIEvent) => e.stopPropagation(), []);
   return (
-    <div className="split relative flex min-h-dvh flex-col md:h-dvh md:flex-row">
-      <div className="relative h-[27dvh] min-h-[190px] md:absolute md:inset-0 md:h-auto">{scene}</div>
-      <div className="contents md:pointer-events-none md:absolute md:inset-y-0 md:left-0 md:right-[min(46vw,680px)] md:block">{hud}</div>
-      <main className="relative flex flex-1 flex-col bg-(--panel) md:ml-auto md:h-dvh md:w-[min(46vw,680px)] md:flex-none md:overflow-y-auto">{children}</main>
+    <div className={`stage ${layout}`}>
+      <div className="set"><div className="camera" data-shot={shot}><Scene {...view} /></div>{visitor && <div className="absolute inset-0 md:right-[min(47vw,700px)]">{visitor}</div>}</div>
+      {hud && <div className="hud">{hud}</div>}
+      {layout === 'split' ? <main className="side" onScroll={keep}>{children}</main> : <main className="relative z-[4] min-h-dvh">{children}</main>}
     </div>
   );
 }

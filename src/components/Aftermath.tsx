@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sfx } from '../lib/audio';
+import type { Buzz, GameEvent, Resolved, StatKey } from '../types/game';
+import { Avatar } from './Feed';
+import { Portrait, type Mood } from './Cast';
+import type { CastId } from '../data/cast';
+import { Actor, calm, signed, STATS, statColor, StatIcon } from './ui';
+
+/** One sentence per shot. Abbreviations and quoted full stops stay together. */
+export function sentences(text: string): string[] {
+  const raw = text.match(/[^.?!]+(?:[.?!]+["'\u201d\u2019)]*|$)/g) ?? [text];
+  const out: string[] = [];
+  for (const piece of raw) {
+    const last = out[out.length - 1];
+    const joined = last !== undefined && (/\b(?:Dr|Mr|Mrs|Ms|St|vs|a\.m|p\.m|\d)\.$/.test(last.trim()) || !/^\s+["'\u201c\u2018(]?[A-Z0-9\u201c"]/.test(piece));
+    if (joined) out[out.length - 1] = last + piece; else out.push(piece);
+  }
+  // A very short opener belongs to the next line, unless it is the punchline
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+
+const KNOWN: Record<string, CastId> = { Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model' };
+/** The phone on the table. */
+export function BuzzNote({ b, delay = 0 }: { b: Buzz; delay?: number }) {
+  const app = b.kind === 'dm' ? 'Message' : b.kind === 'post' ? `${b.likes} likes` : 'Now';
+  return (
+    <div className="toast !relative flex w-full items-start gap-3 rounded-[14px] bg-[#f2f3f0] p-3 text-left text-[#12181b] shadow-[0_14px_40px_#000a]" style={{ animationDelay: `${delay}ms` }}>
+      {b.kind === 'push' ? <span className="grid size-[42px] shrink-0 place-items-center rounded-[10px] bg-[#12181b] text-[22px] font-extrabold text-[#f2f3f0] [font-stretch:75%]">{b.from.replace(/^(Your|The) /, '')[0].toUpperCase()}</span> : KNOWN[b.from] ? <span className="size-[42px] shrink-0 overflow-hidden rounded-full"><Portrait id={KNOWN[b.from]} /></span> : <Avatar of={b.from} size={42} />}
+      <div className="flex-1">
+        <p className="flex justify-between gap-3 text-[15px] leading-tight"><b className="truncate font-extrabold">{b.from}</b><span className="num shrink-0 text-[#5a666b]">{app}</span></p>
+        <p className="mt-0.5 text-[17px] font-medium leading-[1.3] md:text-[18px]">{b.text}</p>
+      </div>
+    </div>
+  );
+}
+
+interface Props { event: GameEvent; r: Resolved; name: string; before: Record<StatKey, number>; onBeat(shot: 'hold' | 'good' | 'bad'): void; onDone(): void }
+
+/**
+ * What an answer does to somebody. Your words first, alone, on black. Then their face, before they
+ * have decided how to take it. Then how they take it, one line at a time, and what it cost.
+ */
+export function Aftermath({ event, r, name, before, onBeat, onDone }: Props) {
+  const choice = event.choices.find((c) => c.id === r.choiceId)!;
+  const lines = useMemo(() => sentences(choice.outcomeText), [choice]);
+  const feel = r.bond !== 0 ? r.bond : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) > 3 ? 1 : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) < -3 ? -1 : 0;
+  const mood: Mood = feel > 0 ? 'pleased' : feel < 0 ? 'worried' : 'neutral';
+  // beats: -1 your words, 0 the face, 1..n the lines, n+1 the cost, n+2 the phone
+  const last = lines.length + (r.buzz.length ? 2 : 1);
+  const [beat, setBeat] = useState(() => (calm() ? last : r.big ? -1 : 0));
+  const born = useRef(performance.now()), root = useRef<HTMLDivElement>(null);
+  const changes = STATS.filter(({ key }) => Math.round(r.applied[key] ?? 0));
+
+  useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    onBeat(beat < 1 ? 'hold' : feel < 0 ? 'bad' : 'good');
+    if (beat === 1) (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)();
+    if (beat >= 1 && beat <= lines.length) sfx.voice(r.who, lines[beat - 1].split(' ').length * 0.55);
+    if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
+    if (beat === lines.length + 2 && r.buzz.length) (r.buzz[0].kind === 'dm' ? sfx.ping : sfx.buzz)();
+    if (beat >= last) return;
+    const wait = beat === -1 ? 1050 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? 420 + lines[beat - 1].split(' ').length * (r.big ? 105 : 80) : 520;
+    const t = setTimeout(() => setBeat((b) => b + 1), wait);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
+
+  // One tap shows the rest, the next one goes on
+  const tap = useCallback(() => {
+    if (performance.now() - born.current < 220) return;
+    born.current = performance.now();
+    if (beat < last) setBeat(last); else onDone();
+  }, [beat, last, onDone]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ') && !document.querySelector('[aria-modal="true"]')) { e.preventDefault(); tap(); } };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [tap]);
+
+  const trustLine = r.bond > 0 ? `${name} trusts you more` : r.bond < 0 ? `${name} trusts you less` : null;
+  const costs = beat > lines.length;
+  return (
+    <div ref={root} tabIndex={-1} className={`after outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
+      <div className="shade" />
+      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={r.who} mood={beat >= 1 ? mood : 'neutral'} look={beat >= 1 && feel < 0 ? 0.7 : -0.5} className="h-full" /></div>}
+      {beat >= 0 && (
+        <div className="script" aria-live="polite">
+          {lines.slice(0, Math.max(0, beat)).map((l, i) => <p key={i} className="line" style={{ fontWeight: i === lines.length - 1 && lines.length > 1 ? 700 : 450, color: i === lines.length - 1 ? undefined : 'color-mix(in srgb, var(--ink) 82%, transparent)' }}>{l}</p>)}
+          {costs && (
+            <>
+              <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-3 md:mt-7">
+                {changes.map(({ key, label }, i) => {
+                  const v = r.applied[key]!, up = v > 0;
+                  return (
+                    <li key={key} className="w-[132px] md:w-[158px]" style={{ animation: `rise .35s ${i * 90}ms cubic-bezier(.2,1.3,.4,1) backwards` }}>
+                      <p className="num cond flex items-center gap-2 text-[30px] md:text-[42px]" style={{ color: up ? statColor(key) : 'var(--spot)' }}><StatIcon k={key} size={24} />{signed(key, v)}</p>
+                      <p className="mt-0.5 text-[15px] font-semibold leading-tight md:text-[16px]">{label}</p>
+                      {key !== 'cash' && <div className="relative mt-1.5 h-2 overflow-hidden rounded-[2px] bg-[#0008]"><Slide from={before[key]} to={before[key] + v} color={up ? statColor(key) : 'var(--spot)'} /></div>}
+                    </li>
+                  );
+                })}
+              </ul>
+              {(trustLine || r.remembered || r.notes.length > 0) && <p className="mt-4 text-pretty text-[16px] font-semibold leading-snug md:text-[19px]" style={{ animation: 'rise .4s .25s backwards' }}>{trustLine && <span style={{ color: r.bond > 0 ? 'var(--glow)' : 'var(--spot)' }}>{trustLine}. </span>}{r.remembered && 'This will come back. '}{r.notes.join(' ')}</p>}
+            </>
+          )}
+          <button className="mt-4 min-h-11 text-[17px] font-semibold underline underline-offset-4 md:mt-6" style={{ visibility: beat >= last ? 'visible' : 'hidden' }} onClick={(e) => { e.stopPropagation(); tap(); }}>Continue</button>
+        </div>
+      )}
+      {beat >= lines.length + 2 && <div className="absolute z-[6] grid gap-2 max-md:inset-x-3 max-md:top-[7.5dvh] md:right-[4vw] md:top-[10dvh] md:w-[400px]" style={{ animation: 'ring .42s linear' }}>{r.buzz.map((b, i) => <BuzzNote key={i} b={b} delay={i * 420} />)}</div>}
+      {beat === -1 && <div className="mine"><h2>{choice.label}</h2></div>}
+    </div>
+  );
+}
+
+function Slide({ from, to, color }: { from: number; to: number; color: string }) {
+  const [v, setV] = useState(from);
+  useEffect(() => { const t = setTimeout(() => setV(to), 60); return () => clearTimeout(t); }, [to]);
+  return <div className="absolute inset-0 origin-left transition-transform duration-700" style={{ transform: `scaleX(${Math.max(0, Math.min(100, v)) / 100})`, background: color }} />;
+}

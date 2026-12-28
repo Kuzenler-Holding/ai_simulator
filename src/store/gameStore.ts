@@ -3,14 +3,14 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import type { CharacterClassId, GameState } from '../types/game';
 import * as E from './engine';
 
-interface Store {
+interface Settings { muted: boolean; music: number; fx: number }
+interface Store extends Settings {
   game: GameState;
-  muted: boolean;
   start(id: CharacterClassId): void;
   /** Runs one engine rule on a copy of the state */
   act(fn: (s: GameState) => void): void;
   restart(): void;
-  toggleSound(): void;
+  set(p: Partial<Settings>): void;
 }
 
 /** localStorage can be blocked (private windows, embedded pages). The game then simply does not save. */
@@ -23,16 +23,16 @@ const storage: StateStorage = {
 
 export const useGame = create<Store>()(persist((set) => ({
   game: E.initialState(),
-  muted: false,
+  muted: false, music: 0.8, fx: 0.9,
   start: (id) => set({ game: E.startGame(id, (Math.random() * 2 ** 31) | 0) }),
   act: (fn) => set(({ game }) => { const next = structuredClone(game); fn(next); return { game: next }; }),
   restart: () => set({ game: E.initialState() }),
-  toggleSound: () => set((s) => ({ muted: !s.muted })),
+  set: (p) => set(p),
 }), {
   name: 'survive-the-ai-age',
-  version: 1,
+  version: 2,
   storage: createJSONStorage(() => storage),
-  partialize: ({ game, muted }) => ({ game, muted }),
+  partialize: ({ game, muted, music, fx }) => ({ game, muted, music, fx }),
   // A save from an older version of the rules cannot be continued safely
-  migrate: () => ({ game: E.initialState(), muted: false }),
+  migrate: (old) => ({ game: E.initialState(), muted: !!(old as Partial<Settings> | null)?.muted, music: 0.8, fx: 0.9 }),
 }));

@@ -34,7 +34,7 @@ export function Timeline({ qi, trail, route, variant = 'slim', className = '' }:
   const base = top + gap * 4;
   const h = base + (full ? 42 : phone ? 24 : 27);
   const X = (i: number) => left + (i * (w - left - right)) / LAST_QI;
-  const Y = (r: RouteId | null | undefined) => (r ? top + ROUTE_IDS.indexOf(r) * gap : top + gap * 2);
+  const Y = (r: RouteId | null | undefined) => (r ? top + ROUTE_IDS.indexOf(r) * gap : top + gap * 2.5); // undecided: between the lanes, on nobody's line
   const now = trail[qi] ?? route ?? null;
   const stops = MARKET.slice(0, qi + 1).map((_, i) => (i === qi ? now : trail[i] ?? null));
   const ink = 'var(--ink)';

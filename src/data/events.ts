@@ -1,12 +1,34 @@
-import type { GameEvent } from '../types/game';
-import { ECHO_EVENTS } from './eventsEcho';
-import { ROUTE_EVENTS } from './eventsRoutes';
-import { OFFLINE_EVENTS } from './eventsOffline';
+import type { Buzz, GameEvent } from '../types/game';
+import { BUZZ_A } from './buzz/buzzA';
+import { BUZZ_B } from './buzz/buzzB';
+import { BUZZ_C } from './buzz/buzzC';
+import type { BuzzMap } from './eventKit';
 import { EVENTS_22_23 } from './events2223';
 import { EVENTS_24_25 } from './events2425';
 import { EVENTS_26_27 } from './events2627';
+import { ECHO_EVENTS } from './eventsEcho';
+import { BUZZ_NEWS, NEWS_EVENTS } from './eventsNews';
+import { OFFLINE_EVENTS } from './eventsOffline';
+import { BUZZ_PEOPLE, PEOPLE_EVENTS } from './eventsPeople';
+import { BUZZ_PROMISE, PROMISE_EVENTS } from './eventsPromise';
+import { ROUTE_EVENTS } from './eventsRoutes';
 
-export const EVENTS: GameEvent[] = [...EVENTS_22_23, ...EVENTS_24_25, ...EVENTS_26_27, ...ROUTE_EVENTS, ...OFFLINE_EVENTS, ...ECHO_EVENTS];
+export const EVENTS: GameEvent[] = [
+  ...EVENTS_22_23, ...EVENTS_24_25, ...EVENTS_26_27, ...NEWS_EVENTS, ...ROUTE_EVENTS, ...OFFLINE_EVENTS, ...ECHO_EVENTS, ...PEOPLE_EVENTS, ...PROMISE_EVENTS,
+];
 
 const BY_ID = new Map(EVENTS.map((e) => [e.id, e]));
 export const eventById = (id: string) => BY_ID.get(id)!;
+
+const BUZZ: BuzzMap = { ...BUZZ_A, ...BUZZ_B, ...BUZZ_C, ...BUZZ_NEWS, ...BUZZ_PEOPLE, ...BUZZ_PROMISE };
+/** Everything your phone has to say about one answer. */
+export function buzzOf(e: GameEvent, choiceId: string): Buzz[] {
+  const i = e.choices.findIndex((c) => c.id === choiceId), c = e.choices[i], own = c.socialPostTrigger;
+  return [
+    ...(own ? [{ kind: 'post' as const, from: own.author, text: own.content, likes: own.likes }] : []),
+    ...[c.buzz ?? BUZZ[e.id]?.[i]].filter((b) => !!b),
+  ];
+}
+
+/** Flags that a later card is waiting for. Setting one of these is a decision that will come back. */
+export const AWAITED = new Set(EVENTS.flatMap((e) => (e.requiredFlag ? [e.requiredFlag] : [])));

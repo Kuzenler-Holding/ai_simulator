@@ -60,6 +60,12 @@ export const HUSTLES: Hustle[] = [
     requirements: { aiSkill: 30 },
   },
   {
+    id: 'ghost_podcast', name: 'Podcast Without Hosts', kind: 'content',
+    description: 'Two people who do not exist agree with each other for forty minutes. Fourteen episodes a day. "Wow. Exactly."',
+    unlockYear: 2025, unlockQuarter: 2, peakQuarters: 3, setupCost: 150, monthlyUpkeep: 40,
+    baseIncome: 1800, slopPenaltyRate: 0.3, sanityDrainPerQuarter: 5, authenticityRisk: 16,
+  },
+  {
     id: 'agent_sitter', name: 'Agent Babysitting', kind: 'tech',
     description: 'You put agents in small shops and stay on call. The phone rings at 3 a.m.: "It is emailing itself."',
     unlockYear: 2026, unlockQuarter: 1, peakQuarters: 3, setupCost: 700, monthlyUpkeep: 80,
@@ -70,20 +76,20 @@ export const HUSTLES: Hustle[] = [
     id: 'fruit_drama', name: 'AI Fruit Soap Opera', kind: 'content',
     description: 'Strawberry is cheating on Banana with Pineapple. Episode 43. It has better ratings than your last job.',
     unlockYear: 2026, unlockQuarter: 1, peakQuarters: 2, setupCost: 100, monthlyUpkeep: 40,
-    baseIncome: 1100, slopPenaltyRate: 0.4, sanityDrainPerQuarter: 6, authenticityRisk: 18,
+    baseIncome: 1800, slopPenaltyRate: 0.4, sanityDrainPerQuarter: 6, authenticityRisk: 18,
   },
   {
     id: 'human_workshop', name: '100% Handmade Studio', kind: 'human',
     description: 'Clay, handwriting, live classes, a shaky camera. Your flaws are now a selling point.',
     unlockYear: 2026, unlockQuarter: 1, peakQuarters: 99, setupCost: 450, monthlyUpkeep: 60,
-    baseIncome: 1000, slopPenaltyRate: 0, sanityDrainPerQuarter: -4, authenticityRisk: 0,
+    baseIncome: 1400, slopPenaltyRate: 0, sanityDrainPerQuarter: -4, authenticityRisk: 0,
     requirements: { authenticity: 50 },
   },
   {
     id: 'yearbook_studio', name: '1985 Yearbook Studio', kind: 'content',
     description: 'Laser background, enormous hair, one flat fee. Whole law firms are having themselves done.',
     unlockYear: 2026, unlockQuarter: 3, peakQuarters: 2, setupCost: 60, monthlyUpkeep: 40,
-    baseIncome: 1200, slopPenaltyRate: 0.45, sanityDrainPerQuarter: 6, authenticityRisk: 12,
+    baseIncome: 1800, slopPenaltyRate: 0.45, sanityDrainPerQuarter: 6, authenticityRisk: 12,
   },
 ];
 

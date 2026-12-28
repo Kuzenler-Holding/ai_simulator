@@ -1,81 +1,110 @@
 import { MotionConfig } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { AdBanner } from './components/AdBanner';
+import { Aftermath } from './components/Aftermath';
 import { ClassSelect } from './components/ClassSelect';
 import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
 import { EndingScreen } from './components/EndingScreen';
-import { EraNewspaper } from './components/EraNewspaper';
+import { Feed, PostCard } from './components/Feed';
+import { PromiseNight } from './components/Fire';
 import { HustleMarket, type Act } from './components/HustleMarket';
 import { hintsFor, Meters } from './components/Meters';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
+import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { Stage } from './components/Stage';
 import { Timeline } from './components/Timeline';
-import { CAST, speakerOf } from './data/cast';
+import { Actor, eraIndex, STATS } from './components/ui';
+import { nameOn, speakerOf } from './data/cast';
 import { eventById } from './data/events';
-import { quarterLabel } from './data/market';
-import { setMuted, sfx } from './lib/audio';
+import { setLevels, setMood, sfx, wake } from './lib/audio';
+import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
 import { useGame } from './store/gameStore';
+import type { StatKey } from './types/game';
 
 export function App() {
-  const { game: s, muted, start, act: run, restart, toggleSound } = useGame();
+  const { game: s, muted, music, fx, start, act: run, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
   const [panel, setPanel] = useState<'feed' | 'menu' | null>(null);
+  // What this visit has already been shown. A reload simply plays the last title card again.
+  const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false);
+  const [beat, setBeat] = useState<'hold' | 'good' | 'bad'>('hold');
   const close = useCallback(() => setPanel(null), []);
-  useEffect(() => setMuted(muted), [muted]);
-  useEffect(() => { window.scrollTo(0, 0); }, [s.phase, s.qi, s.deckPos]);
 
-  const act: Act = (fn, sound = 'tap') => { sfx[sound](); run(fn); };
-  const next = () => { sfx.paper(); run(E.advance); };
-  const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
-
-  if (s.phase === 'CLASS_SELECT') return <Stage s={s} layout="full"><ClassSelect onPick={(id) => { sfx.commit(); start(id); }} /></Stage>;
-  if (s.phase === 'ENDING' || s.phase === 'GAME_OVER') return <Stage s={s} layout="full"><EndingScreen s={s} onAgain={restart} /></Stage>;
-
+  const slate = s.phase === 'QUARTER_INTRO' && slated !== s.qi;
   const event = s.phase === 'EVENT_DECK' ? eventById(s.deck[s.deckPos]) : null;
-  const choice = event?.choices.find((c) => c.id === lean);
-  const leanAt = event && choice ? event.choices.indexOf(choice) : -1;
-  const meters = <Meters qi={s.qi} stats={s.stats} hints={choice && !s.resolved ? hintsFor(choice) : {}} muted={muted} onToggleSound={toggleSound} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
-  const ads = E.market(s).year === 2026 && s.sub !== 200;
-  const wide = s.phase === 'ACTION_MARKET' || s.phase === 'QUARTER_SUMMARY' || s.phase === 'MINIGAME';
+  const because = event ? E.becauseOf(s, event.id) : null;
+  const flash = !!because && !s.resolved && flashed !== event!.id;
+  const after = !!s.resolved && !told;
+  const rescue = !!s.rescue && !s.rescue.shown && !after;
+
+  const score: Score = s.phase === 'CLASS_SELECT' || s.phase === 'PROMISE' ? 'menu' : slate || flash ? 'title' : rescue ? 'hold' : s.phase === 'QUARTER_INTRO' ? 'feed'
+    : after ? beat : s.phase === 'EVENT_DECK' ? 'talk' : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'work';
+  const rp = s.routePoints, all = Object.values(rp).reduce((a, b) => a + b, 0), calm = (rp.human + rp.offline + 1.5) / (all + 3), leaning = !!lean;
+  useEffect(() => { setMood({ era: eraIndex(s.qi), shot: score, calm, sanity: s.stats.sanity, route: s.route, lean: leaning }); }, [s.qi, score, calm, s.stats.sanity, s.route, leaning]);
+  useEffect(() => setLevels({ muted, music, fx }), [muted, music, fx]);
+  useEffect(() => {
+    const on = () => wake();
+    window.addEventListener('pointerup', on); window.addEventListener('keydown', on);
+    return () => { window.removeEventListener('pointerup', on); window.removeEventListener('keydown', on); };
+  }, []);
+  useEffect(() => { window.scrollTo(0, 0); document.querySelector('.side')?.scrollTo(0, 0); }, [s.phase, s.qi, s.deckPos]);
+
+  const act: Act = useCallback((fn, sound = 'tap') => { (sfx[sound] as () => void)(); run(fn); }, [run]);
+  const next = useCallback(() => { setTold(false); setLean(null); sfx.paper(); run(E.advance); }, [run]);
+  const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
+  const again = () => { setSlated(-1); setFlashed(''); setTold(false); setPanel(null); restart(); };
+
+  if (s.phase === 'CLASS_SELECT') return <Stage s={s} layout="over"><ClassSelect onPick={(id) => { sfx.slam(); start(id); }} /></Stage>;
+  if (s.phase === 'PROMISE') return <Stage s={s} layout="over"><PromiseNight onPromise={(id) => run((g) => E.promise(g, id))} /></Stage>;
+  if (s.phase === 'ENDING' || s.phase === 'GAME_OVER') return <Stage s={s} shot="end" layout="over"><EndingScreen s={s} onAgain={again} /></Stage>;
+
+  const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
+  const who = event && speakerOf(event);
+  const meters = <Meters qi={s.qi} stats={s.stats} hints={choice && !s.resolved ? hintsFor(choice) : {}} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} />;
+  const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
+  const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
+  const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={wide ? 'full' : 'split'}
-        hud={<>{meters}<div className="line max-md:order-last max-md:bg-(--panel) max-md:px-4 max-md:pb-2 md:absolute md:inset-x-8 md:bottom-4"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}>
-        {s.phase === 'QUARTER_INTRO' && <EraNewspaper qi={s.qi} posts={s.feed.filter((p) => p.qi === s.qi)} onNext={next} />}
-        {event && (
-          <DecisionCard event={event} speaker={speakerOf(event.id)} speakerName={CAST[speakerOf(event.id)]}
-            because={E.becauseOf(s, event.id) ?? (s.qi === 0 && s.deckPos === 0 ? 'Pick an answer, or press 1 to 4. There is no right one.' : undefined)}
-            locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} resolved={s.resolved} onLean={onLean}
-            onChoose={(id) => { setLean(null); sfx.commit(); run((g) => E.choose(g, id)); }} onNext={next} />
+      <Stage s={s} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+        hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
+        visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} lean={!!choice} look={-0.5} className="h-full" /></div>}>
+        {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
+        {event && who && !s.resolved && (
+          <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={E.trust(s, who)} because={because} live={!flash}
+            tip={s.qi === 0 && s.deckPos === 0 ? 'There is no right answer. The icons show what it touches, not which way.' : undefined}
+            locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
+            onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
         )}
         {s.phase === 'ACTION_MARKET' && <HustleMarket s={s} act={act} onDone={() => act(E.endActions, 'commit')} />}
         {s.phase === 'MINIGAME' && <MiniGameModal id={s.pendingMinigame!} cash={s.stats.cash} onFinish={(reward, result) => run((g) => E.finishMinigame(g, g.pendingMinigame!, reward, result))} />}
-        {s.phase === 'QUARTER_SUMMARY' && <QuarterSummary s={s} onNext={next} />}
+        {s.phase === 'QUARTER_SUMMARY' && <QuarterSummary s={s} paused={rescue || !!panel} onNext={next} />}
       </Stage>
-      {ads && s.phase !== 'MINIGAME' && s.phase !== 'QUARTER_SUMMARY' && <AdBanner key={`${s.qi}${s.phase}`} seed={s.qi + (s.phase === 'EVENT_DECK' ? 1 : 0)} />}
+
+      {event && after && <Aftermath key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
+      {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
+      {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
+      {rescue && <Rescue s={s} onDone={rescued} />}
+      {event && !s.resolved && !flash && s.deckPos > 0 && E.market(s).year === 2026 && s.sub !== 200 && <AdBanner key={s.qi} seed={s.qi} />}
+
       {panel === 'feed' && (
         <Drawer title="The feed" onClose={close}>
-          <ul className="grid gap-5">
-            {s.feed.map((p, i) => (
-              <li key={i} className="border-t-[1.5px] border-(--ink) pt-3">
-                <p className="text-pretty">{p.content}</p>
-                <p className="num mt-1 text-[16px]"><b className="font-bold">{p.mine ? `${p.author} (because of you)` : p.author}</b>, {p.platform}, {p.likes} likes{p.qi !== undefined ? `, ${quarterLabel(p.qi)}` : ''}</p>
-              </li>
-            ))}
-          </ul>
+          <ul className="grid gap-3">{s.feed.map((p, i) => <li key={i} className={`post !w-full ${p.mine ? 'about-you' : ''}`} style={{ background: 'var(--field)' }}><PostCard post={p} /></li>)}</ul>
         </Drawer>
       )}
       {panel === 'menu' && (
         <Drawer title="Menu" onClose={close}>
           <div className="grid gap-4">
-            <p>Four cards a quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over. Orange dots beside your vitals show what an answer will touch, never in which direction.</p>
-            <p>Your answers bend the line at the bottom. Whichever way it leans decides which people and problems come looking for you.</p>
+            <label className="font-bold">Music<input type="range" min="0" max="1" step="0.05" value={music} onChange={(e) => set({ music: +e.target.value, muted: false })} /></label>
+            <label className="font-bold">Sound effects<input type="range" min="0" max="1" step="0.05" value={fx} onChange={(e) => set({ fx: +e.target.value, muted: false })} onPointerUp={() => sfx.good()} /></label>
+            <p>Four people come up every quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over, unless somebody trusts you enough to climb the stairs. That happens once.</p>
+            <p>Your answers bend your line. Whichever way it leans decides who comes looking for you.</p>
             <p>The game saves itself in this browser.</p>
-            <button className="btn btn-main" onClick={() => { close(); restart(); }}>Give up this life and start over</button>
+            <button className="btn btn-main" onClick={again}>Give up this life and start over</button>
           </div>
         </Drawer>
       )}

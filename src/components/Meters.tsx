@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { quarterLabel } from '../data/market';
 import type { EventChoice, StatKey } from '../types/game';
-import { money, STATS } from './ui';
+import { money, Roll, signed, STATS, statColor, StatIcon } from './ui';
 
 /** 1 = a little, 2 = a lot. Never which way. */
 export type Hints = Partial<Record<StatKey, 1 | 2>>;
@@ -17,39 +17,50 @@ export const hintsFor = (choice?: EventChoice | null): Hints => {
 };
 
 /** Days since 30 November 2022, at the middle of the quarter. */
-const dayOf = (qi: number) => Math.round(qi * 91.31) + 1;
+export const dayOf = (qi: number) => Math.round(qi * 91.31) + 1;
+
+/** The change floats off the bar it happened to. */
+function Pop({ k, v }: { k: StatKey; v: number }) {
+  const last = useRef(v), [pop, setPop] = useState<{ d: number; n: number } | null>(null);
+  useEffect(() => {
+    const d = Math.round(v) - Math.round(last.current);
+    last.current = v;
+    if (d) setPop((p) => ({ d, n: (p?.n ?? 0) + 1 }));
+  }, [v]);
+  return pop && <b key={pop.n} className="num pointer-events-none absolute -top-1 left-full ml-2 whitespace-nowrap text-[19px] font-extrabold" style={{ color: pop.d > 0 ? statColor(k) : 'var(--spot)', animation: 'floatup 1.5s ease-out forwards' }}>{signed(k, pop.d)}</b>;
+}
 
 interface Props {
   qi: number; stats: Record<StatKey, number>; hints?: Hints; muted: boolean;
   onToggleSound(): void; onFeed(): void; onMenu(): void;
 }
 
-/** What keeps you going: one counter, one number, four bars of ten. */
+/** What keeps you going: one counter, one number, four bars. */
 export function Meters({ qi, stats, hints = {}, muted, onToggleSound, onFeed, onMenu }: Props) {
   return (
-    <header className="max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:h-[27dvh] max-md:min-h-[190px] md:pointer-events-auto md:p-8">
-      <div className="flex items-start justify-between p-4 md:p-0">
-        <div>
-          <h2 className="num text-[34px] md:text-[64px]">Day {dayOf(qi)}</h2>
-          <p className="num mt-1 text-[16px] font-semibold md:text-[19px]">{quarterLabel(qi)}, {money(stats.cash)} left{hints.cash ? <Mark size={hints.cash} /> : null}</p>
+    <header className="md:pointer-events-auto md:p-8">
+      <div className="flex items-start justify-between p-3 md:p-0">
+        <div className="[text-shadow:0_1px_10px_var(--sky1)]">
+          <h2 className="num text-[30px] md:text-[64px]">Day {dayOf(qi)}</h2>
+          <p className="num relative mt-1 flex w-max items-center gap-1.5 text-[16px] font-semibold md:text-[20px]"><StatIcon k="cash" /><Roll to={stats.cash} format={money} />{hints.cash ? <Mark k="cash" size={hints.cash} /> : null}<Pop k="cash" v={stats.cash} /><span className="font-medium text-(--soft)">{quarterLabel(qi)}</span></p>
         </div>
-        <div className="flex max-md:-mr-2">
+        <div className="flex max-md:-mr-1">
           <Icon label="Open the feed" onClick={onFeed}><path fillRule="evenodd" d="M6 1h12v22H6zM8 4v14h8V4zM10.500 19.500v1.500h3v-1.500z" /></Icon>
           <Icon label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={onToggleSound}><path d="M2 8h5l7-6v20l-7-6H2z" />{muted ? <path d="M17 9l5 6m0-6l-5 6" stroke="currentColor" strokeWidth="2" /> : <path d="M17 8q3 4 0 8M20 5q5 7 0 14" fill="none" stroke="currentColor" strokeWidth="2" />}</Icon>
           <Icon label="Menu" onClick={onMenu}><path d="M2 4h20v3H2zM2 10.500h20v3H2zM2 17h20v3H2z" /></Icon>
         </div>
       </div>
-      <ul className="grid gap-x-5 gap-y-1.5 max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:grid-cols-2 max-md:bg-(--panel) max-md:px-4 max-md:pb-1 max-md:pt-3 md:mt-7 md:w-[250px] md:gap-y-3.5">
+      <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(36dvh-38px)] max-md:grid max-md:grid-cols-4 max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 max-md:pb-1 max-md:pt-2.5 md:mt-6 md:grid md:w-[270px] md:gap-3">
         {STATS.filter(({ key }) => key !== 'cash').map(({ key, label }) => {
           const v = stats[key], low = v < 25;
           return (
-            <li key={key} aria-label={`${label}: ${Math.round(v)} of 100${low ? ', low' : ''}`}>
-              <p className="flex justify-between text-[14px] font-semibold leading-tight md:text-[16px]" aria-hidden="true"><span>{label}{hints[key] ? <Mark size={hints[key]!} /> : null}</span><span className="num" style={low ? { color: 'var(--spot)' } : undefined}>{Math.round(v)}</span></p>
-              <div className="mt-1 grid grid-cols-10 gap-[2px]" aria-hidden="true">
-                {Array.from({ length: 10 }, (_, i) => (
-                  <span key={i} className="h-[7px] bg-[#34434b] md:h-2.5"><span className="block h-full transition-[width] duration-[400ms]" style={{ width: `${Math.max(0, Math.min(1, v / 10 - i)) * 100}%`, background: low ? 'var(--spot)' : 'var(--ink)' }} /></span>
-                ))}
+            <li key={key} aria-label={`${label}: ${Math.round(v)} of 100${low ? ', low' : ''}`} className="relative flex items-center gap-1.5 md:gap-2.5">
+              <span className="grid place-items-center" style={hints[key] ? { animation: 'bump .5s ease-in-out infinite' } : undefined}><StatIcon k={key} /></span>
+              <div className="flex-1" aria-hidden="true">
+                <p className="hidden justify-between text-[15px] font-semibold leading-tight [text-shadow:0_1px_8px_var(--sky1)] md:flex"><span>{label}{hints[key] ? <Mark k={key} size={hints[key]!} /> : null}</span><span className="num" style={low ? { color: 'var(--spot)' } : undefined}><Roll to={v} format={(n) => `${Math.round(n)}`} /></span></p>
+                <div className="h-2.5 overflow-hidden rounded-[2px] bg-[#0007] md:mt-1 md:h-3"><div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${v / 100})`, background: low ? 'var(--spot)' : statColor(key) }} /></div>
               </div>
+              <Pop k={key} v={v} />
             </li>
           );
         })}
@@ -58,7 +69,7 @@ export function Meters({ qi, stats, hints = {}, muted, onToggleSound, onFeed, on
   );
 }
 
-const Mark = ({ size }: { size: 1 | 2 }) => <span className="ml-1.5 inline-block rounded-full bg-(--ember) align-middle" style={{ width: size * 4 + 3, height: size * 4 + 3 }} />;
+const Mark = ({ k, size }: { k: StatKey; size: 1 | 2 }) => <span className="ml-1.5 inline-block rounded-full align-middle" style={{ width: size * 4 + 3, height: size * 4 + 3, background: statColor(k) }} />;
 function Icon({ label, onClick, children }: { label: string; onClick(): void; children: ReactNode }) {
   return <button aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-(--corner) hover:bg-(--field-2)"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">{children}</svg></button>;
 }

@@ -32,7 +32,7 @@ const BG = {
 };
 
 /* ---------- helpers ---------- */
-type Mood = 'neutral' | 'worried' | 'pleased';
+export type Mood = 'neutral' | 'worried' | 'pleased';
 type Pose = { look: number; mood: Mood };
 
 const poly = (points: string, fill: string) => <polygon points={points} fill={fill} />;
@@ -657,14 +657,15 @@ const BLINK = `
 @keyframes cast-blink{0%,95%,100%{transform:scaleY(1)}97%,98%{transform:scaleY(.08)}}
 @media (prefers-reduced-motion:reduce){.cast-blink{animation:none}}`;
 
-export function Portrait({ id, look = 0, mood = 'neutral' }: { id: CastId; look?: number; mood?: Mood }) {
+/** bust: no backdrop and always facing left, for people who stand in the scene. */
+export function Portrait({ id, look = 0, mood = 'neutral', bust = false }: { id: CastId; look?: number; mood?: Mood; bust?: boolean }) {
   const { bg, flip, draw } = CHARACTERS[id];
-  const l = Math.max(-1, Math.min(1, look));
+  const l = Math.max(-1, Math.min(1, look)), turned = flip && !bust;
   return (
-    <svg viewBox="0 0 320 340" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
+    <svg viewBox="0 0 320 340" preserveAspectRatio={bust ? 'xMidYMax meet' : 'xMidYMid slice'} width="100%" height="100%" aria-hidden="true" style={{ display: 'block', overflow: bust ? 'visible' : undefined }}>
       <style>{BLINK}</style>
-      <rect width="320" height="340" fill={bg} />
-      <g transform={flip ? 'translate(320 0) scale(-1 1)' : undefined}>{draw({ look: flip ? -l : l, mood })}</g>
+      {!bust && <rect width="320" height="340" fill={bg} />}
+      <g transform={turned ? 'translate(320 0) scale(-1 1)' : undefined}>{draw({ look: turned ? -l : l, mood })}</g>
     </svg>
   );
 }

@@ -13,7 +13,7 @@ export function MiniGameModal({ id, cash, onFinish }: { id: MiniGameId; cash: nu
   };
   const Game = { detector: Detector, real_or_slop: RealOrSlop, vibe_fix: VibeFix }[id];
   return (
-    <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col justify-center px-4 py-6">
+    <div className="grid min-h-dvh bg-[color-mix(in_srgb,var(--panel)_88%,transparent)]"><div className="mx-auto flex w-full max-w-[860px] flex-col justify-center px-4 py-6">
       {end ? (
         <div className="sheet p-6 md:p-10">
           <h2 className="text-[40px]">{end.result}</h2>
@@ -23,7 +23,7 @@ export function MiniGameModal({ id, cash, onFinish }: { id: MiniGameId; cash: nu
           <button autoFocus className="btn btn-main mt-7 w-full" onClick={() => onFinish(end.reward, end.result)}>Continue</button>
         </div>
       ) : <Game cash={cash} onFinish={done} />}
-    </div>
+    </div></div>
   );
 }
 
@@ -57,7 +57,7 @@ const Intro = ({ title, text, onGo }: { title: string; text: string; onGo(): voi
 );
 
 /** Words wrapped in * are the clichés to remove. */
-const ESSAY = `*In today's fast-paced world,* my summer job at the pool was hard. *It is important to note that* the water was cold. *Let us delve into* why I was late every day: the bus. My boss Karen was *a rich tapestry of* anger and sunscreen. *Furthermore,* a boy lost his tooth and we all looked for it. We found nine. *This was not just a job, it was a journey.* I was paid in coins. *In conclusion,* *like a conductor leading an orchestra,* I blew the whistle and everyone got out. I miss it.`
+const ESSAY = `*In today's fast-paced world,* my summer job at the pool was hard. *It is important to note that* the water was cold. *Let us delve into* why I was late every day: the bus. My boss Karen was *a rich tapestry of* anger and sunscreen. *Furthermore,* a boy lost his tooth and we all looked for it. We found nine. *This was not just a job, it was a journey.* I was paid in coins. *In conclusion, **like a conductor leading an orchestra,* I blew the whistle and everyone got out. I miss it.`
   .split('*').map((t, i) => ({ t, bad: i % 2 === 1 })).filter((x) => x.t.trim());
 
 function Detector({ onFinish }: { cash: number; onFinish: Finish }) {
