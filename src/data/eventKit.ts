@@ -1,0 +1,33 @@
+import type { CharacterClassId, EventChoice, GameEvent, Platform, StatDelta } from '../types/game';
+
+/** Kart yazmayı kısaltan yardımcılar. Çıktı, types/game.ts içindeki GameEvent modelidir. */
+export const fx = (cash: number, sanity: number, authenticity: number, aiSkill: number, hype: number): StatDelta => {
+  const d: StatDelta = { cash, sanity, authenticity, aiSkill, hype };
+  (Object.keys(d) as (keyof StatDelta)[]).forEach((k) => d[k] === 0 && delete d[k]);
+  return d;
+};
+
+type Extra = Partial<Omit<EventChoice, 'id' | 'label' | 'effects' | 'outcomeText'>>;
+type RawChoice = Omit<EventChoice, 'id'>;
+
+export const ch = (label: string, effects: StatDelta, outcomeText: string, extra: Extra = {}): RawChoice => ({
+  label, effects, outcomeText, ...extra,
+});
+
+export const post = (platform: Platform, author: string, content: string, likes: string) => ({
+  socialPostTrigger: { platform, author, content, likes },
+});
+
+export const W: CharacterClassId[] = ['white_collar'];
+export const N: CharacterClassId[] = ['neet'];
+export const S: CharacterClassId[] = ['student'];
+
+type Opts = Partial<Pick<GameEvent, 'classes' | 'requiredFlag' | 'excludedFlag' | 'must'>>;
+
+export const ev = (
+  id: string, year: number, quarter: 1 | 2 | 3 | 4, tag: string, title: string, description: string,
+  choices: RawChoice[], opts: Opts = {},
+): GameEvent => ({
+  id, year, quarter, tag, title, description, ...opts,
+  choices: choices.map((c, i) => ({ id: 'abc'[i], ...c })),
+});
