@@ -77,8 +77,8 @@ function Detector({ onFinish }: { cash: number; onFinish: Finish }) {
       <Clock left={left} of={15} />
       <p className="sheet mt-5 p-5 text-[20px] leading-[1.75] md:p-8 md:text-[23px]">
         {ESSAY.map(({ t, bad }, i) => (
-          <button key={i} disabled={cut.includes(i)} className={`inline text-left ${cut.includes(i) ? (bad ? 'line-through opacity-40' : 'text-(--spot) line-through') : 'hover:underline'}`}
-            onClick={() => { const n = [...cut, i]; setCut(n); (bad ? sfx.commit : sfx.error)(); if (n.filter((x) => ESSAY[x].bad).length === total) end(n); }}>{t}{' '}</button>
+          <span key={i} role="button" tabIndex={0} aria-disabled={cut.includes(i)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.click()} className={`cursor-pointer ${cut.includes(i) ? (bad ? 'line-through opacity-40' : 'text-(--spot) line-through') : 'hover:underline'}`}
+            onClick={() => { if (cut.includes(i)) return; const n = [...cut, i]; setCut(n); (bad ? sfx.commit : sfx.error)(); if (n.filter((x) => ESSAY[x].bad).length === total) end(n); }}>{t}</span>
         ))}
       </p>
     </div>

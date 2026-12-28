@@ -11,12 +11,12 @@ export type Act = (fn: (s: GameState) => void, sound?: 'tap' | 'cash' | 'drop' |
 /** One line of the ledger: what it is on the left, what you can do about it on the right. */
 export function Row({ title, note, children }: { title: ReactNode; note?: ReactNode; children?: ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-4 border-t-[1.5px] border-(--ink) py-3">
-      <div>
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-[1.5px] border-(--ink) py-3">
+      <div className="flex-[1_1_190px]">
         <p className="font-bold leading-snug">{title}</p>
         {note && <p className="num text-pretty text-[16px] leading-snug">{note}</p>}
       </div>
-      <div className="flex shrink-0 flex-wrap justify-end gap-2">{children}</div>
+      <div className="flex flex-wrap justify-end gap-2">{children}</div>
     </li>
   );
 }

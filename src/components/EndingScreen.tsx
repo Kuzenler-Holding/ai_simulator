@@ -27,7 +27,7 @@ export function EndingScreen({ s, onAgain }: { s: GameState; onAgain(): void }) 
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-5 md:px-8 md:pt-9">
       <div className="grid items-start gap-x-14 gap-y-9 lg:grid-cols-[minmax(0,480px)_1fr]">
-        <article className="sheet flex aspect-[4/5] w-full flex-col overflow-hidden" aria-label="AI Age Survival Report Card">
+        <article className="sheet flex aspect-[4/5] w-full max-md:aspect-[5/7] flex-col overflow-hidden" aria-label="AI Age Survival Report Card">
           <div className="px-5 pt-4 md:px-7 md:pt-6">
             <p className="flex justify-between gap-3 text-[16px] font-semibold leading-tight"><span>AI Age Survival Report Card</span><span>{e.stamp}</span></p>
             <h1 className={`mt-3 ${life.name.length > 26 ? 'text-[clamp(38px,10.500vw,58px)]' : 'text-[clamp(44px,12.500vw,70px)]'} !leading-[.88] [font-stretch:66%]`}>{life.name}</h1>

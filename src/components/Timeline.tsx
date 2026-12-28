@@ -71,7 +71,7 @@ export function Timeline({ qi, trail, route, variant = 'slim', className = '' }:
               <g key={i}>
                 {i === qi ? <circle cx={X(i)} cy={y} r={thick * 1.55} fill="var(--paper)" stroke={ink} strokeWidth={thick * 0.8} />
                   : past ? <circle cx={X(i)} cy={y} r={thick * 0.72} fill="var(--paper)" stroke={ink} strokeWidth="1.5" /> : null}
-                {(m.quarter === 1 || i === 0) && !(phone && i === 0) && (
+                {m.quarter === 1 && (
                   <text className="num" x={X(i)} y={h - (full ? 8 : 5)} textAnchor={i === 0 ? 'start' : i === LAST_QI && !names ? 'end' : 'middle'} dx={i === 0 ? -6 : 0} fontWeight={m.year === MARKET[qi].year ? 800 : 500}>{i === 0 && w < 900 ? '' : m.year}</text>
                 )}
               </g>

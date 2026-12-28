@@ -8,11 +8,12 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 
 async function play(cls, width, height, tag) {
   const page = await (await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })).newPage();
+  page.setDefaultTimeout(4000);
   const errors = [], wide = new Set(), scrolled = new Set(), shots = new Set();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errors.push(m.text()));
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('survive-the-ai-age') ?? '{}').state?.game);
-  const shot = async (name) => { if (shots.has(name)) return; shots.add(name); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${tag}-${name}.png`, fullPage: true }); };
+  const shot = async (name) => { if (shots.has(name)) return; shots.add(name); await page.waitForTimeout(250); await page.screenshot({ path: `${out}/${tag}-${name}.png`, fullPage: true }); };
   await page.goto(url);
   await shot('start');
   await page.getByRole('button', { name: cls }).click();
@@ -47,7 +48,7 @@ async function play(cls, width, height, tag) {
       await shot(`mini-${s.pendingMinigame}`);
       for (let k = 0; k < 14 && (await state()).phase === 'MINIGAME'; k++) {
         const b = page.getByRole('button', { name: /^(Continue|Next|Slop|Ship it.*)$/ });
-        if (await b.count()) await b.first().click(); else await page.locator('.sheet button:not(:disabled)').first().click().catch(() => {});
+        if (await b.count()) await b.first().click(); else await page.locator('.sheet [role=button]:not([aria-disabled=true])').first().click().catch(() => {});
         await page.waitForTimeout(120);
       }
     } else break;

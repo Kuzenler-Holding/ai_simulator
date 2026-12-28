@@ -2,7 +2,6 @@ import type { CastId } from '../data/cast';
 import { CLASSES } from '../data/classes';
 import type { CharacterClassId } from '../types/game';
 import { Portrait } from './Cast';
-import { ModelGap } from './Stage';
 import { money } from './ui';
 
 const FACE: Record<CharacterClassId, CastId> = { white_collar: 'raj', student: 'friend', neet: 'stranger' };
@@ -12,7 +11,7 @@ export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) 
     <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col px-4 pb-8 pt-7 md:px-8 md:pb-10 md:pt-10">
       <h1 className="text-[clamp(58px,12.400vw,176px)] !leading-[.84] [font-stretch:66%] md:whitespace-nowrap">Survive the AI Age</h1>
       <p className="mt-4 max-w-[36em] text-[20px] leading-[1.35] md:mt-5 md:text-[24px]">Late 2022 to early 2027, one decision at a time. Who are you when it starts?</p>
-      <div className="mt-4 grid flex-1 items-end md:grid-cols-3 md:gap-8"><ModelGap fit className="w-[124px] md:col-start-2 md:w-auto" /></div>
+      <div className="mt-4 grid flex-1 items-end md:grid-cols-3 md:gap-8"></div>
       <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
         {CLASSES.map((c) => (
           <li key={c.id}>
