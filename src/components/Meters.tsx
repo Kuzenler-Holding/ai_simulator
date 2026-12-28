@@ -39,13 +39,13 @@ export function Meters({ qi, life, stats, muted, onToggleSound, onFeed, onMenu }
       </div>
       <ul className="max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--edge,36dvh)-38px)] max-md:grid max-md:h-[39px] max-md:grid-cols-4 max-md:items-center max-md:gap-2.5 max-md:bg-(--panel) max-md:px-4 md:mt-6 md:grid md:w-[270px] md:gap-3 short:md:mt-3 short:md:gap-1.5">
         {STATS.filter(({ key }) => key !== 'cash').map(({ key, label }) => {
-          const v = stats[key], low = v < 25;
+          const v = stats[key], low = v <= 15, end = v <= 3 ? 'bar-low bar-empty' : low ? 'bar-low' : v >= 88 ? 'bar-high' : '';
           return (
-            <li key={key} aria-label={`${label}: ${Math.round(v)} of 100${low ? ', low' : ''}`} className="relative flex items-center gap-1.5 md:gap-2.5">
-              <span className="grid place-items-center"><StatIcon k={key} /></span>
+            <li key={key} aria-label={`${label}: ${Math.round(v)} of 100${v <= 3 ? ', empty' : low ? ', very low' : v >= 88 ? ', nearly full' : ''}`} className={`relative flex items-center gap-1.5 md:gap-2.5 ${end}`}>
+              <span className="icon grid place-items-center"><StatIcon k={key} /></span>
               <div className="flex-1" aria-hidden="true">
                 <p className="hidden justify-between text-[15px] font-semibold leading-tight [text-shadow:0_1px_8px_var(--sky1)] md:flex"><span>{label}</span><span className="num" style={low ? { color: 'var(--spot)' } : undefined}><Roll to={v} format={(n) => `${Math.round(n)}`} /></span></p>
-                <div className="h-2.5 overflow-hidden rounded-[2px] bg-[#0007] md:mt-1 md:h-3"><div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${v / 100})`, background: low ? 'var(--spot)' : statColor(key) }} /></div>
+                <div className="gauge h-2.5 overflow-hidden rounded-[2px] bg-[#0007] md:mt-1 md:h-3"><div className="fill h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${v / 100})`, backgroundColor: low ? 'var(--spot)' : statColor(key) }} /></div>
               </div>
               <Pop k={key} v={v} />
             </li>

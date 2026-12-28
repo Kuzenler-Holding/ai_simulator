@@ -7,11 +7,13 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 - **One promise.** On the first night you promise one small thing to one person. Four years later you find out whether you kept it.
 - **18 quarters.** Each opens with the real AI headline over a feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
 - **An answer is a scene.** Your words, their face, how they take it, what it cost, and then your phone buzzes.
+- **Five people to be.** White Collar, Student, Basement Dweller, Crypto Bro (paid by his followers, starts in debt) and Starving Artist (commissions that shrink every quarter).
+- **Neither end of a bar is safe.** Empty or overfull, somebody comes to the door about it, and the bars drift back from both ends.
 - **People remember.** Trust grows and breaks. Those who trust you keep you steadier, and once per run one of them comes up the stairs when you would have lost.
 - **Your room is your life.** Every answer moves your job, your name for yourself or the things around you: a second screen, a leaning mug, a neon sign.
 - **Your answers bend a line.** Builder, Grifter, Speculator, Human or Bystander: whichever leads decides which storyline and which people find you.
 - **Decisions come back.** Cards can appear because of something you did years earlier, and say so.
-- **Endings are assembled.** Eight ways to finish and four ways to go under set the frame. Your name, money, work, fame, friends and the things people still bring up are put together from the run.
+- **Endings are assembled.** Eight ways to finish and six ways to go under set the frame. Your name, money, work, fame, friends and the things people still bring up are put together from the run.
 - **It is over** when your cash drops below zero or your sanity reaches it. Living at home, two family ultimatums also do it.
 
 Saves are kept in the browser. Keyboard: 1 to 4 to answer, arrows to move, Enter to continue.
@@ -35,7 +37,7 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 
 | | |
 |---|---|
-| `src/data/events*.ts` | 288 cards: dated news, five storylines, echoes of earlier decisions, people, promises, everyday life |
+| `src/data/events*.ts` | 310 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, promises, everyday life |
 | `src/data/buzz/` | What your phone says after each answer |
 | `src/data/socialFeed.ts` | 143 posts, with their replies and their bots |
 | `src/data/people.ts` | What everybody respects, and what they say at the fire |

@@ -95,7 +95,7 @@ const q = (a: number[], p: number) => { const b = [...a].sort((x, y) => x - y); 
 const pct = (n: number, of: number) => Math.round((n / Math.max(1, of)) * 100);
 
 if (process.argv[1]?.endsWith('casual.ts')) {
-  const N = Number(process.argv[2] ?? 400), classes = (process.argv[3] ?? 'white_collar,student,neet').split(',') as CharacterClassId[], mode = process.argv[4] ?? '';
+  const N = Number(process.argv[2] ?? 400), classes = (process.argv[3] ?? 'white_collar,student,neet,bro,artist').split(',') as CharacterClassId[], mode = process.argv[4] ?? '';
   const total: Record<string, number> = {}, routes: Record<string, number> = {}, rrand: Record<string, number> = {}, byEnd: Record<string, Record<string, number>> = {};
   let games = 0, alive = 0, rescued = 0;
   const rows = Array.from({ length: LAST_QI + 1 }, () => ({ san: [] as number[], run: [] as number[], worth: [] as number[], lowS: 0, lowC: 0, n: 0, dead: 0 }));

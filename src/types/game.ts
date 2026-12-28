@@ -1,7 +1,7 @@
 import type { CastId } from '../data/cast';
 import type { LifeStep } from '../data/path';
 
-export type CharacterClassId = 'white_collar' | 'neet' | 'student';
+export type CharacterClassId = 'white_collar' | 'student' | 'neet' | 'bro' | 'artist';
 export type StatKey = 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype';
 
 export type GamePhase =
@@ -251,6 +251,10 @@ export interface GameState {
   exits: number;
   debt: number;
   time: number;
+  /** Taken off next quarter's time, when this one was too much */
+  timeOwed?: number;
+  /** The last quarter a bar at one of its ends came knocking */
+  barAt?: number;
   salary: number;
   radar: number;
   familyPressure: number;

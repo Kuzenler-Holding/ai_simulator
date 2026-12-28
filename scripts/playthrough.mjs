@@ -78,6 +78,6 @@ async function play(cls, width, height, tag, promise) {
   await shot('ending');
   console.log(tag, s.endingId, `qi ${s.qi}`, JSON.stringify(seen), 'errors', errors, 'overflow-x', [...wide], 'last answer below the fold', [...scrolled].join(' '));
 }
-const jobs = [['White Collar', 1440, 900, 'office', 'Dad'], ['Student', 390, 844, 'student', 'friend'], ['Basement Dweller', 1280, 720, 'neet', 'June'], ['White Collar', 390, 844, 'office-phone', 'June'], ['Student', 1440, 900, 'student2', 'Dad'], ['Basement Dweller', 360, 740, 'neet-phone', 'friend']];
+const jobs = [['White Collar', 1440, 900, 'office', 'Dad'], ['Student', 390, 844, 'student', 'friend'], ['Basement Dweller', 1280, 720, 'neet', 'June'], ['White Collar', 390, 844, 'office-phone', 'June'], ['Student', 1440, 900, 'student2', 'Dad'], ['Basement Dweller', 360, 740, 'neet-phone', 'friend'], ['Crypto Bro', 390, 844, 'bro', 'Dad'], ['Starving Artist', 1280, 720, 'artist', 'June']];
 await Promise.all(jobs.filter((j) => !only || j[3] === only).map((j) => play(...j).catch((e) => console.log(j[3], 'FAILED', e.message.split('\n').slice(0, 6).join(' ')))));
 await browser.close();

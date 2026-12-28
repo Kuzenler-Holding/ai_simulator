@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { AdBanner } from './components/AdBanner';
 import { Aftermath } from './components/Aftermath';
 import { ClassSelect } from './components/ClassSelect';
@@ -56,6 +56,10 @@ export function App() {
     return () => { window.removeEventListener('pointerup', on); window.removeEventListener('keydown', on); };
   }, []);
   useEffect(() => { window.scrollTo(0, 0); document.querySelector('.side')?.scrollTo(0, 0); }, [s.phase, s.qi, s.deckPos]);
+
+  // One low thud when a bar runs dry, once per way down
+  const dry = STATS.filter(({ key }) => key !== 'cash' && s.stats[key] <= 15).length, wasDry = useRef(dry);
+  useEffect(() => { if (dry > wasDry.current && s.qi > 0) sfx.drop(); wasDry.current = dry; }, [dry, s.qi]);
 
   const act: Act = useCallback((fn, sound = 'tap') => { (sfx[sound] as () => void)(); run(fn); }, [run]);
   const next = useCallback(() => { setTold(false); setLean(null); sfx.paper(); run(E.advance); }, [run]);

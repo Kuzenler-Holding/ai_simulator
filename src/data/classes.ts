@@ -25,6 +25,22 @@ export const CLASSES: CharacterClass[] = [
     difficulty: 'Hard',
     start: { cash: 700, sanity: 65, authenticity: 55, aiSkill: 20, hype: 25 }, salary: 0, expenses: 260, time: 5,
   },
+  {
+    id: 'bro', name: 'Crypto Bro', nick: 'Early to Everything',
+    pitch: 'Three weeks ago you were a genius. Then the exchange "paused." You still have the vest, the followers and a loan.',
+    strengths: ['Followers pay you, as long as they look at you', 'You start louder than anyone'],
+    risks: ['You start $1,500 in debt', 'When hype goes, so does the rent'],
+    difficulty: 'Medium',
+    start: { cash: 1500, sanity: 65, authenticity: 35, aiSkill: 20, hype: 60 }, salary: 1, expenses: 520, time: 4,
+  },
+  {
+    id: 'artist', name: 'Starving Artist', nick: 'Paid in Exposure',
+    pitch: 'You draw for a living, more or less. This summer a machine learned how to draw. It seems to have learned from you.',
+    strengths: ['People believe you made it yourself', 'Commissions, while they last'],
+    risks: ['Commissions shrink every single quarter', 'You and computers are not on speaking terms'],
+    difficulty: 'Hard',
+    start: { cash: 900, sanity: 70, authenticity: 80, aiSkill: 8, hype: 25 }, salary: 1, expenses: 590, time: 4,
+  },
 ];
 
 export const classById = (id: CharacterClassId) => CLASSES.find((c) => c.id === id)!;

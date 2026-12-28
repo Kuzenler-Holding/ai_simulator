@@ -41,6 +41,8 @@ const WORK: Pick<string> = [
   [has('laid_off'), 'You were optimized, and then you got busy.'],
   [has('junior_job'), 'You are still a junior. You are now the most senior junior in the country.'],
   [(s) => s.nvdaShares > 0, 'You own shares and check on them. That is the job.'],
+  [(s) => s.classId === 'bro', 'You are early to something. You will find out what.'],
+  [(s) => s.classId === 'artist', 'You draw. People still ask what you really do.'],
   [(s) => s.classId === 'neet', 'You are between things. The things are four years apart.'],
   [() => true, 'Freelance. Nobody has asked for what, and you have not brought it up.'],
 ];

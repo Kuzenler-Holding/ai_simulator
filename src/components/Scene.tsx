@@ -232,7 +232,8 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
 
 /** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
 function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolean; phone: boolean }) {
-  const jacket = who === 'white_collar' ? ['#7f909c', '#aebdc7', '#404753'] : who === 'student' ? ['#3e536f', '#59789f', '#364451'] : ['#493657', '#705483', '#33313d'], skin = who === 'student' ? ['#836a58', '#624d41'] : who === 'neet' ? ['#cdbaa9', '#998174'] : ['#bca08a', '#866c5f'];
+  const jacket = { white_collar: ['#7f909c', '#b9c4ca', '#404753'], student: ['#435a74', '#5f7c9b', '#364451'], neet: ['#343831', '#4c5148', '#33363a'], bro: ['#2a3138', '#4a5661', '#3b4048'], artist: ['#8d918c', '#cdcfc6', '#4a4a50'] }[who ?? 'neet'];
+  const skin = { white_collar: ['#d3ab8b', '#8f6a55'], student: ['#8f6b55', '#624d41'], neet: ['#d6c1ae', '#998174'], bro: ['#c4906a', '#7c5139'], artist: ['#d8b594', '#8f6a52'] }[who ?? 'neet'];
   const body = (
     <>
       <path fill="#181c1e" d="M-14-58 34-62 38-46 48-6 34-6 24-42-12-40Z" />
@@ -241,16 +242,20 @@ function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolea
       <path fill={jacket[2]} d="M-10-62 42-68 52-52 58-8 42-8 36-46-8-40Z" />
       <path fill="#96765a" d="M42-68 52-52 58-8H55.500L49-51 40-65 4-61 4-64Z" />
       <path fill="#161a1b" d="M40-10H60L74-3V0H40Z" />
-      {/* the same three people as on the first screen, from the side */}
+      {/* the same people as on the first screen, from the side */}
+      {who === 'neet' && <path fill="#343831" d="M-14-140Q-40-160-32-190-20-214 4-212 22-208 28-196L10-186 0-150 4-142Z" />}
+      {who === 'student' && <><path fill="#74683b" d="M-58-132q-2-10 10-11l22 1 4 78h-34Z" /><path fill="#9a8a4e" d="M-58-132q-2-10 10-11l4 0-6 79h-6Z" /><path fill="none" stroke="#9a8a4e" strokeWidth="8" d="M-16-146Q8-128-2-88" /></>}
       <path fill={skin[1]} d="M-6-160 6-172 12-146-8-142Z" />
-      {who === 'white_collar' && <><circle cx="-22" cy="-196" r="13" fill="#393d49" /><path fill="#c1a561" d="M-46-196-4-208-3-204-45-192Z" /></>}
-      {who === 'student' && <g fill="#905e49"><circle cx="-18" cy="-184" r="15" /><circle cx="-18" cy="-162" r="12" /></g>}
+      {who === 'student' && <g fill="#824c35"><circle cx="-18" cy="-184" r="15" /><circle cx="-17" cy="-166" r="10" /></g>}
+      {who === 'artist' && <path fill="#1c1d22" d="M8-196Q-26-200-26-172L-24-148Q-14-140 0-150V-176Z" />}
       <path fill={skin[0]} d="M12-190Q28-188 28-176L33-165 28-162Q29-150 20-148L8-152-2-162V-180Z" />
       <path fill={skin[1]} d="M-2-180 8-184 12-170 10-152 8-152-2-162Z" />
       <path fill="#2a2d37" d="M20-173h5l1 6h-5Z" />
-      {who === 'white_collar' && <><path fill="#393d49" d="M28-182Q22-200 2-198-24-196-24-172-22-154-12-148L-2-160Q0-176 14-182Z" /><path fill="#d6dade" d="M26-184Q20-196 8-197L-2-190Q10-190 16-183Z" /></>}
-      {who === 'student' && <><g fill="#b57956"><circle cx="-4" cy="-196" r="15" /><circle cx="12" cy="-196" r="12" /><circle cx="-12" cy="-176" r="14" /><circle cx="23" cy="-189" r="8" /><circle cx="-6" cy="-162" r="9" /></g><path fill="none" stroke="#34383f" strokeWidth="6" d="M-16-146Q0-134 18-142" /><rect x="-12" y="-154" width="13" height="19" rx="6" fill="#c4b26b" /></>}
-      {(who === 'neet' || !who) && <><path fill="#c0ae73" d="M30-182 22-184 26-190 16-186 4-182 0-170-4-158-14-152Q-24-160-22-172L-34-176-22-184-28-198-12-194-6-210 4-198 18-208 18-196 34-198Z" /><path fill="#e6e0d1" d="M-30-146Q-14-156 6-146L20-142Q16-126 2-128L-26-132Q-36-138-30-146Z" /><circle cx="22" cy="-170" r="6.500" fill="#93c7d3" fillOpacity=".4" stroke="#363942" strokeWidth="3" /><path stroke="#363942" strokeWidth="3" d="M16-171H4" /></>}
+      {who === 'white_collar' && <><path fill="#4d4038" d="M29-182Q24-200 4-199-20-198-20-176L-16-158-4-152 0-168 8-180Q18-180 29-182Z" /><path fill="#a3a19a" d="M-8-172 2-174 0-160-6-154Z" /><path fill="#a34a50" d="M14-146 22-144 26-112 18-108Z" /></>}
+      {who === 'student' && <><g fill="#b06f4a"><circle cx="-4" cy="-196" r="15" /><circle cx="12" cy="-196" r="12" /><circle cx="-12" cy="-176" r="14" /><circle cx="23" cy="-189" r="8" /></g><path fill="none" stroke="#34383f" strokeWidth="6" d="M-14-146Q0-134 18-142" /></>}
+      {(who === 'neet' || !who) && <><path fill="#6b5a45" d="M29-180Q22-196 4-194L-6-180-4-150 6-146 4-166 12-182Z" /><path fill="#6b5a45" d="M28-160 26-148 16-144 6-150 14-156Z" opacity=".7" /><path fill="none" stroke="#2a2d2f" strokeWidth="6" d="M0-168Q-6-214 16-208" /><rect x="-8" y="-182" width="14" height="22" rx="6" fill="#5f8f86" /><path fill="none" stroke="#2a2d2f" strokeWidth="2.500" d="M0-162Q8-146 26-150" /><path fill="none" stroke="#2a2d2f" strokeWidth="3" d="M30-176H17V-165H29M17-172H4" /></>}
+      {who === 'bro' && <><path fill="#3a302a" d="M30-183Q24-199 4-198-20-196-19-172L-10-156-2-160 0-176Q14-186 30-183Z" /><path fill="#1f2326" d="M31-177 14-176 15-167Q22-162 29-168Z" /><path stroke="#c2a45c" strokeWidth="3" d="M31-177 0-174" /><path fill="none" stroke="#c2a45c" strokeWidth="4" d="M-2-146Q12-128 20-142" /><path fill="#dfe2dd" d="M0-170h5l1 14h-4Z" /></>}
+      {who === 'artist' && <><path fill="#2b2c33" d="M28-180Q18-198-4-194L-14-176-12-148Q0-142 4-154L2-174Q14-184 28-180Z" /><path fill="#8f4247" d="M32-186Q28-206 2-208-30-210-34-190-32-182-18-184 8-196 32-186Z" /><path fill="#ab5d5e" d="M-34-190Q-30-210 2-208-14-202-18-184-32-182-34-190Z" /><path fill="#8f4247" d="M-14-148Q4-134 22-146L22-138Q4-124-16-138Z" /></>}
       <path fill={jacket[1]} d="M-4-136 12-138 50-104 60-96 54-86 40-90 0-112Z" />
       <path fill="#d08140" d="M12-138 50-104 60-96 59-94 48-101 10-135Z" />
       <path fill={skin[0]} d="M56-98 68-96 72-88 60-85 54-88Z" />
@@ -286,6 +291,8 @@ const Prop = ({ who }: { who: View['classId'] }) =>
     <g transform={`translate(330 ${GROUND})`}><path fill="#0d1418" d="M-34-48H34v-8H-34ZM-4-48H4v28H-4ZM-28-6-4-22H4L28-6v6H20L4-12H-4L-20 0h-8ZM-40-112h10l6 60h-10Z" /></g>
   ) : who === 'student' ? (
     <g transform={`translate(330 ${GROUND})`}><path fill="#2b3841" d="M-40 0v-13H34V0Z" /><path fill="#1c272e" d="M-34-13v-13H38v13Z" /><path fill="#33424b" d="M-42-26v-13H30v13Z" /><path fill="#1c272e" d="M-34-39v-13H34v13Z" /></g>
+  ) : who === 'artist' ? (
+    <g transform={`translate(330 ${GROUND})`}><path fill="#5a4634" d="M-36-50H36v-8H-36ZM-28-50h7L-30 0h-7ZM21-50h7L37 0h-7ZM-28-24H28v5H-28Z" /></g>
   ) : (
     <g transform={`translate(330 ${GROUND})`}><path fill="#1a242b" d="M-46 0v-34q2-18 20-18H22q16 2 16 18V0Z" /></g>
   );

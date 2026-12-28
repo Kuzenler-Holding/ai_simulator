@@ -40,6 +40,8 @@ export function jobOf(s: GameState): string {
   if (s.classId === 'white_collar' && !has('laid_off')) return s.radar >= 70 ? 'Office job, on the list' : s.radar >= 40 ? 'Office job, being watched' : 'Office job, safe for now';
   if (has('junior_job')) return 'Junior developer';
   if (s.classId === 'student' && !has('graduated')) return 'Student';
+  if (s.classId === 'bro') return own ? 'Founder, allegedly' : s.stats.hype >= 25 ? 'Paid opinions' : 'Off the air';
+  if (s.classId === 'artist') return own ? 'Artist with a side job' : s.qi < 8 ? 'Illustrator' : 'Illustrator, rarely paid';
   if (own) return 'Self-employed';
   return s.classId === 'white_collar' ? 'Laid off' : s.classId === 'student' ? 'Graduate, no job' : 'No job';
 }

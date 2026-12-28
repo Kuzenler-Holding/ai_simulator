@@ -3,7 +3,7 @@ import type { CharacterClassId } from '../types/game';
 import type { Mood } from './Cast';
 
 /**
- * The three player characters, for the first screen. Same light as Cast.tsx (from the left, flat tones),
+ * The player characters, for the first screen. Same light as Cast.tsx (from the left, flat tones),
  * but drawn with curves and bigger eyes, because this is where somebody decides to like them.
  * No backdrop. The face is one builder; hair, clothes and small disasters are what tells them apart.
  */
@@ -16,6 +16,8 @@ interface Skin { base: string; lit: string; shade: string; deep: string; line: s
 const WARM: Skin = { base: '#ccab90', lit: '#dabea3', shade: '#b18c74', deep: '#8e6c5b', line: '#4f3933', blush: '#c38b78', lip: '#a0655f' };
 const BROWN: Skin = { base: '#8b6a53', lit: '#a47d5f', shade: '#715342', deep: '#573f32', line: '#30221d', blush: '#9e6957', lip: '#6a4740' };
 const PALE: Skin = { base: '#ddc9b6', lit: '#ead7c8', shade: '#c4a594', deep: '#a18071', line: '#52403c', blush: '#d09d90', lip: '#ad7d75' };
+const TAN: Skin = { base: '#c4906a', lit: '#d9a981', shade: '#a06f50', deep: '#7c5139', line: '#3d261d', blush: '#bb7458', lip: '#96584a' };
+const OLIVE: Skin = { base: '#d8b594', lit: '#e8ccb0', shade: '#b68e70', deep: '#8f6a52', line: '#443029', blush: '#c98a73', lip: '#a35f56' };
 
 /* ---------- the face ---------- */
 interface Look { id: string; s: Skin; mood: Mood; iris: string; brow: string; browW?: number; /** 0 shut .. 1 wide */ open: number; lash?: boolean; bags?: boolean; size?: number; cocked?: boolean; age?: boolean }
@@ -94,96 +96,149 @@ function Mouth({ s, mood, id }: { s: Skin; mood: Mood; id: string }) {
   </>;
 }
 
-/* ---------- the players ---------- */
+/* ---------- the players: five people you have already met ---------- */
 const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
-  /** Forty tabs, one bun, held up by a pencil since 8 a.m. */
+  /** Tie, lanyard, coffee. Slept in March. */
   white_collar: (mood) => {
-    const H = '#3c404b', HL = '#545969', HD = '#2d3039', SH = '#c3cfd6', SM = '#a8b8c1', SD = '#8798a5';
+    const H = '#4d4038', HL = '#6a5a4e', HD = '#352c27', G = '#a3a19a', SH = '#d3dade', SM = '#b3bec4', SD = '#8a979f';
     return <>
-      {/* bun and pencil */}
-      {f(H, 'M176 62C160 30 184 2 214 6C246 2 264 30 252 54C250 80 214 92 192 80Z')}{f(HL, 'M184 50C178 26 196 12 214 14C200 22 194 36 198 52Z')}{f(HD, 'M252 54C250 80 214 92 192 80C222 78 238 58 238 30C250 34 256 44 252 54Z')}
-      {l(H, 5, 'M246 22Q262 14 268 18')}{l(H, 5, 'M250 68Q266 74 270 88')}
-      {/* the pencil goes in one side and out the other */}
-      <g transform="translate(8 4) rotate(-24 214 44)">{f('#bba366', 'M160 40H262V50H160Z')}{f('#9a8253', 'M160 46H262V50H160Z')}{f('#cc959c', 'M262 39h11q3 0 3 3v6q0 3-3 3h-11Z')}{f('#b5bbc1', 'M255 39h8v12h-8Z')}{f('#cebfaa', 'M160 40L144 45 160 50Z')}{f(HD, 'M150 43 144 45 150 47Z')}</g>
-      {f(H, 'M196 26Q222 20 236 44Q232 66 206 68Q190 48 196 26Z')}{l(HL, 3, 'M202 60Q222 52 224 30')}
-      {/* hair behind */}
-      {f(HD, 'M92 128C82 60 122 40 160 42C206 40 230 70 224 132C226 168 222 190 214 206L200 150H106L98 196C90 176 92 150 92 128Z')}
+      {f(HD, 'M94 134C86 74 116 44 160 44C206 44 230 76 220 136L212 168H102Z')}
       <Neck s={WARM} />
-      {/* shirt */}
-      {f(SM, 'M18 340C22 296 44 276 84 266L128 252Q156 286 190 252L236 266C276 276 298 298 302 340Z')}{f(SH, 'M18 340C22 296 44 276 84 266L112 256Q96 296 98 340Z')}{f(SD, 'M302 340C298 298 276 276 236 266L214 259Q238 296 236 340Z')}
-      {f(WARM.shade, 'M130 250Q156 262 184 250L158 292Z')}
-      {/* tie at half mast */}
-      {f('#a86770', 'M142 284H172L167 302H148Z')}{f('#915c64', 'M148 302H167L182 340H136Z')}{f('#784b53', 'M160 302H167L182 340H165Z')}{l('#be888f', 4, 'M147 326L166 312')}
-      {/* collar, open */}
-      {f('#d3d7d2', 'M126 246L104 262Q110 288 128 300L152 280Q134 268 126 246Z')}{f('#bac6cd', 'M190 246L212 262Q206 288 188 300L162 280Q182 268 190 246Z')}
+      {f(SM, 'M8 340C12 292 40 272 84 262L128 250Q156 286 190 250L236 262C282 272 308 294 312 340Z')}{f(SH, 'M8 340C12 292 40 272 84 262L112 254Q92 296 92 340Z')}{f(SD, 'M312 340C308 294 282 272 236 262L214 256Q242 296 242 340Z')}
+      {f(WARM.shade, 'M132 250Q156 262 184 250L158 290Z')}
+      {/* tie, given up at lunch */}
+      <g transform="rotate(5 158 290)">{f('#a34a50', 'M143 282H173L168 301H148Z')}{f('#8a3c44', 'M148 301H168L180 344H138Z')}{f('#6c2d36', 'M161 301H168L180 344H166Z')}{l('#c07a78', 4, 'M147 322L168 308M150 338L174 322')}</g>
+      {f('#e2e5e3', 'M126 244L104 260Q110 288 130 302L152 280Q134 268 126 244Z')}{f('#bcc6ca', 'M190 244L212 260Q206 288 186 302L162 280Q182 268 190 244Z')}
       {/* lanyard */}
-      {l('#386965', 7, 'M124 296Q112 306 96 312')}{l('#46827c', 7, 'M100 262Q96 290 90 312')}{f('#d3d7d2', 'M68 306h46q4 0 4 4v30H64v-30q0-4 4-4Z')}{f('#be7d6e', 'M68 306h46q4 0 4 4v7H64v-7q0-4 4-4Z')}<circle cx="80" cy="330" r="6.500" fill={WARM.base} />{l('#96a2a8', 3, 'M93 327H110M93 334H106')}
-      <Face id="wc" s={WARM} mood={mood} iris="#547470" brow={HD} browW={7} open={0.72} lash bags cocked age>
-        {f('#beaa6e', `M${X + 62} 172a5 5 0 1 0 .1 0Z`)}
+      {l('#4d7d7a', 7, 'M102 260Q94 288 80 310')}{l('#3b6361', 7, 'M118 292Q104 304 84 312')}{f('#dcdfda', 'M52 306h50q4 0 4 4v30H48v-30q0-4 4-4Z')}{f('#a8604c', 'M52 306h50q4 0 4 4v7H48v-7q0-4 4-4Z')}<circle cx="65" cy="330" r="6.500" fill={WARM.base} />{l('#8e9a9e', 3, 'M78 327H96M78 334H91')}
+      <Face id="wc" s={WARM} mood={mood} iris="#5d6f63" brow={HD} browW={8} open={0.62} bags age>
+        {f('#6d6058', 'M100 172Q108 208 130 226Q156 242 184 226Q206 208 215 172Q222 214 188 236Q156 254 124 236Q92 214 100 172Z', 0.2)}{f('#6d6058', 'M134 192Q156 180 180 191L176 197Q156 188 138 198Z', 0.22)}
       </Face>
-      {/* hair in front: swept to one side, with the streak she earned */}
-      {f(H, 'M96 132C84 70 122 38 160 40C208 38 232 76 220 130C216 108 204 92 184 84C160 106 118 98 104 110C98 116 96 124 96 132Z')}
-      {f(HL, 'M100 104C102 68 128 48 156 46C134 58 120 78 116 100Q106 104 100 112Z')}{f(HD, 'M184 84C204 92 216 108 220 130C228 90 212 56 184 46C200 60 200 74 184 84Z')}
-      {f('#d3d7db', 'M150 41C128 50 114 72 112 102Q128 98 142 97C138 74 150 54 172 42Q160 39 150 41Z')}{f('#b5bbc1', 'M172 42C150 54 138 74 142 97Q148 97 153 96C150 76 160 56 180 45Z')}
-      {l(H, 5, 'M98 124Q88 156 96 186')}{l(H, 4, 'M219 126Q228 158 217 184')}
+      {/* a sensible side parting, one strand has resigned */}
+      {f(H, 'M97 138C84 78 116 42 162 42C208 42 232 80 217 138L210 116Q206 98 192 92C164 98 138 92 122 78Q104 98 102 118Z')}
+      {f(HL, 'M122 78C124 60 146 48 176 46C206 50 220 68 222 88C200 60 160 58 122 78Z')}{f(G, 'M97 138Q93 118 98 104L104 110 102 122ZM217 138Q221 118 217 104L211 110 210 122Z')}
+      {l(HD, 3, 'M122 78Q146 92 184 90')}{l(H, 5, 'M150 46Q148 26 162 20')}{l(H, 4, 'M160 46Q166 32 176 32')}
+      {/* the coffee holds him up, not the other way round */}
+      <g>{l('#d3d7d2', 4, 'M250 246Q242 236 250 226T250 206', 0.5)}{l('#d3d7d2', 4, 'M270 248Q262 238 270 228T270 212', 0.35)}
+        {f('#d9d6c9', 'M230 268H292L284 340H238Z')}{f('#b5b2a6', 'M268 268H292L284 340H264Z')}{f('#75594a', 'M232 286H290L287 316H235Z')}{f('#5d463b', 'M267 286H290L287 316H265Z')}{f('#3c4144', 'M226 256H296Q299 256 299 260V270H223V260Q223 256 226 256Z')}
+        {f(WARM.base, 'M218 298Q214 286 226 286H256Q264 288 262 296L260 334Q258 340 250 340H224Z')}{l(WARM.shade, 2.6, 'M224 300H260M224 313H260M225 326H258')}</g>
     </>;
   },
 
-  /** Three essays due, none of them started. */
+  /** Backpack, headphones, three essays due and none of them started. */
   student: (mood) => {
-    const C = '#af7b5b', CL = '#bf9571', CD = '#8c614e', HO = '#5e7fa8', HL = '#7a9abe', HD = '#4d6483';
+    const C = '#b06f4a', CL = '#cb8e66', CD = '#824c35', HO = '#5f7c9b', HL = '#7f9ab4', HD = '#435a74', B = '#9a8a4e', BD = '#74683b';
     const curl = (c: string, list: number[][]) => list.map(([x, y, r]) => <circle key={`${x}.${y}`} cx={x} cy={y} r={r} fill={c} />);
     return <>
-      {/* hair behind */}
-      {curl(CD, [[232, 74, 32], [250, 114, 30], [244, 154, 28], [222, 184, 22], [204, 46, 30]])}
-      {curl(C, [[80, 76, 32], [62, 116, 30], [68, 156, 28], [90, 184, 22], [116, 44, 32], [160, 32, 32], [200, 48, 28], [228, 82, 26], [234, 124, 24]])}
-      {f(C, 'M84 70H214V160H84Z')}
-      {l(CL, 7, 'M44 128Q32 112 46 98')}{l(CL, 7, 'M58 88Q50 66 68 54')}{l(CL, 7, 'M96 34Q106 18 124 20')}{l(CL, 7, 'M50 170Q42 158 48 148')}{l(CL, 7, 'M144 12Q156 5 168 8')}
-      {/* hood */}
+      {/* the backpack, heavier than the degree */}
+      {f(BD, 'M50 236Q44 214 70 212H250Q276 214 270 236L282 340H38Z')}{f(B, 'M50 236Q44 214 70 212H104Q90 270 92 340H38Z')}
+      {curl(CD, [[232, 74, 32], [250, 114, 30], [240, 150, 24], [204, 46, 30]])}
+      {curl(C, [[80, 76, 32], [62, 116, 30], [72, 152, 24], [116, 44, 32], [160, 32, 32], [200, 48, 28], [228, 82, 26], [234, 122, 24]])}
+      {f(C, 'M84 70H214V150H84Z')}
+      {l(CL, 7, 'M44 128Q32 112 46 98')}{l(CL, 7, 'M58 88Q50 66 68 54')}{l(CL, 7, 'M96 34Q106 18 124 20')}{l(CL, 7, 'M144 12Q156 5 168 8')}
       {f(HD, 'M92 224Q54 240 52 278Q156 312 264 276Q258 238 220 222Z')}
       <Neck s={BROWN} />
       {f(HO, 'M16 340C20 296 48 278 90 266Q156 318 226 266C268 278 298 298 302 340Z')}{f(HL, 'M16 340C20 296 48 278 90 266Q98 274 108 280Q86 304 86 340Z')}{f(HD, 'M302 340C298 298 268 278 226 266Q218 274 208 280Q236 306 236 340Z')}
-      {l('#d3d7d2', 6, 'M130 300Q126 318 130 336')}{l('#d3d7d2', 6, 'M182 300Q188 314 184 328')}
-      <Face id="st" s={BROWN} mood={mood} iris="#554439" brow={CD} browW={8} open={1} size={1.1}>
+      {l('#d3d7d2', 6, 'M136 300Q132 318 136 336')}{l('#d3d7d2', 6, 'M178 300Q184 314 180 328')}
+      {/* straps */}
+      {f(B, 'M76 262L104 262Q92 300 96 340H62Q60 300 76 262Z')}{f(BD, 'M210 262L240 262Q256 300 254 340H220Q222 300 210 262Z')}{f('#d3d7d2', 'M66 308h30v9H66ZM222 308h32v9h-32Z', 0.75)}
+      <circle cx="80" cy="288" r="9" fill="#a8604c" />{l('#d3d7d2', 2.5, 'M76 290Q80 294 84 290M77 285v1M83 285v1')}
+      <Face id="st" s={BROWN} mood={mood} iris="#5b3a26" brow={CD} browW={8} open={1} size={1.1}>
         {[[-42, 168], [-34, 172], [-39, 176], [36, 168], [43, 173], [34, 176]].map(([x, y]) => <circle key={`${x}.${y}`} cx={X + x} cy={y} r="1.800" fill={BROWN.deep} />)}
       </Face>
-      {/* fringe */}
       {curl(C, [[106, 88, 20], [132, 78, 21], [162, 74, 22], [192, 80, 21], [213, 98, 17]])}{l(CL, 6, 'M92 86Q92 74 104 72')}{l(CL, 6, 'M118 70Q124 60 136 62')}{l(CL, 6, 'M150 62Q158 54 170 58')}
-      {l(CD, 3, 'M118 100Q130 104 136 94')}{l(CD, 3, 'M150 96Q164 100 170 88')}{l(CD, 3, 'M186 100Q198 102 202 92')}{l(CD, 3, 'M96 50Q106 40 118 46')}{l(CD, 3, 'M152 28Q164 20 176 30')}{l(CD, 3, 'M56 124Q62 136 74 132')}
-      {/* pen behind the ear */}
-      <g transform="translate(212 134) rotate(-24)">{f('#d3d7d2', 'M0-5H52V5H0Z')}{f('#bec4ca', 'M0 1H52V5H0Z')}{f('#bf7177', 'M46-6H76Q80 0 76 6H46Z')}{f('#373b41', 'M0-5-12 0 0 5Z')}</g>
-      {/* headphones, off duty */}
-      {l('#373b41', 13, 'M92 254Q156 310 222 254')}{l('#5a5f68', 4, 'M100 256Q156 302 212 256')}
-      <g transform="rotate(12 86 242)"><rect x="66" y="212" width="40" height="58" rx="17" fill="#373b41" /><rect x="60" y="217" width="26" height="48" rx="12" fill="#beae6f" /><rect x="65" y="224" width="9" height="30" rx="4.500" fill="#d3d7d2" opacity=".65" /></g>
-      <g transform="rotate(-12 228 242)"><rect x="208" y="212" width="40" height="58" rx="17" fill="#373b41" /><rect x="228" y="217" width="26" height="48" rx="12" fill="#a28f54" /></g>
+      {l(CD, 3, 'M118 100Q130 104 136 94')}{l(CD, 3, 'M150 96Q164 100 170 88')}{l(CD, 3, 'M186 100Q198 102 202 92')}{l(CD, 3, 'M96 50Q106 40 118 46')}{l(CD, 3, 'M152 28Q164 20 176 30')}
+      <g transform="translate(212 134) rotate(-24)">{f('#c4a358', 'M0-5H54V5H0Z')}{f('#9c7f42', 'M0 1H54V5H0Z')}{f('#c08584', 'M54-5H64Q67 0 64 5H54Z')}{f('#2f3336', 'M0-5-12 0 0 5Z')}</g>
+      {l('#34383f', 13, 'M92 254Q156 310 222 254')}{l('#5a616b', 4, 'M100 256Q156 302 212 256')}
+      <g transform="rotate(12 86 242)"><rect x="66" y="212" width="40" height="58" rx="17" fill="#34383f" /><rect x="60" y="217" width="26" height="48" rx="12" fill="#a8604c" /></g>
+      <g transform="rotate(-12 228 242)"><rect x="208" y="212" width="40" height="58" rx="17" fill="#34383f" /><rect x="228" y="217" width="26" height="48" rx="12" fill="#85483a" /></g>
     </>;
   },
 
-  /** His majesty of the ground floor and below. */
+  /** Hood up, headset on, blinds down. */
   neet: (mood) => {
-    const B = '#bbab76', BL = '#cdc296', BD = '#948259', R = '#795c89', RL = '#9673a9', RD = '#5a4469', FUR = '#e2ddd0', FD = '#c0bec6';
+    const H = '#6b5a45', HL = '#8a765b', HD = '#483b2d', K = '#4c5148', KL = '#666c60', KD = '#343831';
     return <>
-      {/* the blanket, worn as intended */}
-      {f(R, 'M-8 340C-4 270 40 216 98 204H214C276 216 322 270 328 340Z')}{f(RL, 'M-8 340C-4 270 40 216 98 204Q58 262 56 340Z')}{f(RD, 'M328 340C322 270 276 216 214 204Q262 262 262 340Z')}
-      {/* hair behind */}
-      {f(BD, 'M92 136C78 96 96 60 156 58C216 58 238 96 222 140L210 178H104Z')}
+      {/* hood */}
+      {f(KD, 'M60 262C34 160 52 34 156 30C264 34 282 160 256 262Z')}{f(K, 'M60 262C34 160 52 34 156 30Q100 60 84 130Q76 200 92 262Z')}{f(KL, 'M58 190C46 110 74 44 140 32Q90 66 72 126Q64 160 64 196Z')}
+      {f('#23261f', 'M84 250C70 170 76 62 158 58C240 62 244 170 230 250Z')}
       <Neck s={PALE} />
-      {f('#393c44', 'M96 340 112 262Q156 296 202 262L222 340Z')}{f('#4a4d58', 'M96 340 112 262Q120 270 128 274L122 340Z')}{l('#77b8c3', 5, 'M146 316h8v8h8v-8h8')}
-      <Face id="ne" s={PALE} mood={mood} iris="#6c7b9f" brow={BD} browW={7} open={0.82} bags size={1.04}>
-        {[[-22, 208], [-15, 216], [-6, 221], [5, 222], [15, 218], [23, 210], [-26, 200], [27, 201]].map(([x, y]) => <circle key={x} cx={X + x} cy={y} r="1.300" fill={PALE.deep} opacity=".45" />)}
+      {f(K, 'M-4 340C0 284 36 262 84 246Q156 312 232 246C284 262 316 286 320 340Z')}{f(KL, 'M-4 340C0 284 36 262 84 246Q90 254 98 262Q68 296 70 340Z')}{f(KD, 'M320 340C316 286 284 262 232 246Q226 254 218 262Q250 296 250 340Z')}
+      {/* the stain has a name by now */}
+      {f('#a8743a', 'M206 300q14-6 20 6t-4 16q-6 8-14 1t-10-10 8-13Z', 0.75)}<circle cx="232" cy="330" r="4" fill="#a8743a" opacity=".7" />
+      {l('#c3c6bb', 5, 'M134 296Q130 316 134 336')}{l('#c3c6bb', 5, 'M182 296Q188 310 184 324')}
+      {/* long hair that has seen no shower */}
+      {f(HD, 'M98 100Q84 160 92 214L112 204 106 130ZM216 100Q232 160 222 216L204 204 210 130Z')}
+      <Face id="ne" s={PALE} mood={mood} iris="#5d6b86" brow={HD} browW={8} open={0.7} bags size={1.04}>
+        {/* a beard, in places */}
+        {f(H, 'M102 176Q108 206 128 222Q156 244 186 222Q206 206 213 176Q214 214 186 234Q156 250 126 234Q98 214 102 176Z', 0.62)}{f(H, 'M136 194Q146 186 155 190Q166 186 178 194Q166 192 156 194Q146 192 136 194Z', 0.55)}{l(HD, 2, 'M142 222v8M152 226v9M162 226v9M172 222v8', 0.55)}
       </Face>
-      {/* a crown, if you squint: it slept badly */}
-      {f(B, 'M92 142C82 122 78 108 84 92C70 90 60 80 54 66C68 72 78 70 84 66C80 48 84 32 74 16C96 22 110 34 118 46C124 28 138 14 158 6C154 22 160 34 168 42C180 26 198 18 220 20C208 32 208 44 212 54C228 50 242 54 256 66C240 68 232 76 230 88C236 108 230 126 222 142C222 122 214 108 200 98C190 108 176 112 164 110C168 102 168 96 166 90C152 108 128 112 108 108C98 116 94 128 92 142Z')}
-      {f(BL, 'M84 66C80 48 84 32 74 16C96 22 110 34 118 46C102 56 94 72 96 92C88 84 84 76 84 66ZM118 46C124 28 138 14 158 6C154 22 160 34 168 42C146 44 132 58 126 78C118 68 116 56 118 46Z')}
-      {f(BD, 'M212 54C228 50 242 54 256 66C240 68 232 76 230 88C236 108 230 126 222 142C222 122 214 108 200 98C212 86 216 70 212 54Z')}{l(BD, 3, 'M166 90Q172 74 190 62')}{l(BD, 3, 'M108 108Q122 98 130 84')}
-      {/* round glasses, a screen in each */}
-      {[X - 29, X + 29].map((x) => <g key={x}><circle cx={x} cy="150" r="25" fill="#95c3ce" opacity=".12" />{f('#d3d7d2', `M${x - 15} 137L${x - 5} 131 ${x - 15} 153 ${x - 20} 150Z`, 0.6)}{f('#d3d7d2', `M${x} 130L${x + 5} 130 ${x - 11} 163 ${x - 14} 160Z`, 0.28)}<circle cx={x} cy="150" r="25" fill="none" stroke="#393c44" strokeWidth="6" /></g>)}
-      {l('#393c44', 6, `M${X - 5} 147Q${X} 142 ${X + 5} 147`)}{l('#393c44', 6, `M${X + 54} 146L${X + 64} 142`)}
-      {/* fleece as ermine */}
-      {f(FUR, 'M100 200C70 206 52 226 56 250C48 268 60 290 78 298C88 316 112 318 126 306Q146 300 148 290C126 276 110 250 108 226Q108 210 100 200Z')}{f(FD, 'M214 200C246 206 264 226 260 250C268 268 256 290 238 298C228 316 204 318 188 306Q168 300 164 290C188 276 204 250 206 226Q206 210 214 200Z')}
-      {['M76 226q8-2 6 14q-10-2-6-14Z', 'M70 260q9-1 6 15q-10-3-6-15Z', 'M94 252q8 0 7 15q-10-3-7-15Z', 'M98 288q9-1 6 14q-10-2-6-14Z', 'M236 226q8 2 3 14q-9-4-3-14Z', 'M246 262q8 2 2 15q-9-5-2-15Z', 'M218 254q8 1 4 15q-10-4-4-15Z', 'M214 288q9 1 3 14q-9-3-3-14Z'].map((d) => <g key={d}>{f('#393c44', d)}</g>)}
-      {/* chip clip, worn as a brooch */}
-      <rect x="126" y="284" width="60" height="17" rx="5" fill="#be756e" /><rect x="126" y="294" width="60" height="7" rx="3.500" fill="#905d58" /><rect x="146" y="273" width="20" height="14" rx="4" fill="#c69185" />
+      {f(H, 'M94 150C82 96 108 66 156 64C206 66 230 96 219 150Q214 122 200 104Q196 118 186 126Q184 110 176 100Q166 118 146 124Q148 110 144 100Q128 124 108 124Q98 134 94 150Z')}{f(HL, 'M100 116Q104 78 146 68Q122 84 118 116Q108 120 100 116Z')}{l(HD, 3, 'M144 100Q148 86 158 78')}{l(HD, 3, 'M176 100Q180 88 190 84')}
+      {/* glasses with the screen in them */}
+      {[X - 29, X + 29].map((x) => <g key={x}><rect x={x - 25} y="130" width="50" height="38" rx="9" fill="#93c7d3" opacity=".2" />{f('#cfe6e6', `M${x - 19} 136h20l-11 26h-9Z`, 0.42)}<rect x={x - 25} y="130" width="50" height="38" rx="9" fill="none" stroke="#2a2d2f" strokeWidth="6" /></g>)}
+      {l('#2a2d2f', 6, `M${X - 5} 144Q${X} 140 ${X + 5} 144`)}{f('#d9d6c9', `M${X - 7} 137h14v11h-14Z`)}
+      {/* headset over the hood */}
+      {l('#2a2d2f', 13, 'M66 150C62 20 252 20 248 150')}{l('#5a616b', 4, 'M78 96C96 38 170 28 206 52')}
+      <rect x="48" y="126" width="34" height="62" rx="15" fill="#2a2d2f" /><rect x="44" y="136" width="20" height="42" rx="9" fill="#5f8f86" /><rect x="232" y="126" width="34" height="62" rx="15" fill="#2a2d2f" /><rect x="250" y="136" width="20" height="42" rx="9" fill="#456a64" />
+      {l('#2a2d2f', 5, 'M64 184Q70 226 112 216')}<rect x="106" y="208" width="24" height="13" rx="6.500" fill="#2a2d2f" />
+      {/* dinner */}
+      <g transform="rotate(-9 60 300)">{f('#a8604c', 'M24 268H104L100 344H28Z')}{f('#85483a', 'M78 268H104L100 344H80Z')}{f('#d9d6c9', 'M24 262l8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6v12H24Z')}<circle cx="62" cy="306" r="17" fill="#c4a358" />{l('#8a6c30', 3, 'M52 304q10-9 20 0M54 313q8 5 16 0')}</g>
+    </>;
+  },
+
+  /** Three weeks ago he was a genius. He still talks like one. */
+  bro: (mood) => {
+    const H = '#3a302a', HL = '#5d4d42', V = '#3d4750', VL = '#566370', VD = '#2a3138', SH = '#a9bccb', SD = '#7b91a3', GO = '#c2a45c', GD = '#8f7638', T = TAN;
+    return <>
+      {f('#241e1a', 'M96 138C88 82 114 50 158 48C204 50 226 82 218 138L210 160H104Z')}
+      <Neck s={T} />
+      {f(SH, 'M6 340C10 290 40 270 86 260L126 250Q156 330 192 250L234 260C282 270 310 292 314 340Z')}{f(SD, 'M314 340C310 292 282 270 234 260L212 254Q252 296 252 340Z')}
+      {f(T.base, 'M130 250Q156 266 188 250L160 326Z')}{f(T.shade, 'M160 258Q176 256 188 250L160 326Z')}
+      {/* the vest. Of course there is a vest */}
+      {f(V, 'M62 268L100 254Q106 304 148 340H54Q50 300 62 268Z')}{f(VL, 'M62 268L82 260Q76 300 84 340H54Q50 300 62 268Z')}{f(VD, 'M256 266L216 254Q212 304 172 340H266Q268 300 256 266Z')}
+      {l(VL, 2.5, 'M60 292H116M56 314H128')}{l('#1e2429', 2.5, 'M204 292H260M190 314H264')}
+      {f('#cddae2', 'M124 242L100 254Q106 292 134 312L152 292Q130 268 124 242Z')}{f('#93a7b6', 'M192 242L216 254Q210 292 184 312L168 292Q188 268 192 242Z')}
+      {l(GD, 7, 'M124 264Q158 322 192 264')}{l(GO, 5, 'M124 262Q158 318 192 262')}<circle cx="158" cy="298" r="14" fill={GO} /><circle cx="158" cy="298" r="14" fill="none" stroke={GD} strokeWidth="3" />{l(GD, 3.5, 'M153 290V306M153 291H160Q165 294 160 298H153M160 298Q166 302 160 306H153')}
+      <Face id="br" s={T} mood={mood === 'neutral' ? 'pleased' : mood} iris="#54422f" brow="#2b2420" browW={9} open={0.85} cocked>
+        {/* jaw, sharpened */}
+        {f(T.shade, 'M100 178Q106 206 126 222L118 200ZM214 178Q208 206 188 222L196 200Z', 0.6)}
+      </Face>
+      {/* hair by the liter of gel */}
+      {f(H, 'M95 134C84 74 114 34 166 34C214 38 232 80 218 134Q216 108 204 96C172 84 134 84 108 98Q98 110 95 134Z')}{f(HL, 'M106 92C112 60 138 44 170 42C142 54 126 70 122 88ZM136 84C140 64 158 50 186 48C168 58 156 70 154 83ZM168 84C172 70 184 60 202 58C192 66 186 76 186 88Z')}
+      {/* sunglasses, indoors */}
+      {f('#1f2326', 'M98 134H214V146Q212 172 186 172Q164 172 160 148H152Q148 172 126 172Q100 172 98 146Z')}{f('#6f8b98', 'M104 140H146Q144 166 126 166Q106 166 104 146Z')}{f('#556d7a', 'M166 140H208V146Q206 166 186 166Q168 166 166 140Z')}{f('#c3d5da', 'M108 142H124L112 160Q105 154 108 142ZM172 142H186L175 160Q168 152 172 142Z', 0.6)}{f('#c2a45c', 'M98 132H214V138H98Z')}
+      {/* never off the phone */}
+      {f('#dfe2dd', 'M216 158q9-3 10 6t-5 11l3 18q-3 5-7 1l-3-22q-4-8 2-14Z')}
+      {/* he is live */}
+      <g>{l('#2a2d2f', 9, 'M300 344V292L270 270')}<g transform="rotate(-34 252 254)"><rect x="232" y="228" width="38" height="58" rx="18" fill="#2f3438" /><rect x="237" y="233" width="12" height="46" rx="6" fill="#5a646b" /><rect x="230" y="258" width="42" height="7" rx="3" fill={GO} /></g></g>
+    </>;
+  },
+
+  /** Paid in exposure since 2014. Something has now been trained on it. */
+  artist: (mood) => {
+    const H = '#2b2c33', HL = '#4a4d59', HD = '#1c1d22', R = '#8f4247', RL = '#ab5d5e', RD = '#672d34', A = '#7c7059', AD = '#5b5242', ST = '#d8d9d0', SB = '#3e4a5a', M = OLIVE;
+    return <>
+      {/* bob */}
+      {f(HD, 'M88 112Q70 176 84 220Q104 230 116 214V120H204V214Q216 230 234 218Q246 176 226 110Z')}{f(H, 'M88 112Q70 176 84 220Q100 228 110 218Q98 170 108 116Z')}
+      <Neck s={M} />
+      {/* stripes, because naturally */}
+      {f(ST, 'M20 340C24 294 50 276 92 264Q156 302 224 264C268 276 294 298 298 340Z')}{f('#adb0aa', 'M298 340C294 298 268 276 224 264L206 270Q236 300 236 340Z')}
+      {l(SB, 9, 'M50 288Q156 334 268 288')}{l(SB, 9, 'M32 310Q156 356 286 310')}{l(SB, 9, 'M24 332Q60 344 90 348M230 348Q266 342 296 332')}
+      {/* apron with the last ten years on it */}
+      {f(A, 'M104 302Q156 318 212 302L220 344H96Z')}{f(AD, 'M178 311Q198 308 212 302L220 344H182Z')}{l(A, 9, 'M108 304Q98 284 100 266')}{l(AD, 9, 'M208 304Q220 284 214 266')}
+      <circle cx="126" cy="326" r="6" fill="#6f9298" /><circle cx="138" cy="334" r="3.500" fill="#c2a45c" /><circle cx="190" cy="324" r="5" fill="#a8604c" />
+      {/* scarf */}
+      {f(R, 'M106 246Q156 282 206 244L214 262Q158 304 98 266Z')}{f(RD, 'M172 268Q194 262 206 244L214 262Q196 278 176 284Z')}{f(RD, 'M118 272L142 280L134 320L112 312Z')}{f(R, 'M112 270L130 276L120 314L102 306Z')}
+      <Face id="ar" s={M} mood={mood} iris="#4a3a2c" brow={HD} browW={6} open={0.95} lash size={1.08}>
+        {f('#6f9298', 'M194 178q12-6 16 2t-8 11-14-4 6-9Z', 0.9)}{l('#6f9298', 4, 'M206 192q2 7 0 10', 0.8)}<circle cx="176" cy="184" r="2" fill={M.deep} />
+      </Face>
+      {/* fringe, cut at home */}
+      {f(H, 'M94 150C84 96 112 70 158 70C206 70 230 98 220 150Q218 134 212 122L198 126 196 118 178 124 176 116 156 123 153 116 134 124 131 117 112 125Q100 132 94 150Z')}{f(HL, 'M104 112Q112 86 146 80Q124 92 120 114Z')}{l(HD, 2.5, 'M134 122V104M156 121V100M178 122V104')}
+      {/* the beret */}
+      {f(R, 'M78 92C60 58 104 18 172 22C240 24 266 62 244 88C232 100 218 92 206 92Q152 78 102 98Q86 104 78 92Z')}{f(RL, 'M78 92C60 58 104 18 172 22C122 32 96 58 98 98Q84 102 78 92Z')}{f(RD, 'M102 98Q152 78 206 92Q218 92 230 94L222 104Q156 88 98 110Z')}{l(RD, 7, 'M172 24Q170 12 178 6')}
+      <circle cx="93" cy="196" r="7" fill="#c2a45c" /><circle cx="220" cy="196" r="7" fill="#8f7638" />
+      {/* brushes, armed */}
+      <g transform="rotate(14 262 290)">{f('#a58a5c', 'M256 262H265V350H255Z')}{f('#aab2b4', 'M254 240H267V264H254Z')}{f('#6f9298', 'M253 242Q250 222 261 206Q271 222 268 242Z')}</g><g transform="rotate(-6 236 300)">{f('#7f6a48', 'M246 276H253V350H245Z')}{f('#8e9699', 'M244 258H255V278H244Z')}{f('#c2a45c', 'M243 260Q242 244 249 234Q257 244 256 260Z')}</g>
     </>;
   },
 };

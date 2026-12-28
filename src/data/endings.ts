@@ -62,6 +62,16 @@ export const GAME_OVERS: EndingDef[] = [
     epilogue: 'You work at your uncle\'s hardware store. You sort screws by length. No model can do this yet.',
   },
   {
+    id: 'bankrupt_bro', title: 'Rugged by the Rent', stamp: 'Liquidated', cast: 'guru',
+    text: 'It turns out the landlord does not accept conviction. They took the ring light, the microphone and the vest. The car was never yours to take.',
+    epilogue: 'You drive a bus now. You are never early and never late. The passengers say you have a great voice for it.',
+  },
+  {
+    id: 'bankrupt_artist', title: 'Exposure Is Not Currency', stamp: 'Unpaid', cast: 'client',
+    text: 'You offered the landlord a portrait. He showed you one he had made himself, on his phone. It had your light in it.',
+    epilogue: 'You paint walls now, one color at a time. A family has asked you to leave the corner where you got carried away.',
+  },
+  {
     id: 'family_eviction', title: 'The Living Room Verdict', stamp: 'Evicted', cast: 'mom',
     text: 'Everyone was already seated. There was tea. The television was off, and that was the bad sign. A job has been arranged for you in your uncle\'s warehouse.',
     epilogue: 'Your room is now Dad\'s "study." No one has ever seen him study.',

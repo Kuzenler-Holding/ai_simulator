@@ -35,7 +35,7 @@ export const ev = (
 });
 
 /** One buzz per answer, in the order of the answers. */
-export type BuzzMap = Record<string, [Buzz, Buzz, Buzz, Buzz]>;
+export type BuzzMap = Record<string, [Buzz, Buzz, Buzz, Buzz] | [Buzz, Buzz, Buzz]>;
 /** A stranger posts about it */
 export const x = (from: string, text: string, likes: string): Buzz => ({ kind: 'post', from, text, likes });
 /** Somebody you know writes to you */
