@@ -13,9 +13,9 @@ const f = (fill: string, d: string, o?: number) => <path fill={fill} d={d} opaci
 const l = (stroke: string, w: number, d: string, o?: number) => <path fill="none" stroke={stroke} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" d={d} opacity={o} />;
 
 interface Skin { base: string; lit: string; shade: string; deep: string; line: string; blush: string; lip: string }
-const WARM: Skin = { base: '#eab68c', lit: '#f7cda6', shade: '#cf9069', deep: '#a9694a', line: '#5a2f24', blush: '#e58a6c', lip: '#bd5a50' };
-const BROWN: Skin = { base: '#a8693f', lit: '#c2814f', shade: '#874e2e', deep: '#66371f', line: '#33170e', blush: '#c2603f', lip: '#7d3b2e' };
-const PALE: Skin = { base: '#f6d9c0', lit: '#ffeada', shade: '#dfae93', deep: '#b98169', line: '#5b3830', blush: '#f0a08c', lip: '#c9786c' };
+const WARM: Skin = { base: '#ccab90', lit: '#dabea3', shade: '#b18c74', deep: '#8e6c5b', line: '#4f3933', blush: '#c38b78', lip: '#a0655f' };
+const BROWN: Skin = { base: '#8b6a53', lit: '#a47d5f', shade: '#715342', deep: '#573f32', line: '#30221d', blush: '#9e6957', lip: '#6a4740' };
+const PALE: Skin = { base: '#ddc9b6', lit: '#ead7c8', shade: '#c4a594', deep: '#a18071', line: '#52403c', blush: '#d09d90', lip: '#ad7d75' };
 
 /* ---------- the face ---------- */
 interface Look { id: string; s: Skin; mood: Mood; iris: string; brow: string; browW?: number; /** 0 shut .. 1 wide */ open: number; lash?: boolean; bags?: boolean; size?: number; cocked?: boolean; age?: boolean }
@@ -39,12 +39,12 @@ function Eye({ x, flip, p }: { x: number; flip?: boolean; p: Look }) {
       {p.bags && l(s.shade, 2.6, `M-13 ${low + 6}Q0 ${low + 12} 13 ${low + 4}`, 0.7)}
       <g className="cast-blink">
         <clipPath id={clip}><path d={shape} /></clipPath>
-        {f('#fdfaf4', shape)}
+        {f('#dfddd4', shape)}
         <g clipPath={`url(#${clip})`}>
           <g transform={flip ? undefined : 'scale(-1 1)'}>
             <circle cx={flip ? -2 : 1} cy="-1" r="9.500" fill={p.iris} />
-            <circle cx={flip ? -2 : 1} cy="-1" r="5" fill="#15100f" />
-            <circle cx={flip ? -5 : -2} cy="-4.500" r="2.800" fill="#fff" />
+            <circle cx={flip ? -2 : 1} cy="-1" r="5" fill="#1f1f1f" />
+            <circle cx={flip ? -5 : -2} cy="-4.500" r="2.800" fill="#d3d7d2" />
           </g>
           {f(s.line, `M-18 -16H18V${top + 1}Q0 ${top + 1.5} -18 ${top + 5}Z`, 0.22)}
         </g>
@@ -85,7 +85,7 @@ function Mouth({ s, mood, id }: { s: Skin; mood: Mood; id: string }) {
   const x = X, y = 202;
   if (mood === 'pleased' && id !== 'wc') {
     const d = `M${x - 18} ${y - 4}Q${x} ${y + 3} ${x + 19} ${y - 6}Q${x + 14} ${y + 14} ${x} ${y + 14}T${x - 18} ${y - 4}Z`;
-    return <>{f(s.line, d)}{f('#fdfaf4', `M${x - 14} ${y - 2.5}Q${x} ${y + 3} ${x + 15} ${y - 4}Q${x + 13} ${y + 4} ${x} ${y + 5}T${x - 14} ${y - 2.5}Z`)}{f(s.lip, `M${x - 8} ${y + 11}Q${x} ${y + 6} ${x + 9} ${y + 10}Q${x + 4} ${y + 14} ${x} ${y + 14}T${x - 8} ${y + 11}Z`)}{l(s.shade, 2.6, `M${x - 6} ${y + 20}Q${x} ${y + 22} ${x + 7} ${y + 20}`)}</>;
+    return <>{f(s.line, d)}{f('#dfddd4', `M${x - 14} ${y - 2.5}Q${x} ${y + 3} ${x + 15} ${y - 4}Q${x + 13} ${y + 4} ${x} ${y + 5}T${x - 14} ${y - 2.5}Z`)}{f(s.lip, `M${x - 8} ${y + 11}Q${x} ${y + 6} ${x + 9} ${y + 10}Q${x + 4} ${y + 14} ${x} ${y + 14}T${x - 8} ${y + 11}Z`)}{l(s.shade, 2.6, `M${x - 6} ${y + 20}Q${x} ${y + 22} ${x + 7} ${y + 20}`)}</>;
   }
   const c = mood === 'worried' ? -6 : mood === 'pleased' ? 8 : 2; // how far the corners are up
   return <>
@@ -98,13 +98,13 @@ function Mouth({ s, mood, id }: { s: Skin; mood: Mood; id: string }) {
 const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
   /** Forty tabs, one bun, held up by a pencil since 8 a.m. */
   white_collar: (mood) => {
-    const H = '#2d3350', HL = '#46507a', HD = '#1d2138', SH = '#dcebf5', SM = '#b4cfe2', SD = '#86a8c4';
+    const H = '#3c404b', HL = '#545969', HD = '#2d3039', SH = '#c3cfd6', SM = '#a8b8c1', SD = '#8798a5';
     return <>
       {/* bun and pencil */}
       {f(H, 'M176 62C160 30 184 2 214 6C246 2 264 30 252 54C250 80 214 92 192 80Z')}{f(HL, 'M184 50C178 26 196 12 214 14C200 22 194 36 198 52Z')}{f(HD, 'M252 54C250 80 214 92 192 80C222 78 238 58 238 30C250 34 256 44 252 54Z')}
       {l(H, 5, 'M246 22Q262 14 268 18')}{l(H, 5, 'M250 68Q266 74 270 88')}
       {/* the pencil goes in one side and out the other */}
-      <g transform="translate(8 4) rotate(-24 214 44)">{f('#ffc53d', 'M160 40H262V50H160Z')}{f('#e09a1c', 'M160 46H262V50H160Z')}{f('#ff8c9b', 'M262 39h11q3 0 3 3v6q0 3-3 3h-11Z')}{f('#c9d0dd', 'M255 39h8v12h-8Z')}{f('#f7d9b0', 'M160 40L144 45 160 50Z')}{f(HD, 'M150 43 144 45 150 47Z')}</g>
+      <g transform="translate(8 4) rotate(-24 214 44)">{f('#bba366', 'M160 40H262V50H160Z')}{f('#9a8253', 'M160 46H262V50H160Z')}{f('#cc959c', 'M262 39h11q3 0 3 3v6q0 3-3 3h-11Z')}{f('#b5bbc1', 'M255 39h8v12h-8Z')}{f('#cebfaa', 'M160 40L144 45 160 50Z')}{f(HD, 'M150 43 144 45 150 47Z')}</g>
       {f(H, 'M196 26Q222 20 236 44Q232 66 206 68Q190 48 196 26Z')}{l(HL, 3, 'M202 60Q222 52 224 30')}
       {/* hair behind */}
       {f(HD, 'M92 128C82 60 122 40 160 42C206 40 230 70 224 132C226 168 222 190 214 206L200 150H106L98 196C90 176 92 150 92 128Z')}
@@ -113,25 +113,25 @@ const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
       {f(SM, 'M18 340C22 296 44 276 84 266L128 252Q156 286 190 252L236 266C276 276 298 298 302 340Z')}{f(SH, 'M18 340C22 296 44 276 84 266L112 256Q96 296 98 340Z')}{f(SD, 'M302 340C298 298 276 276 236 266L214 259Q238 296 236 340Z')}
       {f(WARM.shade, 'M130 250Q156 262 184 250L158 292Z')}
       {/* tie at half mast */}
-      {f('#e0475b', 'M142 284H172L167 302H148Z')}{f('#c73549', 'M148 302H167L182 340H136Z')}{f('#a3263b', 'M160 302H167L182 340H165Z')}{l('#f07a88', 4, 'M147 326L166 312')}
+      {f('#a86770', 'M142 284H172L167 302H148Z')}{f('#915c64', 'M148 302H167L182 340H136Z')}{f('#784b53', 'M160 302H167L182 340H165Z')}{l('#be888f', 4, 'M147 326L166 312')}
       {/* collar, open */}
-      {f('#fff', 'M126 246L104 262Q110 288 128 300L152 280Q134 268 126 246Z')}{f('#cfe0ec', 'M190 246L212 262Q206 288 188 300L162 280Q182 268 190 246Z')}
+      {f('#d3d7d2', 'M126 246L104 262Q110 288 128 300L152 280Q134 268 126 246Z')}{f('#bac6cd', 'M190 246L212 262Q206 288 188 300L162 280Q182 268 190 246Z')}
       {/* lanyard */}
-      {l('#0f8f83', 7, 'M124 296Q112 306 96 312')}{l('#19b5a5', 7, 'M100 262Q96 290 90 312')}{f('#fff', 'M68 306h46q4 0 4 4v30H64v-30q0-4 4-4Z')}{f('#ff6b4a', 'M68 306h46q4 0 4 4v7H64v-7q0-4 4-4Z')}<circle cx="80" cy="330" r="6.500" fill={WARM.base} />{l('#9fb4c2', 3, 'M93 327H110M93 334H106')}
-      <Face id="wc" s={WARM} mood={mood} iris="#3f8f84" brow={HD} browW={7} open={0.72} lash bags cocked age>
-        {f('#ffcf4a', `M${X + 62} 172a5 5 0 1 0 .1 0Z`)}
+      {l('#386965', 7, 'M124 296Q112 306 96 312')}{l('#46827c', 7, 'M100 262Q96 290 90 312')}{f('#d3d7d2', 'M68 306h46q4 0 4 4v30H64v-30q0-4 4-4Z')}{f('#be7d6e', 'M68 306h46q4 0 4 4v7H64v-7q0-4 4-4Z')}<circle cx="80" cy="330" r="6.500" fill={WARM.base} />{l('#96a2a8', 3, 'M93 327H110M93 334H106')}
+      <Face id="wc" s={WARM} mood={mood} iris="#547470" brow={HD} browW={7} open={0.72} lash bags cocked age>
+        {f('#beaa6e', `M${X + 62} 172a5 5 0 1 0 .1 0Z`)}
       </Face>
       {/* hair in front: swept to one side, with the streak she earned */}
       {f(H, 'M96 132C84 70 122 38 160 40C208 38 232 76 220 130C216 108 204 92 184 84C160 106 118 98 104 110C98 116 96 124 96 132Z')}
       {f(HL, 'M100 104C102 68 128 48 156 46C134 58 120 78 116 100Q106 104 100 112Z')}{f(HD, 'M184 84C204 92 216 108 220 130C228 90 212 56 184 46C200 60 200 74 184 84Z')}
-      {f('#f3f5f8', 'M150 41C128 50 114 72 112 102Q128 98 142 97C138 74 150 54 172 42Q160 39 150 41Z')}{f('#c9d0dd', 'M172 42C150 54 138 74 142 97Q148 97 153 96C150 76 160 56 180 45Z')}
+      {f('#d3d7db', 'M150 41C128 50 114 72 112 102Q128 98 142 97C138 74 150 54 172 42Q160 39 150 41Z')}{f('#b5bbc1', 'M172 42C150 54 138 74 142 97Q148 97 153 96C150 76 160 56 180 45Z')}
       {l(H, 5, 'M98 124Q88 156 96 186')}{l(H, 4, 'M219 126Q228 158 217 184')}
     </>;
   },
 
   /** Three essays due, none of them started. */
   student: (mood) => {
-    const C = '#f2762e', CL = '#ffa04f', CD = '#c94f1c', HO = '#3b82e0', HL = '#64a6f5', HD = '#2560b3';
+    const C = '#af7b5b', CL = '#bf9571', CD = '#8c614e', HO = '#5e7fa8', HL = '#7a9abe', HD = '#4d6483';
     const curl = (c: string, list: number[][]) => list.map(([x, y, r]) => <circle key={`${x}.${y}`} cx={x} cy={y} r={r} fill={c} />);
     return <>
       {/* hair behind */}
@@ -143,33 +143,33 @@ const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
       {f(HD, 'M92 224Q54 240 52 278Q156 312 264 276Q258 238 220 222Z')}
       <Neck s={BROWN} />
       {f(HO, 'M16 340C20 296 48 278 90 266Q156 318 226 266C268 278 298 298 302 340Z')}{f(HL, 'M16 340C20 296 48 278 90 266Q98 274 108 280Q86 304 86 340Z')}{f(HD, 'M302 340C298 298 268 278 226 266Q218 274 208 280Q236 306 236 340Z')}
-      {l('#fff', 6, 'M130 300Q126 318 130 336')}{l('#fff', 6, 'M182 300Q188 314 184 328')}
-      <Face id="st" s={BROWN} mood={mood} iris="#6b3a1c" brow={CD} browW={8} open={1} size={1.1}>
+      {l('#d3d7d2', 6, 'M130 300Q126 318 130 336')}{l('#d3d7d2', 6, 'M182 300Q188 314 184 328')}
+      <Face id="st" s={BROWN} mood={mood} iris="#554439" brow={CD} browW={8} open={1} size={1.1}>
         {[[-42, 168], [-34, 172], [-39, 176], [36, 168], [43, 173], [34, 176]].map(([x, y]) => <circle key={`${x}.${y}`} cx={X + x} cy={y} r="1.800" fill={BROWN.deep} />)}
       </Face>
       {/* fringe */}
       {curl(C, [[106, 88, 20], [132, 78, 21], [162, 74, 22], [192, 80, 21], [213, 98, 17]])}{l(CL, 6, 'M92 86Q92 74 104 72')}{l(CL, 6, 'M118 70Q124 60 136 62')}{l(CL, 6, 'M150 62Q158 54 170 58')}
       {l(CD, 3, 'M118 100Q130 104 136 94')}{l(CD, 3, 'M150 96Q164 100 170 88')}{l(CD, 3, 'M186 100Q198 102 202 92')}{l(CD, 3, 'M96 50Q106 40 118 46')}{l(CD, 3, 'M152 28Q164 20 176 30')}{l(CD, 3, 'M56 124Q62 136 74 132')}
       {/* pen behind the ear */}
-      <g transform="translate(212 134) rotate(-24)">{f('#fff', 'M0-5H52V5H0Z')}{f('#d5dde6', 'M0 1H52V5H0Z')}{f('#ff4f5e', 'M46-6H76Q80 0 76 6H46Z')}{f('#2b3040', 'M0-5-12 0 0 5Z')}</g>
+      <g transform="translate(212 134) rotate(-24)">{f('#d3d7d2', 'M0-5H52V5H0Z')}{f('#bec4ca', 'M0 1H52V5H0Z')}{f('#bf7177', 'M46-6H76Q80 0 76 6H46Z')}{f('#373b41', 'M0-5-12 0 0 5Z')}</g>
       {/* headphones, off duty */}
-      {l('#2b3040', 13, 'M92 254Q156 310 222 254')}{l('#525b75', 4, 'M100 256Q156 302 212 256')}
-      <g transform="rotate(12 86 242)"><rect x="66" y="212" width="40" height="58" rx="17" fill="#2b3040" /><rect x="60" y="217" width="26" height="48" rx="12" fill="#ffd84d" /><rect x="65" y="224" width="9" height="30" rx="4.500" fill="#fff" opacity=".65" /></g>
-      <g transform="rotate(-12 228 242)"><rect x="208" y="212" width="40" height="58" rx="17" fill="#2b3040" /><rect x="228" y="217" width="26" height="48" rx="12" fill="#e8b41f" /></g>
+      {l('#373b41', 13, 'M92 254Q156 310 222 254')}{l('#5a5f68', 4, 'M100 256Q156 302 212 256')}
+      <g transform="rotate(12 86 242)"><rect x="66" y="212" width="40" height="58" rx="17" fill="#373b41" /><rect x="60" y="217" width="26" height="48" rx="12" fill="#beae6f" /><rect x="65" y="224" width="9" height="30" rx="4.500" fill="#d3d7d2" opacity=".65" /></g>
+      <g transform="rotate(-12 228 242)"><rect x="208" y="212" width="40" height="58" rx="17" fill="#373b41" /><rect x="228" y="217" width="26" height="48" rx="12" fill="#a28f54" /></g>
     </>;
   },
 
   /** His majesty of the ground floor and below. */
   neet: (mood) => {
-    const B = '#f5cf5b', BL = '#ffe78f', BD = '#d09a2c', R = '#8d3bb5', RL = '#b05cd8', RD = '#642487', FUR = '#fffaf0', FD = '#d9d3e2';
+    const B = '#bbab76', BL = '#cdc296', BD = '#948259', R = '#795c89', RL = '#9673a9', RD = '#5a4469', FUR = '#e2ddd0', FD = '#c0bec6';
     return <>
       {/* the blanket, worn as intended */}
       {f(R, 'M-8 340C-4 270 40 216 98 204H214C276 216 322 270 328 340Z')}{f(RL, 'M-8 340C-4 270 40 216 98 204Q58 262 56 340Z')}{f(RD, 'M328 340C322 270 276 216 214 204Q262 262 262 340Z')}
       {/* hair behind */}
       {f(BD, 'M92 136C78 96 96 60 156 58C216 58 238 96 222 140L210 178H104Z')}
       <Neck s={PALE} />
-      {f('#2c2f45', 'M96 340 112 262Q156 296 202 262L222 340Z')}{f('#40445f', 'M96 340 112 262Q120 270 128 274L122 340Z')}{l('#5ce6ff', 5, 'M146 316h8v8h8v-8h8')}
-      <Face id="ne" s={PALE} mood={mood} iris="#5876c9" brow={BD} browW={7} open={0.82} bags size={1.04}>
+      {f('#393c44', 'M96 340 112 262Q156 296 202 262L222 340Z')}{f('#4a4d58', 'M96 340 112 262Q120 270 128 274L122 340Z')}{l('#77b8c3', 5, 'M146 316h8v8h8v-8h8')}
+      <Face id="ne" s={PALE} mood={mood} iris="#6c7b9f" brow={BD} browW={7} open={0.82} bags size={1.04}>
         {[[-22, 208], [-15, 216], [-6, 221], [5, 222], [15, 218], [23, 210], [-26, 200], [27, 201]].map(([x, y]) => <circle key={x} cx={X + x} cy={y} r="1.300" fill={PALE.deep} opacity=".45" />)}
       </Face>
       {/* a crown, if you squint: it slept badly */}
@@ -177,13 +177,13 @@ const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
       {f(BL, 'M84 66C80 48 84 32 74 16C96 22 110 34 118 46C102 56 94 72 96 92C88 84 84 76 84 66ZM118 46C124 28 138 14 158 6C154 22 160 34 168 42C146 44 132 58 126 78C118 68 116 56 118 46Z')}
       {f(BD, 'M212 54C228 50 242 54 256 66C240 68 232 76 230 88C236 108 230 126 222 142C222 122 214 108 200 98C212 86 216 70 212 54Z')}{l(BD, 3, 'M166 90Q172 74 190 62')}{l(BD, 3, 'M108 108Q122 98 130 84')}
       {/* round glasses, a screen in each */}
-      {[X - 29, X + 29].map((x) => <g key={x}><circle cx={x} cy="150" r="25" fill="#8fe9ff" opacity=".12" />{f('#fff', `M${x - 15} 137L${x - 5} 131 ${x - 15} 153 ${x - 20} 150Z`, 0.6)}{f('#fff', `M${x} 130L${x + 5} 130 ${x - 11} 163 ${x - 14} 160Z`, 0.28)}<circle cx={x} cy="150" r="25" fill="none" stroke="#2c2f45" strokeWidth="6" /></g>)}
-      {l('#2c2f45', 6, `M${X - 5} 147Q${X} 142 ${X + 5} 147`)}{l('#2c2f45', 6, `M${X + 54} 146L${X + 64} 142`)}
+      {[X - 29, X + 29].map((x) => <g key={x}><circle cx={x} cy="150" r="25" fill="#95c3ce" opacity=".12" />{f('#d3d7d2', `M${x - 15} 137L${x - 5} 131 ${x - 15} 153 ${x - 20} 150Z`, 0.6)}{f('#d3d7d2', `M${x} 130L${x + 5} 130 ${x - 11} 163 ${x - 14} 160Z`, 0.28)}<circle cx={x} cy="150" r="25" fill="none" stroke="#393c44" strokeWidth="6" /></g>)}
+      {l('#393c44', 6, `M${X - 5} 147Q${X} 142 ${X + 5} 147`)}{l('#393c44', 6, `M${X + 54} 146L${X + 64} 142`)}
       {/* fleece as ermine */}
       {f(FUR, 'M100 200C70 206 52 226 56 250C48 268 60 290 78 298C88 316 112 318 126 306Q146 300 148 290C126 276 110 250 108 226Q108 210 100 200Z')}{f(FD, 'M214 200C246 206 264 226 260 250C268 268 256 290 238 298C228 316 204 318 188 306Q168 300 164 290C188 276 204 250 206 226Q206 210 214 200Z')}
-      {['M76 226q8-2 6 14q-10-2-6-14Z', 'M70 260q9-1 6 15q-10-3-6-15Z', 'M94 252q8 0 7 15q-10-3-7-15Z', 'M98 288q9-1 6 14q-10-2-6-14Z', 'M236 226q8 2 3 14q-9-4-3-14Z', 'M246 262q8 2 2 15q-9-5-2-15Z', 'M218 254q8 1 4 15q-10-4-4-15Z', 'M214 288q9 1 3 14q-9-3-3-14Z'].map((d) => <g key={d}>{f('#2c2f45', d)}</g>)}
+      {['M76 226q8-2 6 14q-10-2-6-14Z', 'M70 260q9-1 6 15q-10-3-6-15Z', 'M94 252q8 0 7 15q-10-3-7-15Z', 'M98 288q9-1 6 14q-10-2-6-14Z', 'M236 226q8 2 3 14q-9-4-3-14Z', 'M246 262q8 2 2 15q-9-5-2-15Z', 'M218 254q8 1 4 15q-10-4-4-15Z', 'M214 288q9 1 3 14q-9-3-3-14Z'].map((d) => <g key={d}>{f('#393c44', d)}</g>)}
       {/* chip clip, worn as a brooch */}
-      <rect x="126" y="284" width="60" height="17" rx="5" fill="#ff5a4a" /><rect x="126" y="294" width="60" height="7" rx="3.500" fill="#c93a2e" /><rect x="146" y="273" width="20" height="14" rx="4" fill="#ff8a72" />
+      <rect x="126" y="284" width="60" height="17" rx="5" fill="#be756e" /><rect x="126" y="294" width="60" height="7" rx="3.500" fill="#905d58" /><rect x="146" y="273" width="20" height="14" rx="4" fill="#c69185" />
     </>;
   },
 };

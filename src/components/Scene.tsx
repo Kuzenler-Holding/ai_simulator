@@ -105,7 +105,7 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           <Shelves notes={notes} />
           {things.filter((x) => WHERE[x][2] === 0).map((x) => <Placed key={x} id={x} />)}
           <Line photos={photos} hype={hype} />
-          <Sofa who={guests} />
+          <Sofa />
           {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}
           {cat && <path transform="translate(212 -146)" fill="#05080a" stroke="#b86a30" strokeWidth="1.500" d={`M516 ${GROUND}c-8-26 2-40 12-44l-2-14 8 8h8l8-8-1 16c8 10 10 28 8 42z`} />}
           <Prop who={classId} />
@@ -150,14 +150,13 @@ const Shelves = ({ notes }: { notes: number }) => (
     {Array.from({ length: notes }, (_, i) => <g key={i} transform={`translate(${i < 3 ? 256 : 292} ${620 - (i % 3) * 11})`}><path fill="#6d9a62" d="M0 0V-9H32V0Z" /><path fill="#8dbb7c" d="M0-9H32v3H0Z" /><path fill="#e9e4d8" d="M12-10h8V0h-8Z" /></g>)}
   </g>
 );
-/** Empty until somebody trusts you. */
-const Sofa = ({ who }: { who: CastId[] }) => (
+/** Just a sofa. People come to the door when they have something to say; the rest of the time they are in the photos. */
+const Sofa = () => (
   <g>
     <path fill="var(--sofa)" d={`M84 ${GROUND - 78}q0-14 14-14H290q14 0 14 14V${GROUND - 20}H84Z`} />
-    <g style={{ filter: 'brightness(.86) saturate(.9)' }}>
-      {who.filter((w) => w !== 'cat').slice(0, 3).map((w, i) => <svg key={w} x={[206, 142, 88][i]} y={GROUND - 126 + [0, 6, -2][i]} width="88" height="94" viewBox="0 0 320 340"><Portrait id={w} bust /></svg>)}
-    </g>
     <path fill="var(--sofa-2)" d={`M70 ${GROUND - 56}q0-10 10-10h8q10 0 10 10v16H290v-16q0-10 10-10h8q10 0 10 10v48H70Z`} />
+    <path fill="#8a7a5e" d={`M112 ${GROUND - 92}l40-8 8 44-42 6Z`} /><path fill="#6b5e48" d={`M152 ${GROUND - 100}l8 44-42 6-1-6 34-6Z`} />
+    <path fill="#5d6f70" d={`M214 ${GROUND - 94}h52v82l-8 5-9-5-9 5-9-5-9 5-8-5Z`} /><path fill="#7f9191" d={`M214 ${GROUND - 74}h52v6H214ZM214 ${GROUND - 34}h52v6H214Z`} />
     <path fill="var(--roof)" d={`M80 ${GROUND - 8}h10v8H80ZM298 ${GROUND - 8}h10v8h-10Z`} />
   </g>
 );
@@ -233,25 +232,25 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
 
 /** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
 function Survivor({ who, glitch, phone }: { who: View['classId']; glitch: boolean; phone: boolean }) {
-  const jacket = who === 'white_collar' ? ['#7f9db5', '#bcd3e3', '#33405e'] : who === 'student' ? ['#1f4f91', '#3b7ad0', '#24405f'] : ['#4e1d6b', '#8038a8', '#2b2440'], skin = who === 'student' ? ['#a8693f', '#7b4629'] : who === 'neet' ? ['#f0cdb0', '#b9856b'] : ['#e5ad82', '#a9694a'];
+  const jacket = who === 'white_collar' ? ['#7f909c', '#aebdc7', '#404753'] : who === 'student' ? ['#3e536f', '#59789f', '#364451'] : ['#493657', '#705483', '#33313d'], skin = who === 'student' ? ['#836a58', '#624d41'] : who === 'neet' ? ['#cdbaa9', '#998174'] : ['#bca08a', '#866c5f'];
   const body = (
     <>
-      <path fill="#0c1216" d="M-14-58 34-62 38-46 48-6 34-6 24-42-12-40Z" />
+      <path fill="#181c1e" d="M-14-58 34-62 38-46 48-6 34-6 24-42-12-40Z" />
       <path fill={jacket[0]} d="M-44-46-50-88-40-128-16-150 8-148 24-120 28-88 20-46Z" />
       <path fill={jacket[1]} d="M-40-128-16-150 8-148-6-112-18-46H-44L-50-88Z" />
       <path fill={jacket[2]} d="M-10-62 42-68 52-52 58-8 42-8 36-46-8-40Z" />
-      <path fill="#c97a38" d="M42-68 52-52 58-8H55.500L49-51 40-65 4-61 4-64Z" />
-      <path fill="#0a0f12" d="M40-10H60L74-3V0H40Z" />
+      <path fill="#96765a" d="M42-68 52-52 58-8H55.500L49-51 40-65 4-61 4-64Z" />
+      <path fill="#161a1b" d="M40-10H60L74-3V0H40Z" />
       {/* the same three people as on the first screen, from the side */}
       <path fill={skin[1]} d="M-6-160 6-172 12-146-8-142Z" />
-      {who === 'white_collar' && <><circle cx="-22" cy="-196" r="13" fill="#2d3350" /><path fill="#ffc53d" d="M-46-196-4-208-3-204-45-192Z" /></>}
-      {who === 'student' && <g fill="#c94f1c"><circle cx="-18" cy="-184" r="15" /><circle cx="-18" cy="-162" r="12" /></g>}
+      {who === 'white_collar' && <><circle cx="-22" cy="-196" r="13" fill="#393d49" /><path fill="#c1a561" d="M-46-196-4-208-3-204-45-192Z" /></>}
+      {who === 'student' && <g fill="#905e49"><circle cx="-18" cy="-184" r="15" /><circle cx="-18" cy="-162" r="12" /></g>}
       <path fill={skin[0]} d="M12-190Q28-188 28-176L33-165 28-162Q29-150 20-148L8-152-2-162V-180Z" />
       <path fill={skin[1]} d="M-2-180 8-184 12-170 10-152 8-152-2-162Z" />
-      <path fill="#1d2138" d="M20-173h5l1 6h-5Z" />
-      {who === 'white_collar' && <><path fill="#2d3350" d="M28-182Q22-200 2-198-24-196-24-172-22-154-12-148L-2-160Q0-176 14-182Z" /><path fill="#f3f5f8" d="M26-184Q20-196 8-197L-2-190Q10-190 16-183Z" /></>}
-      {who === 'student' && <><g fill="#f2762e"><circle cx="-4" cy="-196" r="15" /><circle cx="12" cy="-196" r="12" /><circle cx="-12" cy="-176" r="14" /><circle cx="23" cy="-189" r="8" /><circle cx="-6" cy="-162" r="9" /></g><path fill="none" stroke="#2b3040" strokeWidth="6" d="M-16-146Q0-134 18-142" /><rect x="-12" y="-154" width="13" height="19" rx="6" fill="#ffd84d" /></>}
-      {(who === 'neet' || !who) && <><path fill="#f5cf5b" d="M30-182 22-184 26-190 16-186 4-182 0-170-4-158-14-152Q-24-160-22-172L-34-176-22-184-28-198-12-194-6-210 4-198 18-208 18-196 34-198Z" /><path fill="#fffaf0" d="M-30-146Q-14-156 6-146L20-142Q16-126 2-128L-26-132Q-36-138-30-146Z" /><circle cx="22" cy="-170" r="6.500" fill="#8fe9ff" fillOpacity=".4" stroke="#2c2f45" strokeWidth="3" /><path stroke="#2c2f45" strokeWidth="3" d="M16-171H4" /></>}
+      <path fill="#2a2d37" d="M20-173h5l1 6h-5Z" />
+      {who === 'white_collar' && <><path fill="#393d49" d="M28-182Q22-200 2-198-24-196-24-172-22-154-12-148L-2-160Q0-176 14-182Z" /><path fill="#d6dade" d="M26-184Q20-196 8-197L-2-190Q10-190 16-183Z" /></>}
+      {who === 'student' && <><g fill="#b57956"><circle cx="-4" cy="-196" r="15" /><circle cx="12" cy="-196" r="12" /><circle cx="-12" cy="-176" r="14" /><circle cx="23" cy="-189" r="8" /><circle cx="-6" cy="-162" r="9" /></g><path fill="none" stroke="#34383f" strokeWidth="6" d="M-16-146Q0-134 18-142" /><rect x="-12" y="-154" width="13" height="19" rx="6" fill="#c4b26b" /></>}
+      {(who === 'neet' || !who) && <><path fill="#c0ae73" d="M30-182 22-184 26-190 16-186 4-182 0-170-4-158-14-152Q-24-160-22-172L-34-176-22-184-28-198-12-194-6-210 4-198 18-208 18-196 34-198Z" /><path fill="#e6e0d1" d="M-30-146Q-14-156 6-146L20-142Q16-126 2-128L-26-132Q-36-138-30-146Z" /><circle cx="22" cy="-170" r="6.500" fill="#93c7d3" fillOpacity=".4" stroke="#363942" strokeWidth="3" /><path stroke="#363942" strokeWidth="3" d="M16-171H4" /></>}
       <path fill={jacket[1]} d="M-4-136 12-138 50-104 60-96 54-86 40-90 0-112Z" />
       <path fill="#d08140" d="M12-138 50-104 60-96 59-94 48-101 10-135Z" />
       <path fill={skin[0]} d="M56-98 68-96 72-88 60-85 54-88Z" />

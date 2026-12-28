@@ -5,7 +5,7 @@ import type { CharacterClassId } from '../types/game';
 import { Hero } from './Hero';
 import { money } from './ui';
 
-/** The poster. Whoever you point at gets the searchlight, and the whole thing turns their color. */
+/** The poster. Whoever you point at gets the searchlight. */
 export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) {
   const [id, setId] = useState<CharacterClassId>('white_collar'), c = CLASSES.find((x) => x.id === id)!;
   return (
@@ -15,7 +15,8 @@ export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) 
         <h1 className="text-[clamp(68px,min(12.6vw,19dvh),220px)] short:max-md:max-w-[5em] short:max-md:text-[56px] !leading-[.82] [font-stretch:62%] md:whitespace-nowrap">Survive the AI Age</h1>
         <p className="mt-4 text-[18px] font-medium leading-snug md:mt-[min(3.2vw,3dvh)] short:max-md:mt-2 short:max-md:text-[16px] md:text-[25px]">Four years, one small room, and something outside the window that is looking at you. Who are you?</p>
       </div>
-      <ul className="mt-auto grid grid-cols-3 pt-6 md:px-[4vw]">
+      <ul className="relative mt-auto grid grid-cols-3 pt-6 md:px-[4vw]">
+        <li className="ring" aria-hidden="true" />
         {CLASSES.map((x) => (
           <li key={x.id}><button className="pickme" data-on={x.id === id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { sfx.tap(); setId(x.id); }}>
             <span className="bust"><Hero id={x.id} mood={x.id === id ? 'pleased' : 'neutral'} /></span>
@@ -23,7 +24,7 @@ export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) 
           </button></li>
         ))}
       </ul>
-      <div className="relative z-[5] bg-[#0e1519] px-[max(4vw,16px)] py-4 text-[#eceee9] md:flex md:items-center md:justify-between md:gap-10 md:py-6 short:max-md:py-3">
+      <div className="relative z-[5] bg-[#12191c] px-[max(4vw,16px)] py-4 text-[#dfe2dc] md:flex md:items-center md:justify-between md:gap-10 md:py-6 short:max-md:py-3">
         <div key={id} style={{ animation: 'rise .3s backwards' }}>
           <p className="max-w-[42em] text-pretty text-[17px] leading-[1.38] max-md:min-h-[4.2em] short:max-md:text-[16px] md:text-[21px]">{c.pitch}</p>
           <p className="num mt-1 text-[16px] font-bold text-(--flood) md:text-[18px]">{c.difficulty}. Starts with {money(c.start.cash)}.</p>

@@ -192,17 +192,18 @@
   .pickme[data-on="false"] { filter: brightness(.55) saturate(.7); transform: scale(.94); }
   .pickme:hover { filter: none; } .pickme:not([data-on]):hover { transform: scale(1.04); }
 
-  /* The first screen. One flat color per person, a searchlight, and a sticker edge around the one you picked */
-  .poster { --flood: #ff9cc0; --lit: #ffb5d1; --x: 16.67%; position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; background: var(--flood); color: #17110a; transition: background-color .3s; }
-  .poster[data-pick="student"] { --flood: #2fc4b2; --lit: #57d6c6; --x: 50%; }
-  .poster[data-pick="neet"] { --flood: #a78bfa; --lit: #bba5ff; --x: 83.33%; }
-  .poster .beam { position: absolute; inset: 0; z-index: -1; background: var(--lit); clip-path: polygon(calc(var(--x) - 6%) 0, calc(var(--x) + 6%) 0, calc(var(--x) + 30%) 100%, calc(var(--x) - 30%) 100%); transition: clip-path .35s cubic-bezier(.2, .8, .2, 1), background-color .3s; }
+  /* The first screen. Fog, a searchlight and a targeting ring that follow whoever you point at. The fog shifts a little per person */
+  .poster { --fog: #46555a; --lit: #7f9092; --x: 16.67%; --flood: #c9a27a; position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; background: linear-gradient(180deg, #0000 30%, #1118 100%), var(--fog); color: #e4e5dc; transition: background-color .4s; }
+  .poster[data-pick="student"] { --fog: #4a574f; --lit: #87958a; --x: 50%; }
+  .poster[data-pick="neet"] { --fog: #4d505b; --lit: #878b96; --x: 83.33%; }
+  .poster .beam { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--lit) 25%, transparent), var(--lit) 75%); clip-path: polygon(calc(var(--x) - 5%) 0, calc(var(--x) + 5%) 0, calc(var(--x) + 30%) 100%, calc(var(--x) - 30%) 100%); transition: clip-path .35s cubic-bezier(.2, .8, .2, 1); }
+  .poster .ring { position: absolute; z-index: 0; left: var(--x); bottom: 12%; width: min(72vw, 46dvh); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; border: 1.5px solid #bfe3e6; box-shadow: inset 0 0 0 14px #bfe3e614, 0 0 0 26px #bfe3e60d; opacity: .5; pointer-events: none; transition: left .35s cubic-bezier(.2, .8, .2, 1); }
   .poster li { display: flex; }
   .poster .pickme { position: static; display: flex; flex-direction: column; transform: none; filter: none; }
-  .poster .bust { position: relative; z-index: 1; left: 50%; display: block; width: 168%; aspect-ratio: 320 / 340; translate: -50% 0; transform-origin: 50% 100%; scale: .86; transition: scale .25s cubic-bezier(.2, 1.4, .4, 1); }
-  .poster [data-on="true"] .bust { z-index: 4; scale: 1.06; filter: drop-shadow(3px 0 0 #fff4dc) drop-shadow(-3px 0 0 #fff4dc) drop-shadow(0 -3px 0 #fff4dc); }
-  .poster .name { position: relative; z-index: 5; display: grid; flex: 1; min-height: 54px; place-items: center; padding: 6px 4px; background: #0e1519; color: #eceee9; font-size: 16px; font-weight: 800; line-height: 1.15; text-align: center; }
-  .poster [data-on="true"] .name { background: #fff4dc; color: #17110a; }
+  .poster .bust { position: relative; z-index: 1; left: 50%; display: block; width: 168%; aspect-ratio: 320 / 340; translate: -50% 0; transform-origin: 50% 100%; scale: .86; filter: brightness(.8) saturate(.75); transition: scale .25s cubic-bezier(.2, 1.4, .4, 1); }
+  .poster [data-on="true"] .bust { z-index: 4; scale: 1.06; filter: drop-shadow(-2px 0 0 #cfe6e6) drop-shadow(2px 0 0 #c9a27a); }
+  .poster .name { position: relative; z-index: 5; display: grid; flex: 1; min-height: 54px; place-items: center; padding: 6px 4px; background: #12191c; color: #b9c1be; font-size: 16px; font-weight: 800; line-height: 1.15; text-align: center; }
+  .poster [data-on="true"] .name { background: #d5d6cb; color: #14191a; }
   @media (max-width: 1023px) and (max-height: 780px) { .poster .bust { width: 132%; } .poster .name { min-height: 44px; } }
   @media (max-width: 1023px) and (max-height: 520px) { .poster .bust { max-width: 46dvh; } }
   @media (hover: hover) { .poster .pickme:hover { filter: none; transform: none; } .poster [data-on="false"]:hover .bust { scale: .92; } }

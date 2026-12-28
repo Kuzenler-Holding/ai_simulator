@@ -612,7 +612,7 @@ export function settleQuarter(s: GameState) {
   if (m.year === 2026 && s.sub !== 200) { drain += 3; sum.lines.push({ label: 'Ads everywhere', note: 'No ad-free plan: sanity −3', tone: 'bad' }); }
   if (hasFlag(s, 'real_cat')) { drain -= 3; sum.lines.push({ label: 'Render slept on your lap', note: 'Cat: sanity +3', tone: 'good' }); }
   const near = Math.min(TUNING.bond.guestMax, guests(s).length) * TUNING.bond.guestSanity;
-  if (near) { drain -= near; sum.lines.push({ label: 'Company on the sofa', note: `People who trust you: sanity +${near}`, tone: 'good' }); }
+  if (near) { drain -= near; sum.lines.push({ label: 'People close to you', note: `They trust you: sanity +${near}`, tone: 'good' }); }
   if (s.route === 'human') { drain -= 2; applyDelta(s, { authenticity: 2 }); }
   s.stats.sanity = clamp(s.stats.sanity - drain);
   applyDelta(s, { aiSkill: s.sub === 200 ? 6 : s.sub === 20 ? 3 : 0 });

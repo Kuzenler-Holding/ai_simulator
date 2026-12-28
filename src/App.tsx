@@ -62,7 +62,7 @@ export function App() {
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
   const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
 
-  const corner = <Corner ink={s.phase === 'CLASS_SELECT'} muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
+  const corner = <Corner bare={s.phase === 'CLASS_SELECT'} muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
   const drawers = (
     <>
       {panel === 'feed' && (
@@ -76,7 +76,7 @@ export function App() {
             <label className="font-bold">Music<input type="range" min="0" max="1" step="0.05" value={music} onChange={(e) => set({ music: +e.target.value, muted: false })} /></label>
             <label className="font-bold">Sound effects<input type="range" min="0" max="1" step="0.05" value={fx} onChange={(e) => set({ fx: +e.target.value, muted: false })} onPointerUp={() => sfx.good()} /></label>
             <p>Four people come up every quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over, unless somebody trusts you enough to climb the stairs. That happens once.</p>
-            <p>The room is yours. What stands in it, who sits on the sofa and how well the lamp burns all come from your answers.</p>
+            <p>The room is yours. What stands in it, who hangs on the wall and how well the lamp burns all come from your answers.</p>
             <p>Your answers bend your line. Whichever way it leans decides who comes looking for you.</p>
             <p>The game saves itself in this browser.</p>
             {s.phase !== 'CLASS_SELECT' && <button className="btn btn-main" onClick={again}>Give up this life and start over</button>}
@@ -101,7 +101,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} away={who} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
         visitor={event && who && !flash && <div key={event.id} className="visitor" style={{ animation: 'enter .55s cubic-bezier(.2,.9,.2,1) backwards' }}><Actor who={who} lean={!!choice} look={-0.5} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
