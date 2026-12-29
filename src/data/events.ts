@@ -12,17 +12,21 @@ import { ECHO_EVENTS } from './eventsEcho';
 import { BUZZ_NEWS, NEWS_EVENTS } from './eventsNews';
 import { OFFLINE_EVENTS } from './eventsOffline';
 import { BUZZ_PEOPLE, PEOPLE_EVENTS } from './eventsPeople';
+import { BUZZ_RETIREE, RETIREE_EVENTS, tooYoung } from './eventsRetiree';
 import { ROUTE_EVENTS } from './eventsRoutes';
 import { BUZZ_TIES, TIE_EVENTS } from './eventsTies';
 
 export const EVENTS: GameEvent[] = [
-  ...EVENTS_22_23, ...EVENTS_24_25, ...EVENTS_26_27, ...NEWS_EVENTS, ...ROUTE_EVENTS, ...OFFLINE_EVENTS, ...ECHO_EVENTS, ...PEOPLE_EVENTS, ...TIE_EVENTS, ...CAST_EVENTS, ...BAR_EVENTS,
+  ...EVENTS_22_23, ...EVENTS_24_25, ...EVENTS_26_27, ...NEWS_EVENTS, ...ROUTE_EVENTS, ...OFFLINE_EVENTS, ...ECHO_EVENTS, ...PEOPLE_EVENTS, ...TIE_EVENTS, ...CAST_EVENTS, ...RETIREE_EVENTS, ...BAR_EVENTS,
 ];
+
+/** What a pensioner is never asked */
+export const NOT_FOR_RETIREE = new Set(EVENTS.filter(tooYoung).map((e) => e.id));
 
 const BY_ID = new Map(EVENTS.map((e) => [e.id, e]));
 export const eventById = (id: string) => BY_ID.get(id)!;
 
-const BUZZ: BuzzMap = { ...BUZZ_A, ...BUZZ_B, ...BUZZ_C, ...BUZZ_NEWS, ...BUZZ_PEOPLE, ...BUZZ_TIES, ...BUZZ_CAST, ...BUZZ_BARS };
+const BUZZ: BuzzMap = { ...BUZZ_A, ...BUZZ_B, ...BUZZ_C, ...BUZZ_NEWS, ...BUZZ_PEOPLE, ...BUZZ_TIES, ...BUZZ_CAST, ...BUZZ_RETIREE, ...BUZZ_BARS };
 /** Everything your phone has to say about one answer. */
 export function buzzOf(e: GameEvent, choiceId: string): Buzz[] {
   const i = e.choices.findIndex((c) => c.id === choiceId), c = e.choices[i], own = c.socialPostTrigger;

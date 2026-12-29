@@ -1,7 +1,7 @@
 import { type CastId, isGuest, speakerOf } from '../data/cast';
 import { classById } from '../data/classes';
 import { inPerson } from '../data/inPerson';
-import { AWAITED, buzzOf, eventById, EVENTS } from '../data/events';
+import { AWAITED, buzzOf, eventById, EVENTS, NOT_FOR_RETIREE } from '../data/events';
 import { repliesTo } from '../data/replies';
 import { barCard } from '../data/eventsBars';
 import { HUSTLES, hustleById } from '../data/hustles';
@@ -37,7 +37,7 @@ export const TUNING = {
   /** Life gets more expensive once there is money: share of everything above the threshold, per quarter */
   lifestyle: { above: 5000, rate: 0.1 },
   /** Every January the rent goes up for good, and last year's side income is taxed */
-  rentStep: { white_collar: 320, student: 280, neet: 260, bro: 290, artist: 310 },
+  rentStep: { white_collar: 320, student: 280, neet: 260, bro: 290, artist: 310, retiree: 250 },
   taxRate: 0.2,
   hustleIncome: 0.8,
   hustleDrain: 0.65,
@@ -159,7 +159,7 @@ export function barKnock(s: GameState): string | null {
   if (s.qi < t.from || s.qi >= LAST_QI || s.qi - (s.barAt ?? -99) < t.gap || s.rescue?.qi === s.qi - 1) return null;
   const KEYS = ['sanity', 'authenticity', 'hype', 'aiSkill'] as const;
   const calls = [...KEYS.filter((k) => s.stats[k] <= t.call[k][0]).map((k) => barCard(k, 'low')), ...KEYS.filter((k) => s.stats[k] >= t.call[k][1]).map((k) => barCard(k, 'high'))];
-  return calls.find((id) => !s.seen.includes(id)) ?? null;
+  return calls.find((id) => !s.seen.includes(id) && !(s.classId === 'retiree' && NOT_FOR_RETIREE.has(id))) ?? null;
 }
 
 /** Recent decisions weigh more, and the current route wins ties, so the line bends but does not flicker. */
@@ -173,6 +173,7 @@ export function buildDeck(s: GameState): string[] {
   const m = market(s);
   const open = EVENTS.filter((e) =>
     !s.seen.includes(e.id)
+    && (s.classId !== 'retiree' || !NOT_FOR_RETIREE.has(e.id))
     && (!e.classes || e.classes.includes(s.classId!))
     && (!e.requiredFlag || hasFlag(s, e.requiredFlag))
     && (!e.excludedFlag || !hasFlag(s, e.excludedFlag))
@@ -449,7 +450,7 @@ export function closeHustle(s: GameState, id: string) {
 // ------------------------------------------------------------------ actions that cost time
 export interface QuickAction { id: string; label: string; hint: string; max: number; effect: (s: GameState) => StatDelta }
 export const QUICK_ACTIONS: QuickAction[] = [
-  { id: 'learn', label: 'Learn the new model', hint: 'More AI skill, slightly less you', max: 2, effect: (s) => ({ aiSkill: s.classId === 'student' ? 11 : 8, sanity: -3 }) },
+  { id: 'learn', label: 'Learn the new model', hint: 'More AI skill, slightly less you', max: 2, effect: (s) => ({ aiSkill: s.classId === 'student' ? 11 : s.classId === 'retiree' ? 5 : 8, sanity: -3 }) },
   { id: 'grass', label: 'Touch grass', hint: 'A walk without your phone restores sanity', max: 2, effect: () => ({ sanity: 11, hype: -2 }) },
   { id: 'human', label: 'Write something yourself', hint: 'Slow and boring, and people can tell it was you', max: 1, effect: () => ({ authenticity: 7, sanity: -1 }) },
   { id: 'posting', label: 'Post to the feed', hint: 'More hype, mild shame', max: 1, effect: (s) => ({ hype: s.classId === 'neet' ? 13 : 10, authenticity: -2, sanity: -2 }) },
@@ -553,7 +554,7 @@ export const salaryNow = (s: GameState) => {
   if (s.classId === 'artist') return Math.round(920 * 0.92 ** s.qi * (0.4 + s.stats.authenticity / 130));
   return Math.round(s.salary * 1.02 ** s.qi);
 };
-const SALARY_NAME: Partial<Record<CharacterClassId, string>> = { student: 'Family money', bro: 'Followers who pay', artist: 'Commissions' };
+const SALARY_NAME: Partial<Record<CharacterClassId, string>> = { student: 'Family money', bro: 'Followers who pay', artist: 'Commissions', retiree: 'Your pension' };
 export const gpuRent = (s: GameState) => Math.round(s.gpus * (hasFlag(s, 'local_llm_nerd') ? 150 : 115));
 export const gpuPower = (s: GameState) => s.gpus * (s.classId === 'neet' ? 65 : 55);
 

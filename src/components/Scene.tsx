@@ -260,8 +260,8 @@ const Helper = ({ x, y, late }: { x: number; y: number; late?: boolean }) => (
 /** Seated, at the desk or by the fire. Dark planes, with the light only on the side that faces it. What is on the head says who you were. */
 function Survivor({ who, glitch, phone, pose = 'type', rest }: { who: View['classId']; glitch: boolean; phone: boolean; pose?: Pose; /** Nothing to type on */ rest?: boolean }) {
   const at = phone ? 'type' : rest && pose === 'type' ? 'think' : pose;
-  const jacket = { white_collar: ['#7f909c', '#b9c4ca', '#404753'], student: ['#435a74', '#5f7c9b', '#364451'], neet: ['#343831', '#4c5148', '#33363a'], bro: ['#2a3138', '#4a5661', '#3b4048'], artist: ['#8d918c', '#cdcfc6', '#4a4a50'] }[who ?? 'neet'];
-  const skin = { white_collar: ['#d3ab8b', '#8f6a55'], student: ['#8f6b55', '#624d41'], neet: ['#d6c1ae', '#998174'], bro: ['#c4906a', '#7c5139'], artist: ['#d8b594', '#8f6a52'] }[who ?? 'neet'];
+  const jacket = { white_collar: ['#7f909c', '#b9c4ca', '#404753'], student: ['#435a74', '#5f7c9b', '#364451'], neet: ['#343831', '#4c5148', '#33363a'], bro: ['#2a3138', '#4a5661', '#3b4048'], artist: ['#8d918c', '#cdcfc6', '#4a4a50'], retiree: ['#5c4435', '#7d5f4a', '#454a4c'] }[who ?? 'neet'];
+  const skin = { white_collar: ['#d3ab8b', '#8f6a55'], student: ['#8f6b55', '#624d41'], neet: ['#d6c1ae', '#998174'], bro: ['#c4906a', '#7c5139'], artist: ['#d8b594', '#8f6a52'], retiree: ['#dcbfa8', '#a07a66'] }[who ?? 'neet'];
   const body = (
     <>
       <path fill="#181c1e" d="M-14-58 34-62 38-46 48-6 34-6 24-42-12-40Z" />
@@ -284,6 +284,7 @@ function Survivor({ who, glitch, phone, pose = 'type', rest }: { who: View['clas
       {who === 'student' && <><g fill="#b06f4a"><circle cx="-4" cy="-196" r="15" /><circle cx="12" cy="-196" r="12" /><circle cx="-12" cy="-176" r="14" /><circle cx="23" cy="-189" r="8" /></g><path fill="none" stroke="#34383f" strokeWidth="6" d="M-14-146Q0-134 18-142" /></>}
       {(who === 'neet' || !who) && <><path fill="#6b5a45" d="M29-180Q22-196 4-194L-6-180-4-150 6-146 4-166 12-182Z" /><path fill="#6b5a45" d="M28-160 26-148 16-144 6-150 14-156Z" opacity=".7" /><path fill="none" stroke="#2a2d2f" strokeWidth="6" d="M0-168Q-6-214 16-208" /><rect x="-8" y="-182" width="14" height="22" rx="6" fill="#5f8f86" /><path fill="none" stroke="#2a2d2f" strokeWidth="2.500" d="M0-162Q8-146 26-150" /><path fill="none" stroke="#2a2d2f" strokeWidth="3" d="M30-176H17V-165H29M17-172H4" /></>}
       {who === 'bro' && <><path fill="#3a302a" d="M30-183Q24-199 4-198-20-196-19-172L-10-156-2-160 0-176Q14-186 30-183Z" /><path fill="#1f2326" d="M31-177 14-176 15-167Q22-162 29-168Z" /><path stroke="#c2a45c" strokeWidth="3" d="M31-177 0-174" /><path fill="none" stroke="#c2a45c" strokeWidth="4" d="M-2-146Q12-128 20-142" /><path fill="#dfe2dd" d="M0-170h5l1 14h-4Z" /></>}
+      {who === 'retiree' && <><path fill="#c9cac4" d="M-20-182Q-24-160-14-150L-6-156 0-172Z" /><path fill="#c9cac4" d="M12-157q10-6 20 1l-3 6q-9-3-17 0Z" /><path fill="#2f4459" d="M-22-182Q-20-206 6-206 28-204 31-184Z" /><path fill="#1d2c3b" d="M6-186 40-182 38-177 8-178Z" /><path fill="#c2a45c" d="M14-200h9v8h-9Z" /><path fill="none" stroke="#4a4238" strokeWidth="2" d="M18-174h11v8H18Z" /></>}
       {who === 'artist' && <><path fill="#2b2c33" d="M28-180Q18-198-4-194L-14-176-12-148Q0-142 4-154L2-174Q14-184 28-180Z" /><path fill="#8f4247" d="M32-186Q28-206 2-208-30-210-34-190-32-182-18-184 8-196 32-186Z" /><path fill="#ab5d5e" d="M-34-190Q-30-210 2-208-14-202-18-184-32-182-34-190Z" /><path fill="#8f4247" d="M-14-148Q4-134 22-146L22-138Q4-124-16-138Z" /></>}
       </g>
       {at === 'type' ? <>

@@ -43,6 +43,7 @@ const WORK: Pick<string> = [
   [(s) => s.nvdaShares > 0, 'You own shares and check on them. That is the job.'],
   [(s) => s.classId === 'bro', 'You are early to something. You will find out what.'],
   [(s) => s.classId === 'artist', 'You draw. People still ask what you really do.'],
+  [(s) => s.classId === 'retiree', 'You are retired. You have never been so busy.'],
   [(s) => s.classId === 'neet', 'You are between things. The things are four years apart.'],
   [() => true, 'Freelance. Nobody has asked for what, and you have not brought it up.'],
 ];

@@ -41,6 +41,14 @@ export const CLASSES: CharacterClass[] = [
     difficulty: 'Hard',
     start: { cash: 900, sanity: 70, authenticity: 80, aiSkill: 8, hype: 25 }, salary: 1, expenses: 590, time: 4,
   },
+  {
+    id: 'retiree', name: 'Retiree', nick: 'Reply to All',
+    pitch: 'Forty years at the post office, a small pension and a computer your granddaughter was going to throw away. Everybody who calls says they are your bank.',
+    strengths: ['A pension, every quarter, whatever happens', 'People open the door for you'],
+    risks: ['Every scam on earth has your number', 'New software takes you twice as long'],
+    difficulty: 'Medium',
+    start: { cash: 1300, sanity: 72, authenticity: 82, aiSkill: 4, hype: 8 }, salary: 1050, expenses: 900, time: 4,
+  },
 ];
 
 export const classById = (id: CharacterClassId) => CLASSES.find((c) => c.id === id)!;

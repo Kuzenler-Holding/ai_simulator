@@ -1,7 +1,7 @@
 import type { CharacterClassId as Who } from '../types/game';
 
 /**
- * Five rooms, one cliché each. Wall and sofa colors come from [data-who] in index.css; this is what stands in them.
+ * Six rooms, one cliché each. Wall and sofa colors come from [data-who] in index.css; this is what stands in them.
  * The wall runs from 0 to 376, the window from 376 to `right`, the floor is at 772.
  */
 interface Props { who: Who; top: number; right: number; /** Something is going on outside, so you have opened the curtains */ open: boolean }
@@ -74,5 +74,22 @@ const Studio = ({ top, right }: Props) => <>
   {each([[380, '#8d5a44', 16], [420, '#5d7f84', 11], [598, '#d6b45e', 13], [330, '#5b4757', 9]] as const, ([x, c, r]) => <ellipse cx={x} cy={F + 1} rx={r} ry={r * 0.28} fill={c} />)}
 </>;
 
-const HOMES: Record<Who, (x: Props) => React.ReactNode> = { white_collar: Office, student: Dorm, neet: Den, bro: Flat, artist: Studio };
+/** Lace, a clock that is loud, and a chair that belongs to one person. */
+const Parlor = ({ top, right }: Props) => <>
+  {/* net curtains with heavier ones beside them */}
+  {p('#d8d5c8', `M376 ${top}H${right}V${top + 120}${lace(right)}Z`, 0.55)}{p('#7d4a42', `M364 ${top - 14}H470Q466 420 420 640H364Z`)}{p('#6a3d37', `M392 ${top - 14}h14q0 400-22 654h-10ZM430 ${top - 14}h14q-4 380-34 654h-10Z`)}{l('#8a6a45', 9, `M350 ${top - 16}H${right + 20}`)}
+  {/* striped wallpaper, forty years of service and a cuckoo clock */}
+  {each([20, 74, 128, 182, 236, 290, 344], (x) => p('#c9b98a', `M${x} -20h14V712h-14Z`, 0.1))}
+  {p('#6a4b30', 'M58 396 104 356 150 396V484H58Z')}{p('#8a6a45', 'M66 398 104 366 142 398V476H66Z')}<circle cx="104" cy="424" r="22" fill="#e0d9c5" />{l('#2c2a26', 3.5, 'M104 424V409M104 424l11 7')}{p('#3a2a1e', 'M94 376h20v16H94Z')}{l('#8a6a45', 3, 'M88 484v62M120 484v40')}{p('#5a4634', 'M82 546h12v26H82ZM114 524h12v26h-12Z')}
+  {p('#8a6a45', 'M196 392H322V484H196Z')}{p('#dcd6c0', 'M203 399H315V477H203Z')}{p('#a8604c', 'M246 412h26v18h-26Z')}{l('#6b6a60', 2.5, 'M216 442H302M216 452H302M232 462H286')}
+  {/* the chair, with a blanket somebody crocheted */}
+  {p('#6d5340', `M486 ${F - 8}V600Q486 566 520 566H602Q636 566 636 600V${F - 8}Z`)}{p('#80634c', `M500 640V602Q500 580 522 580H600Q622 580 622 602V640Z`)}{p('#5a4434', `M470 ${F - 8}V668Q470 650 486 650T502 668V${F - 8}ZM620 ${F - 8}V668Q620 650 636 650T652 668V${F - 8}Z`)}{p('#94755b', `M502 684H620v34H502Z`)}
+  {each([0, 1, 2, 3], (i) => p(['#c9b05c', '#a8604c', '#7f9b8c', '#d8d1bb'][i], `M${516 + i * 23} 566h23v62h-23Z`))}{l('#d8d1bb', 3, 'M516 632l6 8 6-8 6 8 6-8 6 8 6-8 6 8 6-8 6 8 6-8 6 8 6-8 6 8 6-8 6 8')}
+  {/* the old mail bag, and a lamp with a fringe */}
+  {p('#8a5a32', `M700 ${F}V704q0-10 10-10h70q10 0 10 10V${F}Z`)}{p('#a06f42', 'M700 704q0-10 10-10h70q10 0 10 10v26q-45 16-90 0Z')}{p('#c9b05c', 'M738 726h14v12h-14Z')}{l('#6f4526', 6, 'M712 694Q720 640 746 640T780 694')}
+  {l('#8a6d30', 7, `M846 ${F}V560`)}{p('#8a6d30', `M822 ${F}v-8h48v8Z`)}{p('#d9b878', 'M806 566 824 500H868L886 566Z')}{l('#a5873f', 3, 'M808 570v10M820 570v10M832 570v10M844 570v10M856 570v10M868 570v10M880 570v10')}
+</>;
+const lace = (right: number) => Array.from({ length: Math.ceil((right - 376) / 44) }, () => `l-22 14-22-14`).join('');
+
+const HOMES: Record<Who, (x: Props) => React.ReactNode> = { white_collar: Office, student: Dorm, neet: Den, bro: Flat, artist: Studio, retiree: Parlor };
 export const Home = (x: Props) => <>{HOMES[x.who](x)}</>;

@@ -72,6 +72,11 @@ export const GAME_OVERS: EndingDef[] = [
     epilogue: 'You paint walls now, one color at a time. A family has asked you to leave the corner where you got carried away.',
   },
   {
+    id: 'bankrupt_retiree', title: 'The Prince Never Wrote Back', stamp: 'Insolvent', cast: 'suit',
+    text: 'It turns out the prince, the lottery and the nice young man from technical support were one person. He took the pension. He did not take the computer. Nobody ever has.',
+    epilogue: 'You sort the mail at the retirement home. Unpaid, by street, at five in the morning. It has never been on time before.',
+  },
+  {
     id: 'family_eviction', title: 'The Living Room Verdict', stamp: 'Evicted', cast: 'mom',
     text: 'Everyone was already seated. There was tea. The television was off, and that was the bad sign. A job has been arranged for you in your uncle\'s warehouse.',
     epilogue: 'Your room is now Dad\'s "study." No one has ever seen him study.',

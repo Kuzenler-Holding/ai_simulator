@@ -2,8 +2,8 @@ import type { ThingId } from '../data/path';
 import type { CharacterClassId as ClassId } from '../types/game';
 import { Thing } from './Things';
 
-const SLEEVE: Record<ClassId, [string, string]> = { white_collar: ['#b9c4ca', '#7f909c'], student: ['#5f7c9b', '#435a74'], neet: ['#565c50', '#3a3f36'], bro: ['#4a5661', '#2a3138'], artist: ['#cdcfc6', '#8d918c'] };
-const SKIN: Record<ClassId, [string, string]> = { white_collar: ['#d3ab8b', '#b18668'], student: ['#8f6b55', '#6f503e'], neet: ['#d6c1ae', '#b39a85'], bro: ['#c4906a', '#9b6c4b'], artist: ['#d8b594', '#b38c6c'] };
+const SLEEVE: Record<ClassId, [string, string]> = { white_collar: ['#b9c4ca', '#7f909c'], student: ['#5f7c9b', '#435a74'], neet: ['#565c50', '#3a3f36'], bro: ['#4a5661', '#2a3138'], artist: ['#cdcfc6', '#8d918c'], retiree: ['#7d5f4a', '#5c4435'] };
+const SKIN: Record<ClassId, [string, string]> = { white_collar: ['#d3ab8b', '#b18668'], student: ['#8f6b55', '#6f503e'], neet: ['#d6c1ae', '#b39a85'], bro: ['#c4906a', '#9b6c4b'], artist: ['#d8b594', '#b38c6c'], retiree: ['#dcbfa8', '#bb9580'] };
 const ON_DESK: [ThingId, number][] = [['mug', 440], ['arm', 215], ['mic', 392], ['screen', 330]];
 
 /** One of your own arms, reaching in from below. Drawn for the left, mirrored for the right. */
@@ -18,13 +18,13 @@ const Arm = ({ who }: { who: ClassId }) => (
 const cable = (d: string, c = '#23282b') => <path fill="none" stroke={c} strokeWidth="4" strokeLinecap="round" d={d} />;
 /** What stands next to the screen. Built at home, or bought to be looked at. */
 const Beside = ({ who }: { who: ClassId }) => who === 'neet' ? (
-  // The side panel came off in 2020 and is now a table
+  // The side panel came off in 2025 and is now a table
   <svg className="beside" viewBox="0 0 170 330" preserveAspectRatio="xMidYMax meet">
-    <path fill="#6c675a" d="M146 22 164 10V310l-18 14Z" /><path fill="#bdb69f" d="M4 22 22 10H164l-18 12Z" /><path fill="#a8a18b" d="M4 22H146V324H4Z" /><path fill="#171b1d" d="M14 34H136V312H14Z" />
+    <path fill="#0f1214" d="M146 22 164 10V310l-18 14Z" /><path fill="#3b4247" d="M4 22 22 10H164l-18 12Z" /><path fill="#262b2f" d="M4 22H146V324H4Z" /><path fill="#171b1d" d="M14 34H136V312H14Z" />
     <path fill="#3d5a4a" d="M22 44H112V214H22Z" /><path fill="#2c4438" d="M30 118h74v8H30ZM30 176h74v6H30Z" />
-    <g fill="#23292c"><circle cx="66" cy="82" r="31" /></g><circle className="fan" cx="66" cy="82" r="22" fill="none" stroke="#7f9fa3" strokeWidth="14" strokeDasharray="9 8" /><circle cx="66" cy="82" r="6" fill="#c3c9c6" />
+    <g fill="#23292c"><circle cx="66" cy="82" r="31" /></g><circle className="fan" cx="66" cy="82" r="22" fill="none" stroke="#7fd0b0" strokeWidth="14" strokeDasharray="9 8" /><circle cx="66" cy="82" r="6" fill="#c3c9c6" />
     <path fill="#39424a" d="M20 134H130v32H20Z" /><path fill="#59656d" d="M20 134H130v6H20Z" /><circle cx="50" cy="152" r="10" fill="#171b1d" /><circle cx="94" cy="152" r="10" fill="#171b1d" />
-    <path fill="#8d8877" d="M20 236H130v66H20Z" /><path fill="#5d594d" d="M28 246h50v46H28Z" /><path stroke="#8d8877" strokeWidth="3" d="M28 256h50M28 266h50M28 276h50" />
+    <path fill="#4a5257" d="M20 236H130v66H20Z" /><path fill="#1c2023" d="M28 246h50v46H28Z" /><path stroke="#4a5257" strokeWidth="3" d="M28 256h50M28 266h50M28 276h50" />
     {cable('M100 240Q140 210 108 188 92 176 104 126', '#a5483f')}{cable('M112 240Q150 190 122 150', '#c2a14e')}{cable('M92 238Q70 220 88 204 130 190 126 100 124 60 98 56')}
     <path fill="#c9b98a" d="M96 216h40v14H96Z" transform="rotate(-6 116 222)" /><circle cx="140" cy="30" r="3" fill="#7fb872" />
   </svg>
@@ -35,13 +35,22 @@ const Beside = ({ who }: { who: ClassId }) => who === 'neet' ? (
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const up = (i * 5 + k * 3) % 7 > 2, h = 14 + ((i * 7 + k * 5) % 4) * 6, y = (k ? 40 + i * 6 : 84 - i * 6); return <g key={i} fill={up ? '#6c9c5c' : '#a5483f'}><path d={`M${22 + i * 15} ${y}h9v${h}h-9Z`} /><path d={`M${26 + i * 15} ${y - 8}h2v${h + 16}h-2Z`} /></g>; })}</g>)}
     <path fill="#1f2529" d="M76 284h18v32H76ZM44 314h84v10H44Z" />
   </svg>
+) : who === 'retiree' ? (
+  // The tower he was given in 2009. The grandchildren are on it, and the cloth is there so it does not catch cold
+  <svg className="beside" viewBox="0 0 170 330" preserveAspectRatio="xMidYMax meet">
+    <path fill="#6c675a" d="M146 82 164 70V310l-18 14Z" /><path fill="#bdb69f" d="M4 82 22 70H164l-18 12Z" /><path fill="#b9b29b" d="M4 82H146V324H4Z" /><path fill="#a39c85" d="M14 96H136v34H14ZM14 138H136v26H14Z" /><path fill="#6f6a5a" d="M22 111H128v4H22ZM22 149h70v4H22Z" /><circle cx="120" cy="151" r="4" fill="#6fae62" />
+    <path fill="#8b846f" d="M96 262h34v34H96Z" /><path fill="#d8d1bb" d="M100 266h26v26h-26Z" /><path stroke="#8b846f" strokeWidth="3" d="M18 270h60M18 280h60M18 290h60M18 300h60" />
+    <path fill="#e6e3d8" d="M0 84Q80 66 168 72L166 100l-11-8-8 13-10-14-12 14-11-15-13 15-11-15-12 16-12-16-12 16-12-16-13 15-12-15-12 14-13-14Z" /><path fill="none" stroke="#b9b5a5" strokeWidth="1.500" strokeDasharray="2 4" d="M4 86Q80 72 162 78" />
+    <path fill="#8a6a45" d="M34 14H104V74H34Z" /><path fill="#dfe0d4" d="M40 20H98V68H40Z" /><path fill="#7d9aa3" d="M44 24H94V64H44Z" /><circle cx="60" cy="42" r="8" fill="#e0b999" /><circle cx="79" cy="45" r="7" fill="#c4906a" /><path fill="#a8604c" d="M48 64q2-14 12-14t12 14Z" /><path fill="#c9b05c" d="M68 64q2-12 11-12t11 12Z" />
+    <path fill="#c0a24e" d="M20 182h40v28H20Z" transform="rotate(-4 40 196)" /><path stroke="#5a5038" strokeWidth="2" d="M25 191h28M25 198h22" transform="rotate(-4 40 196)" />
+  </svg>
 ) : null;
 
 /** Which keyboard, and what lies next to it. A laptop has its own. */
 const Keys = ({ who }: { who: ClassId }) => {
-  const laptop = who === 'white_collar' || who === 'student';
+  const laptop = who === 'white_collar' || who === 'student' || who === 'artist';
   const [body, edge, low, key, dark, odd] = who === 'white_collar' ? ['#b4b8b8', '#d2d5d4', '#7f8586', '#2a2f31', '#1b1f21', '#2a2f31'] : who === 'student' ? ['#4b4f55', '#6a6f75', '#2f3236', '#23262a', '#17191c', '#23262a']
-    : who === 'bro' ? ['#26292d', '#41464b', '#15171a', '#3b4046', '#a15bb0', '#6b4a75'] : who === 'neet' ? ['#cbc3ab', '#e0d9c5', '#a29a83', '#e2dbc6', '#8b846f', '#a5483f'] : ['#d8d5cb', '#ebe8de', '#a5a297', '#f0eee6', '#a5a297', '#d0cdc2'];
+    : who === 'artist' ? ['#c9ccca', '#e3e5e2', '#8f9492', '#f0f1ee', '#8f9492', '#d9dbd7'] : who === 'neet' ? ['#1f2326', '#3a4146', '#111416', '#2e3439', '#4f8f76', '#8f3f4a'] : who === 'bro' ? ['#26292d', '#41464b', '#15171a', '#3b4046', '#a15bb0', '#6b4a75'] : ['#cbc3ab', '#e0d9c5', '#a29a83', '#e2dbc6', '#8b846f', '#d0c7ae'];
   return (
     <g>
       <path fill="#000" opacity=".22" d="M72 136H606l10 12H82Z" />

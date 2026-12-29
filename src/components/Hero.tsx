@@ -96,7 +96,7 @@ function Mouth({ s, mood, id }: { s: Skin; mood: Mood; id: string }) {
   </>;
 }
 
-/* ---------- the players: five people you have already met ---------- */
+/* ---------- the players: six people you have already met ---------- */
 const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
   /** Tie, lanyard, coffee. Slept in March. */
   white_collar: (mood) => {
@@ -239,6 +239,28 @@ const HEROES: Record<CharacterClassId, (mood: Mood) => ReactNode> = {
       <circle cx="93" cy="196" r="7" fill="#c2a45c" /><circle cx="220" cy="196" r="7" fill="#8f7638" />
       {/* brushes, armed */}
       <g transform="rotate(14 262 290)">{f('#a58a5c', 'M256 262H265V350H255Z')}{f('#aab2b4', 'M254 240H267V264H254Z')}{f('#6f9298', 'M253 242Q250 222 261 206Q271 222 268 242Z')}</g><g transform="rotate(-6 236 300)">{f('#7f6a48', 'M246 276H253V350H245Z')}{f('#8e9699', 'M244 258H255V278H244Z')}{f('#c2a45c', 'M243 260Q242 244 249 234Q257 244 256 260Z')}</g>
+    </>;
+  },
+  /** The cap was never returned. The computer was never understood. */
+  retiree: (mood) => {
+    const G = '#c9cac4', GD = '#9fa29d', C = '#7d5f4a', CL = '#94755b', CD = '#5c4435', N = '#33485d', NL = '#466079', ND = '#202f3e';
+    return <>
+      {f(GD, 'M92 128Q84 176 100 196L112 190 110 128ZM222 128Q230 176 214 196L204 190 204 128Z')}
+      <Neck s={PALE} />
+      {/* a cardigan, one button out */}
+      {f(C, 'M10 340C12 292 44 274 92 262Q156 300 224 262C272 274 306 294 308 340Z')}{f(CL, 'M10 340C12 292 44 274 92 262L112 272Q82 300 82 340Z')}{f(CD, 'M308 340C306 294 272 274 224 262L206 272Q236 300 238 340Z')}
+      {f('#d3dade', 'M120 250L156 300 194 250 206 262 158 340 108 262Z')}{f('#a8604c', 'M147 292H168L176 340H138Z')}{l('#c9b05c', 4, 'M142 316L172 304M139 334L175 320')}
+      {l(CD, 5, 'M108 262L150 340M206 262L164 340')}<circle cx="128" cy="318" r="5" fill="#c9b05c" /><circle cx="184" cy="326" r="5" fill="#c9b05c" />
+      {f('#d8d1bb', 'M226 296H270V330H226Z')}{f('#b9b29b', 'M226 296 248 314 270 296Z')}{f('#a8604c', 'M259 300h7v8h-7Z')}
+      <Face id="rt" s={PALE} mood={mood} iris="#6f8f9e" brow={G} browW={12} open={0.72} bags age>
+        {l(PALE.shade, 2.4, `M${X - 26} 104Q${X} 98 ${X + 28} 104M${X - 20} 94Q${X} 89 ${X + 22} 94`)}
+        {/* reading glasses, down where they work */}
+        <g fill="none" stroke="#5a4a38" strokeWidth="4"><rect x="108" y="147" width="40" height="25" rx="10" /><rect x="164" y="147" width="40" height="25" rx="10" /><path d="M148 157Q156 151 164 157M204 156L216 148" /></g>
+        {f(G, `M${X - 32} 200Q${X - 22} 180 ${X} 184 ${X + 22} 180 ${X + 34} 200 ${X + 18} 199 ${X} 193 ${X - 17} 199 ${X - 32} 200Z`)}{f(GD, `M${X} 186Q${X + 22} 181 ${X + 34} 200 ${X + 18} 199 ${X} 193Z`)}
+      </Face>
+      {/* the cap */}
+      {f(N, 'M90 112C80 58 112 34 158 34C206 34 236 60 226 112Q158 88 90 112Z')}{f(NL, 'M90 112C80 58 112 34 150 34C120 50 110 74 112 104Z')}{f(ND, 'M88 114Q158 84 228 114L230 126Q158 98 86 126Z')}{f(ND, 'M96 122Q158 96 220 122Q206 140 158 137T96 122Z')}{l(NL, 3, 'M106 124Q158 106 200 120')}
+      {f('#c2a45c', 'M144 60H172V76Q172 86 158 90 144 86 144 76Z')}{l('#8a6d30', 2.6, 'M149 67L158 75 167 67')}
     </>;
   },
 };

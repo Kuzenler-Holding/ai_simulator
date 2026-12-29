@@ -30,7 +30,7 @@ const SPEAKERS: Partial<Record<CastId, string>> = {
   agent: 'q2_agentgpt q9_agents_desk q13_lobster q15_office_boss q10_night_shift q14_vibe q14_appstore q10_veo e_atlas_p e_atlas_e e_lobster rb_5 rb_7 f_wrong_meeting q5_pin',
 };
 /** Somebody else at the door than the portrait's usual owner */
-const NAME_ON_CARD: Record<string, string> = { q0_cousin: 'Your cousin', e_priya: 'Priya', e_mentor: 'Your old student', ro_6b: 'The woman with the badge' };
+const NAME_ON_CARD: Record<string, string> = { q0_cousin: 'Your cousin', e_priya: 'Priya', e_mentor: 'Your old student', ro_6b: 'The woman with the badge', pn_setup: 'Your granddaughter', pn_voice: 'Your granddaughter?', pn_bank: 'Bella, your bank', pn_route: 'The new manager', pn_choir: 'The conductor', pn_robot: 'Your robot', pn_letter: 'Emma, 9' };
 const BY_EVENT = new Map(Object.entries(SPEAKERS).flatMap(([who, ids]) => ids!.split(' ').map((id) => [id, who as CastId] as const)));
 export const speakerOf = (e: { id: string; speaker?: CastId }): CastId => e.speaker ?? BY_EVENT.get(e.id) ?? 'stranger';
 export const nameOf = (id: CastId): string => CAST[id];

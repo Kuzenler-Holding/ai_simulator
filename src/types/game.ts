@@ -1,7 +1,7 @@
 import type { CastId } from '../data/cast';
 import type { LifeStep } from '../data/path';
 
-export type CharacterClassId = 'white_collar' | 'student' | 'neet' | 'bro' | 'artist';
+export type CharacterClassId = 'white_collar' | 'student' | 'neet' | 'bro' | 'artist' | 'retiree';
 export type StatKey = 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype';
 
 export type GamePhase =

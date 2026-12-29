@@ -88,7 +88,7 @@ function act(s: GameState, bot: Bot) {
 }
 
 const med = (a: number[]) => a.sort((x, y) => x - y)[Math.floor(a.length / 2)] ?? 0;
-for (const cls of ['white_collar', 'student', 'neet', 'bro', 'artist'] as const) for (const bot of ['random', 'balanced', 'trader', 'slop', 'cards', 'craft', 'ignore'] as const) {
+for (const cls of ['white_collar', 'student', 'neet', 'bro', 'artist', 'retiree'] as const) for (const bot of ['random', 'balanced', 'trader', 'slop', 'cards', 'craft', 'ignore'] as const) {
   const ends: Record<string, number> = {};
   const nw: number[] = [], qs: number[] = [], w: number[] = [];
   let fired = 0;
