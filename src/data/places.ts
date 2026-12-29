@@ -37,6 +37,6 @@ export function sceneOf(s: GameState): { place: PlaceId; hour: Hour; pose: Pose;
   const hour = card ? CLOCK.get(card.id) ?? DAY[Math.round((s.deckPos / Math.max(1, s.deck.length - 1)) * 3)] : s.phase === 'ACTION_MARKET' ? 'evening' : 'night';
   // The last thing you did stays in your shoulders until the next one, within the same quarter
   const d = s.decisions[s.decisions.length - 1], feel = d && d.qi === s.qi ? d.feel ?? 0 : 0;
-  const pose = s.stats.sanity < 25 || feel <= -4 ? 'low' : feel >= 5 ? 'proud' : 'type';
+  const pose = s.stats.sanity < 25 || feel <= -4 ? 'low' : feel >= 5 && s.resolved ? 'proud' : card ? 'think' : 'type';
   return { moment: card ? MOMENT[card.id] ?? null : null, place: card ? placeOf(card) : 'home', hour, pose, wet: [0.55, 0.45, 0.15, 0.6][(s.qi + 3) % 4] > ((s.qi * 37 + s.deckPos * 53) % 100) / 100 };
 }

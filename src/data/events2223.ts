@@ -6,7 +6,7 @@ const office = { classes: W, excludedFlag: 'laid_off' };
 export const EVENTS_22_23: GameEvent[] = [
   // ---------------------------------------------------------------- 2022 Q4
   ev('q0_homework', 2022, 4, 'Homework', '3 a.m., due at 9: the new green website',
-    'Everyone on Twitter is talking about "ChatGPT." It wrote your 15-page paper in 12 seconds. It even added sources. None of them exist, but they have very convincing names.', [
+    'Everyone online is talking about "ChatGPT." It wrote your 15-page paper in 12 seconds. It even added sources. None of them exist, but they have very convincing names.', [
       ch('G', 'Submit without reading it', fx(0, 10, -5, 10, 0), 'You got an A. The professor wrote "A truly original perspective" in the margin. The perspective belongs to a server room.',
         { subtext: 'Sleep is also a right', addFlags: ['early_copypaster'], ...post('X', '@3am_kyle', 'prof called it "original" im crying', '33K') }),
       ch('B', 'Rewrite it in your own words', fx(0, -5, 5, 5, 0), 'You got a B. You are the only person who noticed three sources were invented. Remember that feeling. You will need it.', { subtext: 'Takes until sunrise' }),

@@ -4,6 +4,7 @@ import type { GameState } from '../types/game';
 import { thingsOf, type ThingId } from '../data/path';
 import { sceneOf, type Hour, type MomentId, type PlaceId, type Pose } from '../data/places';
 import { Portrait } from './Cast';
+import { Home } from './Homes';
 import { MOMENTS } from './Moments';
 import { Mess, Room, Sky, Table } from './Places';
 import { Thing } from './Things';
@@ -16,7 +17,7 @@ import { Thing } from './Things';
  */
 export interface View {
   qi: number; classId: GameState['classId']; gpus: number; sanity: number; cash: number; hype: number; authenticity: number; aiSkill: number;
-  roof: boolean; things: ThingId[]; cat: boolean; guests: CastId[]; photos: Photo[]; look?: number; phoneOut?: boolean;
+  roof: boolean; /** Seen through your own eyes: you and your desk are not in the picture */ pov?: boolean; things: ThingId[]; cat: boolean; guests: CastId[]; photos: Photo[]; look?: number; phoneOut?: boolean;
   place: PlaceId; hour: Hour; pose: Pose; wet: boolean; moment: MomentId | null;
 }
 /** One per quarter: whoever was there for the decision that weighed most. */
@@ -56,7 +57,7 @@ function City({ list, base, fill, pane, dim, t }: { list: Tower[]; base: number;
 
 /** The view for one screen shape. On a phone the Model stands right in your window. */
 const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean }) {
-  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, place, hour, pose, wet, moment } = v;
+  const { qi, classId, gpus, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, pov, place, hour, pose, wet, moment } = v;
   const day = moment && !roof ? MOMENTS[moment] : null, Behind = day?.sky, Whole = day?.room, Front = day?.front;
   const t = qi / 17, ex = phone ? 574 : 640, r = (118 + t * 150) * (phone ? 0.72 : 1), ey = phone ? 470 - t * 20 : 470 - t * 150, dawn = qi >= 17;
   const heat = 0.32 + (Math.max(0, Math.min(100, sanity)) / 100) * 0.92;
@@ -109,31 +110,34 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
       ) : Whole ? (
         <g key={moment} className="cut">
           <Whole />
-          {day!.desk !== false ? <Table place="office" /> : <path fill="#1a2226" d={`M296 ${GROUND - 54}H364v54h-68Z`} />}
-          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} rest={day!.desk === false} />}
+          {pov ? null : day!.desk !== false ? <Table place="office" /> : <path fill="#1a2226" d={`M296 ${GROUND - 54}H364v54h-68Z`} />}
+          {classId && !pov && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} rest={day!.desk === false} />}
           {Front && <Front />}
         </g>
       ) : place !== 'home' ? (
         <g key={place} className="cut">
           <Room place={place} hour={hour} />
-          <Table place={place} />
-          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} />}
+          {!pov && <Table place={place} />}
+          {classId && !pov && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} />}
         </g>
       ) : (
         <>
           <Walls top={phone ? 344 : 118} right={phone ? 796 : 1540} />
           <g className={sanity < 30 ? 'lamp-bad' : 'embers'}><circle cx="552" cy="610" r={330 * heat} fill={url('warm')} opacity={0.35 + heat * 0.4} /><ellipse cx="500" cy={GROUND + 4} rx={300 * heat} ry={40 * heat} fill={url('warm')} opacity=".7" /></g>
+          {/* the side wall and the floor going away from you */}
+          {pov && !phone && <g><path fill="#000" opacity=".26" d={`M-200-20H34V${GROUND - 60}L-200 ${GROUND + 80}Z`} /><path fill="#000" opacity=".2" d="M34-20h5V712h-5Z" /><path fill="var(--sofa)" opacity=".5" d={`M34 ${GROUND - 60}H1900V900H-200V${GROUND + 80}Z`} /><path stroke="#000" strokeOpacity=".22" strokeWidth="2" d={[-500, -250, 0, 250, 500, 750, 1000].map((x) => `M${700 + x * 0.55} ${GROUND - 60}L${700 + x * 1.5} 900`).join('')} /></g>}
+          {pov && classId && <Home who={classId} top={phone ? 344 : 118} right={phone ? 796 : 1540} open={!!Behind} />}
           <Shelves notes={notes} />
           {things.filter((x) => WHERE[x][2] === 0 && !(day && WHERE[x][0] > 400)).map((x) => <Placed key={x} id={x} />)}
           <Line photos={photos} hype={hype} />
           <Sofa />
           {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}
           {cat && <path transform="translate(212 -146)" fill="#05080a" stroke="#b86a30" strokeWidth="1.500" d={`M516 ${GROUND}c-8-26 2-40 12-44l-2-14 8 8h8l8-8-1 16c8 10 10 28 8 42z`} />}
-          <Prop who={classId} />
-          {classId && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} />}
-          <Desk gpus={gpus} heat={heat} />
+          {!pov && <Prop who={classId} />}
+          {classId && !pov && <Survivor who={classId} glitch={authenticity < 25} phone={!!phoneOut} pose={pose} />}
+          {!pov && <Desk gpus={gpus} heat={heat} />}
           <Mess sanity={sanity} cash={cash} />
-          {things.filter((x) => WHERE[x][2] === 2).map((x) => <Placed key={x} id={x} />)}
+          {!pov && things.filter((x) => WHERE[x][2] === 2).map((x) => <Placed key={x} id={x} />)}
           {!day && aiSkill >= 45 && <Helper x={456} y={516} />}
           {!day && aiSkill >= 70 && <Helper x={262} y={500} late />}
           {Front && <g key={moment} className="cut"><Front /></g>}
@@ -346,6 +350,6 @@ export const useView = (s: GameState, guests: CastId[], look: number, phoneOut: 
   const scene = sceneOf(s);
   return {
   qi: s.qi, classId: s.classId, gpus: s.gpus, sanity: s.stats.sanity, cash: s.stats.cash, hype: s.stats.hype, authenticity: s.stats.authenticity, aiSkill: s.stats.aiSkill,
-  roof: s.phase === 'ENDING', ...scene, pose: leaning && scene.pose !== 'low' ? 'think' : scene.pose, things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
+  roof: s.phase === 'ENDING', ...scene, pose: leaning ? 'type' : scene.pose, things: thingsOf(s), cat: s.flags.includes('real_cat'), guests, photos: photosOf(s), look, phoneOut,
   };
 }, [s, guests, look, phoneOut, leaning]);

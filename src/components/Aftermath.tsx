@@ -21,9 +21,24 @@ export function sentences(text: string): string[] {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
-const KNOWN: Record<string, CastId> = { Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model' };
+const KNOWN: Record<string, CastId> = { Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model', 'Raj, IT': 'raj', 'Trent, 10x': 'trent', 'The CEO': 'boss', 'Your boss': 'boss', 'The director': 'director', 'June, 81': 'granny' };
+/** Somebody who came over to say it. */
+function SayNote({ b, known }: { b: Buzz; known?: CastId }) {
+  return (
+    <div className="flex w-full items-end gap-3 border-b-2 border-(--glow) bg-(--field) pr-4 text-left md:gap-4" style={{ animation: 'enter .5s cubic-bezier(.2,.9,.2,1) backwards' }}>
+      <span className="h-[104px] w-[84px] shrink-0 self-end overflow-hidden md:h-[150px] md:w-[122px]">{known ? <Portrait id={known} /> : <span className="grid h-full place-items-center"><Avatar of={b.from} size={76} /></span>}</span>
+      <div className="flex-1 self-center py-3">
+        <p className="text-[16px] font-medium leading-snug text-(--soft)">{b.at}</p>
+        <p className="mt-1 text-pretty text-[18px] font-semibold leading-[1.3] md:text-[21px]">"{b.text}"</p>
+        {b.shown && <p className="mt-2 rounded-[8px] bg-[#f2f3f0] px-2.5 py-2 text-[16px] font-medium leading-[1.3] text-[#12181b]"><b className="font-extrabold">{b.shown.from}</b> {b.shown.text}</p>}
+      </div>
+    </div>
+  );
+}
+
 /** The phone on the table. */
 export function BuzzNote({ b, delay = 0, known = KNOWN[b.from] }: { b: Buzz; delay?: number; known?: CastId }) {
+  if (b.kind === 'say') return <SayNote b={b} known={known} />;
   const app = b.kind === 'dm' ? 'Message' : b.kind === 'post' ? `${b.likes} likes` : 'Now';
   return (
     <div className="toast !relative flex w-full items-start gap-3 rounded-[14px] bg-[#f2f3f0] p-3 text-left text-[#12181b] shadow-[0_14px_40px_#000a]" style={{ animationDelay: `${delay}ms` }}>
@@ -62,7 +77,7 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
     if (beat >= 1 && beat <= lines.length) sfx.voice(r.who, lines[beat - 1].split(' ').length * 0.55);
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
     if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
-    if (beat === lines.length + 2 && r.buzz.length) (r.buzz[0].kind === 'dm' ? sfx.ping : sfx.buzz)();
+    if (beat === lines.length + 2 && r.buzz.length) { const b = r.buzz[0], who = b.who ?? KNOWN[b.from] ?? (b.from === name ? r.who : undefined); if (b.kind === 'say') { sfx.lean(); sfx.voice(who ?? 'client', b.text.split(' ').length * 0.5); } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)(); }
     if (beat >= last) return;
     const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
     const t = setTimeout(() => setBeat((b) => b + 1), wait);
@@ -87,7 +102,7 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
   useEffect(() => { script.current?.scrollTo({ top: script.current.scrollHeight }); }, [beat]);
 
   const trustLine = r.bond > 0 ? `${name} trusts you more` : r.bond < 0 ? `${name} trusts you less` : null;
-  const costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <div key={i} className={i ? 'max-md:hidden' : ''}><BuzzNote b={b} delay={i * 420} known={b.from === name ? r.who : KNOWN[b.from]} /></div>);
+  const face = r.buzz[0]?.kind === 'say', costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <div key={i} className={i ? 'max-md:hidden' : ''}><BuzzNote b={b} delay={i * 420} known={b.from === name ? r.who : b.who ?? KNOWN[b.from]} /></div>);
   return (
     <div ref={root} tabIndex={-1} className={`after outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
@@ -113,11 +128,13 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
               {(trustLine || r.remembered || r.notes.length > 0) && <p className="mt-4 text-pretty text-[16px] font-semibold leading-snug md:text-[19px]" style={{ animation: 'rise .4s .25s backwards' }}>{trustLine && <span style={{ color: r.bond > 0 ? 'var(--glow)' : 'var(--spot)' }}>{trustLine}. </span>}{r.remembered && 'This will come back. '}{r.notes.join(' ')}</p>}
             </>
           )}
-          {phone && <div className="mt-4 grid gap-2 md:hidden" style={{ animation: 'ring .42s linear' }}>{notes}</div>}
+          {phone && <div className="mt-4 grid gap-2 md:hidden" style={{ animation: face ? undefined : 'ring .42s linear' }}>{notes}</div>}
           <button className="mt-4 min-h-11 text-[17px] font-semibold underline underline-offset-4 md:mt-6" style={{ visibility: beat >= last ? 'visible' : 'hidden' }} onClick={(e) => { e.stopPropagation(); tap(); }}>Continue</button>
         </div>
       )}
-      {phone && <div className="absolute z-[6] grid gap-2 max-md:hidden md:right-[4vw] md:top-[10dvh] md:w-[400px]" style={{ animation: 'ring .42s linear' }}>{notes}</div>}
+      {/* Whoever came over stands at the bottom, the phone buzzes at the top, and the face in between stays free */}
+      {phone && face && <div className="absolute bottom-[9dvh] right-[4vw] z-[6] w-[470px] max-md:hidden">{notes[0]}</div>}
+      {phone && notes.length > +face && <div className="absolute right-[4vw] top-[9dvh] z-[6] grid w-[400px] gap-2 max-md:hidden" style={{ animation: 'ring .42s linear' }}>{notes.slice(+face)}</div>}
       {seen <= 5 && beat < last && <p className="absolute inset-x-0 bottom-0 z-[7] grid h-[6.5dvh] place-items-center text-[16px] font-semibold text-(--soft)">Tap to skip ahead</p>}
       {beat === -1 && <div className="mine"><h2>{choice.label}</h2></div>}
     </div>

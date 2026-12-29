@@ -7,7 +7,7 @@ import { sfx, type SfxName } from '../lib/audio';
 import * as E from '../store/engine';
 import type { GameState, StatDelta, SubTier } from '../types/game';
 import { Portrait } from './Cast';
-import { money, signed, STATS, statColor, StatIcon } from './ui';
+import { money, signed, STATS, statColor, StatIcon, WindowBar } from './ui';
 
 export type Act = (fn: (s: GameState) => void, sound?: SfxName) => void;
 
@@ -35,8 +35,9 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
   const people = E.callable(s);
   const tile = 'btn flex min-h-[104px] w-full flex-col items-start justify-between gap-2 !p-3.5 text-left md:!p-4';
   return (
-    <section className="flex flex-1 flex-col px-4 pt-4 md:pl-4 md:pr-10 md:pt-8" aria-label="Your own time">
-      <h2 className="text-[34px] md:text-[clamp(40px,4vw,62px)]">The rest of {quarterLabel(s.qi)} is yours</h2>
+    <section className="win wide flex flex-1 flex-col px-4 pt-4 md:px-[30px] md:pt-[26px]" aria-label="Your own time">
+      <WindowBar title="Planner" icon="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4" />
+      <h2 className="text-[34px] md:text-[clamp(34px,3vw,46px)]">The rest of {quarterLabel(s.qi)} is yours</h2>
       <div role="tablist" className="mt-4 grid grid-cols-3 gap-1.5">
         {TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} className={`btn !px-1 text-[16px] md:text-[18px] ${t === tab ? 'btn-main' : 'btn-dim'}`} onClick={() => { sfx.swipe(); setTab(t); }}>{t}</button>)}
       </div>

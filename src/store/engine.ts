@@ -1,5 +1,6 @@
 import { type CastId, isGuest, speakerOf } from '../data/cast';
 import { classById } from '../data/classes';
+import { inPerson } from '../data/inPerson';
 import { AWAITED, buzzOf, eventById, EVENTS } from '../data/events';
 import { repliesTo } from '../data/replies';
 import { barCard } from '../data/eventsBars';
@@ -311,15 +312,15 @@ export function choose(s: GameState, choiceId: string) {
   }
   runSpecial(s, c, notes);
   if ((effects.cash ?? 0) > 0) s.earnedThisQuarter += effects.cash!;
-  const who = speakerOf(event), bond = shiftTrust(s, who, bondOf(event, c)), buzz = buzzOf(event, choiceId);
+  const who = speakerOf(event), bond = shiftTrust(s, who, bondOf(event, c)), raw = buzzOf(event, choiceId);
   const applied: StatDelta = {};
   (Object.keys(before) as StatKey[]).forEach((k) => { const d = s.stats[k] - before[k]; if (Math.round(d)) applied[k] = d; });
-  for (const b of buzz) if (b.kind === 'post') s.feed.unshift({ platform: 'X', author: b.from, content: b.text, likes: b.likes ?? '0', mine: true, qi: s.qi, about: { who, label: c.label }, replies: repliesTo(s.seen.length, bond < 0 || (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) });
+  for (const b of raw) if (b.kind === 'post') s.feed.unshift({ platform: 'X', author: b.from, content: b.text, likes: b.likes ?? '0', mine: true, qi: s.qi, about: { who, label: c.label }, replies: repliesTo(s.seen.length, bond < 0 || (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) });
   s.seen.push(event.id);
   const weight = Math.round((Object.keys(applied) as StatKey[]).reduce((n, k) => n + Math.abs(applied[k]!) / (k === 'cash' ? 60 : 1), 0));
   const remembered = !!c.addFlags?.some((f) => AWAITED.has(f)), tone = bond < 0 || (bond === 0 && (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) ? 'bad' : 'good';
   s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, feel: Math.round((applied.sanity ?? 0) + (applied.cash ?? 0) / 150 + bond * 4), ...(isGuest(event.id) ? { guest: true } : {}) });
-  s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz, life: lifeStep(lived, s, c.route) };
+  s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz: inPerson(s, event, choiceId, raw, s.decisions.length), life: lifeStep(lived, s, c.route) };
   checkSanity(s);
 }
 
@@ -697,7 +698,7 @@ function bendTimeline(s: GameState, sum: QuarterSummary) {
   s.trail.push(s.qi + 1 >= TUNING.routeStart ? lead : null);
   if (s.qi + 1 >= TUNING.routeStart && lead && lead !== s.route) {
     const r = ROUTES[lead];
-    sum.alerts.push({ title: s.route ? `Your line bends: ${r.name}` : `Your line is set: ${r.name}`, text: `${r.line} ${r.perk}. Other cards will find you now.`, tone: 'good' });
+    sum.alerts.push({ title: s.route ? `Now you're the one who ${r.name.toLowerCase()}` : `People know you as the one who ${r.name.toLowerCase()}`, text: `${r.line} ${r.perk}. Other cards will find you now.`, tone: 'good' });
   }
 }
 

@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { LAST_QI, MARKET, quarterLabel } from '../data/market';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
+import type { ThingId } from '../data/path';
 import type { RouteId } from '../types/game';
+import { ThingIcon } from './Things';
+
+const SIGN: Record<RouteId, ThingId> = { builder: 'arm', hustler: 'mic', trader: 'chart', human: 'mug', offline: 'radio' };
 
 interface Props {
   qi: number;
@@ -30,7 +34,7 @@ export function Timeline({ qi, trail, route, variant = 'slim', className = '' }:
   const gap = full ? (phone ? 24 : 32) : phone ? 7 : 13;
   const top = full ? 20 : phone ? 12 : 14;
   const names = full || !phone;
-  const left = 10, right = names ? (full && !phone ? 128 : 96) : 10;
+  const left = 10, right = names ? (full && !phone ? 192 : full ? 138 : 118) : 10;
   const base = top + gap * 4;
   const h = base + (full ? 42 : phone ? 24 : 27);
   const X = (i: number) => left + (i * (w - left - right)) / LAST_QI;
@@ -48,7 +52,7 @@ export function Timeline({ qi, trail, route, variant = 'slim', className = '' }:
     const run = Math.min((x1 - x0) * 0.6, Math.abs(y1 - y0)), a = (x0 + x1 - run) / 2, b = a + run;
     return `M${x0} ${y0}H${a}L${b} ${y1}H${x1}`;
   };
-  const spoken = `Your timeline, ${quarterLabel(qi)}. ${now ? `You are on the ${ROUTES[now].name} line.` : 'You have not picked a line yet.'}`;
+  const spoken = `Your timeline, ${quarterLabel(qi)}. ${now ? `You are the one who ${ROUTES[now].name.toLowerCase()}.` : 'It could still go anywhere.'}`;
 
   return (
     <div ref={box} className={`w-full ${className}`}>
@@ -57,7 +61,8 @@ export function Timeline({ qi, trail, route, variant = 'slim', className = '' }:
           {ROUTE_IDS.map((r) => (
             <g key={r}>
               <path d={`M${X(0)} ${Y(r)}H${X(LAST_QI)}`} stroke={ink} strokeOpacity=".22" strokeWidth="1.5" />
-              {names && <text x={X(LAST_QI) + (full ? 22 : 16)} y={Y(r)} dominantBaseline="central" fontWeight={r === now ? 800 : 500}>{ROUTES[r].name}</text>}
+              {full && !phone && <g transform={`translate(${X(LAST_QI) + 16} ${Y(r) - 13})`} opacity={r === now ? 1 : 0.6}><ThingIcon id={SIGN[r]} size={26} /></g>}
+              {names && <text x={X(LAST_QI) + (full && !phone ? 50 : full ? 14 : 16)} y={Y(r)} dominantBaseline="central" fontWeight={r === now ? 800 : 500}>{ROUTES[r].name}</text>}
             </g>
           ))}
           {/* paper casing keeps every lane colour legible on every year's ground */}

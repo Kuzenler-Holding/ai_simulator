@@ -89,3 +89,9 @@ export function useOnward(go: () => void, on = true) {
 }
 
 export const Tile = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`sheet ${className}`}>{children}</div>;
+
+/** The title bar of a program on your computer. The buttons are only for show. */
+export const WindowBar = ({ title, icon }: { title: string; icon: string }) => (
+  <p className="bar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg><b>{title}</b>
+    {['M5 18h9', 'M5 5h14v14H5zM5 8h14', 'M6 6l12 12M18 6L6 18'].map((d) => <i key={d} aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3"><path d={d} /></svg></i>)}</p>
+);

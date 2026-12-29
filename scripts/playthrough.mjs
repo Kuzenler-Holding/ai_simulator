@@ -19,18 +19,20 @@ async function play(cls, width, height, tag) {
   await shot('start');
   await page.getByRole('button', { name: cls }).click();
   await page.getByRole('button', { name: 'This is me' }).click();
+  await shot('brief');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('survive-the-ai-age')).state.game.phase === 'QUARTER_INTRO');
   let s, reloaded = false, last = '';
   for (let i = 0; i < 1500; i++) {
     s = await state();
-    const o = await page.evaluate(() => { const side = document.querySelector('.side'), d = document.documentElement, b = [...document.querySelectorAll('.answer')].pop()?.getBoundingClientRect(); return [d.scrollWidth - innerWidth, b ? Math.round(b.bottom - innerHeight) : 0, side ? side.scrollWidth - side.clientWidth : 0]; });
+    const o = await page.evaluate(() => { const side = document.querySelector('.side'), d = document.documentElement, b = [...document.querySelectorAll('.answer')].pop()?.getBoundingClientRect(); return [d.scrollWidth - innerWidth, b ? Math.round(b.bottom - (innerWidth >= 1024 && side ? side.getBoundingClientRect().bottom : innerHeight)) : 0, side ? side.scrollWidth - side.clientWidth : 0]; });
     if (o[0] > 0 || o[2] > 0) wide.add(`${s.phase}:${o[0]}/${o[2]}`);
     if (await has('.slate')) { if (await has('.past')) { seen.flash++; await shot('flashback'); } await page.locator('.slate').click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }
     if (await has('.after[role=dialog]')) { seen.rescue++; await shot('rescue'); await page.getByRole('button', { name: 'Get up again' }).click(); continue; }
     if (s.phase === 'QUARTER_INTRO') {
       if ([0, 6, 9, 14].includes(s.qi)) await shot(`feed${s.qi}`);
-      if (s.qi % 3 === 0) { await page.locator('.post .act', { hasText: 'Repost' }).first().click(); if (s.qi) await page.locator('.post .act', { hasText: 'Bot?' }).first().click(); }
-      await page.getByRole('button', { name: 'Put the phone down' }).click();
+      if (s.qi % 3 === 0) { await page.getByRole('tab', { name: 'Social media' }).click(); await shot('social'); await page.locator('.post .act', { hasText: 'Repost' }).first().click(); if (s.qi) await page.locator('.post .act', { hasText: 'Bot?' }).first().click(); }
+      await page.getByRole('button', { name: 'Close the computer' }).click();
     } else if (s.phase === 'EVENT_DECK') {
       if (s.resolved) {
         const n = `${s.resolved.big ? 'big' : 'small'}${s.resolved.bond < 0 ? '-bad' : ''}`;
@@ -38,7 +40,7 @@ async function play(cls, width, height, tag) {
         await page.waitForTimeout(230); await page.locator('.script').getByRole('button', { name: 'Continue' }).click(); await page.waitForTimeout(60);
       } else {
         const id = s.deck[s.deckPos];
-        if (id !== last) { last = id; seen.cards++; if (o[1] > 0) { await page.waitForTimeout(700); const low = await page.evaluate(() => Math.round([...document.querySelectorAll('.answer')].pop().getBoundingClientRect().bottom - innerHeight)); if (low > 0) scrolled.add(`${id}:${low}`); } }
+        if (id !== last) { last = id; seen.cards++; if (o[1] > 0) { await page.waitForTimeout(700); const low = await page.evaluate(() => Math.round([...document.querySelectorAll('.answer')].pop().getBoundingClientRect().bottom - (innerWidth >= 1024 ? document.querySelector('.side').getBoundingClientRect().bottom : innerHeight))); if (low > 0) scrolled.add(`${id}:${low}`); } }
         if ([0, 6, 14].includes(s.qi)) await shot(`card${s.qi}-${s.deckPos % 2}`);
         if (seen.cards === 9 && !reloaded) { reloaded = true; await page.reload(); if ((await state()).qi !== s.qi) errors.push('reload lost the run'); continue; }
         const open = page.locator('.answer:not(.locked)');

@@ -2,6 +2,7 @@ import { MotionConfig } from 'framer-motion';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { AdBanner } from './components/AdBanner';
 import { Aftermath } from './components/Aftermath';
+import { Brief, LEGAL } from './components/Brief';
 import { ClassSelect } from './components/ClassSelect';
 import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
@@ -12,25 +13,27 @@ import { HELP, Corner, Meters } from './components/Meters';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
+import { MOMENTS } from './components/Moments';
 import { Stage } from './components/Stage';
-import { Timeline } from './components/Timeline';
 import { Actor, eraIndex, StatIcon, STATS } from './components/ui';
 import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
 import { jobOf, selfOf } from './data/path';
-import { MOMENT } from './data/places';
+import { MOMENT, sceneOf } from './data/places';
+import { incoming } from './data/screen';
 import { setLevels, setMood, sfx, wake } from './lib/audio';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
 import { useGame } from './store/gameStore';
-import type { StatKey } from './types/game';
+import type { CharacterClassId, StatKey } from './types/game';
 
 /** Nobody advertises over your mother */
 const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa', 'uncle', 'professor', 'cat', 'barber']);
 
 export function App() {
-  const { game: s, muted, music, fx, start, act: run, restart, set } = useGame();
+  const { game: s, muted, music, fx, briefed, start, act: run, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
+  const [brief, setBrief] = useState<CharacterClassId | 'again' | null>(null);
   const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | null>(null);
   // What this visit has already been shown. A reload simply plays the last title card again.
   const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false), [billed, setBilled] = useState(-1);
@@ -87,20 +90,24 @@ export function App() {
             <label className="font-bold">Sound effects<input type="range" min="0" max="1" step="0.05" value={fx} onChange={(e) => set({ fx: +e.target.value, muted: false })} onPointerUp={() => sfx.good()} /></label>
             <p>Four people come up every quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over, unless somebody trusts you enough to climb the stairs. That happens once.</p>
             <p>The room is yours. What stands in it, who hangs on the wall and how well the lamp burns all come from your answers.</p>
-            <p>Your answers bend your line. Whichever way it leans decides who comes looking for you.</p>
+            <p>Your answers add up. Do people know you as the one who builds it, sells it, bets on it, does it by hand or missed it? That decides who comes looking for you.</p>
+            <button className="btn" onClick={() => { setPanel(null); setBrief(s.classId ?? 'again'); }}>How to play</button>
             <p>The game saves itself in this browser.</p>
+            <p className="text-[15px] text-(--soft)">{LEGAL}</p>
             {s.phase !== 'CLASS_SELECT' && <button className="btn btn-main" onClick={again}>Give up this life and start over</button>}
           </div>
         </Drawer>
       )}
     </>
   );
-  const outside = s.phase === 'CLASS_SELECT' ? <ClassSelect onPick={(id) => { sfx.slam(); start(id); }} />
+  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
     : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} onAgain={again} /> : null;
   if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
 
   const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
-  const who = event && speakerOf(event);
+  const who = event && speakerOf(event), via = event ? incoming(event.id) : undefined;
+  // Out of the house there is no computer to sit at, so you see yourself there instead
+  const spot = sceneOf(s), away = !!event && !via && ((spot.place !== 'home' && spot.place !== 'office') || (!!spot.moment && MOMENTS[spot.moment].desk === false));
   // Until the footsteps, the counter does not know about the money either
   const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
   const meters = <Meters qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} onBars={() => setPanel('bars')} />;
@@ -110,12 +117,12 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
-        hud={over ? undefined : <>{meters}<div className="track absolute inset-x-8 bottom-4 max-md:hidden"><Timeline qi={s.qi} trail={s.trail} route={s.route} /></div></>}
-        visitor={event && who && !flash && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={who} mood={isGuest(event.id) ? 'neutral' : E.trust(s, who) >= 3 ? 'pleased' : E.trust(s, who) < 0 ? 'worried' : 'neutral'} lean={!!choice} look={-0.5} className="h-full" /></div>}>
+      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+        hud={over ? undefined : meters}
+        visitor={event && who && !flash && !via && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={who} mood={isGuest(event.id) ? 'neutral' : E.trust(s, who) >= 3 ? 'pleased' : E.trust(s, who) < 0 ? 'worried' : 'neutral'} lean={!!choice} look={-0.5} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
-          <DecisionCard key={event.id} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
+          <DecisionCard key={event.id} sat={!away} via={via} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
             tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Be yourself.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
@@ -132,6 +139,7 @@ export function App() {
       {rescue && <Rescue s={s} onDone={rescued} />}
       {event && !s.resolved && !flash && s.deckPos > 0 && !MOMENT[event.id] && E.market(s).year === 2026 && s.sub !== 200 && !NO_ADS.has(who!) && <AdBanner key={s.qi} seed={s.qi} />}
 
+      {brief && <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0b1013]"><Brief onDone={() => setBrief(null)} /></div>}
       {drawers}
     </MotionConfig>
   );

@@ -5,7 +5,7 @@ import { sfx } from '../lib/audio';
 import * as E from '../store/engine';
 import type { GameState } from '../types/game';
 import { Timeline } from './Timeline';
-import { calm, money, useOnward } from './ui';
+import { calm, money, useOnward, WindowBar } from './ui';
 
 /** The quarter comes out of the till, one line at a time. Then the total, then whatever went wrong. */
 export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: boolean; onNext(): void }) {
@@ -26,7 +26,8 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
   useOnward(go, !paused);
   const box = useRef<HTMLDivElement>(null);
   return (
-    <section ref={box} className="flex flex-1 flex-col overflow-x-clip px-4 pt-4 md:pl-4 md:pr-10 md:pt-8" aria-label="The bill">
+    <section ref={box} className="win wide flex flex-1 flex-col overflow-x-clip px-4 pt-4 md:px-[30px] md:pt-[26px]" aria-label="The bill">
+      <WindowBar title="The bill" icon="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8" />
       <div className="receipt num" onClick={() => setAt(last)}>
         <p className="cond text-center text-[24px]">{quarterLabel(s.qi)}</p>
         <ul className="mt-3 text-[17px]">

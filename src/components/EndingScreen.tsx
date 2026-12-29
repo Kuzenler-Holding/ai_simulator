@@ -79,9 +79,9 @@ function Report({ s, e, lost, onAgain }: { s: GameState; e: ReturnType<typeof en
           </section>
         </div>
         <section className="mt-12">
-          <h3 className="mb-2 text-[30px]">Your line</h3>
+          <h3 className="mb-2 text-[30px]">How you got here</h3>
           <Timeline qi={Math.max(0, Math.min(s.qi, s.trail.length - 1))} trail={s.trail} variant="full" />
-          <p className="num mt-5">{STATS.filter((x) => x.key !== 'cash').map((x) => `${x.label} ${Math.round(s.stats[x.key])}`).join(', ')}. {ROUTE_IDS.filter((r) => s.routePoints[r] >= 1).map((r) => `${Math.round(s.routePoints[r])} ${ROUTES[r].name.toLowerCase()}`).join(', ')} choices.</p>
+          <p className="num mt-5">{STATS.filter((x) => x.key !== 'cash').map((x) => `${x.label} ${Math.round(s.stats[x.key])}`).join(', ')}. Your answers: {ROUTE_IDS.filter((r) => s.routePoints[r] >= 1).map((r) => `${ROUTES[r].name.toLowerCase()} ${Math.round(s.routePoints[r])}`).join(', ')}.</p>
         </section>
       </div>
     </div>

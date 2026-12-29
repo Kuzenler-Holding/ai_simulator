@@ -4,8 +4,10 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 
 ## How it plays
 
-- **18 quarters.** Each opens with the real AI headline over a feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
-- **An answer is a scene.** Your words, their face, how they take it, what it cost, and then your phone buzzes.
+- **18 quarters.** Each opens with the real AI headline over a social feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
+- **You sit at a computer.** Mail, messages, calls and the news open as windows and you answer with one click. When somebody turns up in person you lean back, and they stand behind the screen. Away from the desk you see yourself.
+- **Five lives, five rooms, five computers.** From a thin silver laptop to a home-built tower with its side off.
+- **An answer is a scene.** Your words, their face, how they take it, what it cost, and then somebody writes, posts or says it to your face.
 - **Five people to be.** White Collar, Student, Basement Dweller, Crypto Bro (paid by his followers, starts in debt) and Starving Artist (commissions that shrink every quarter).
 - **Neither end of a bar is safe.** Empty or overfull, somebody comes to the door about it, and the bars drift back from both ends.
 - **People remember.** Trust grows and breaks. Those who trust you keep you steadier, and once per run one of them comes up the stairs when you would have lost.
@@ -44,6 +46,9 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 | `src/data/market.ts` | Real quarter-end prices and headlines |
 | `src/data/lives.ts` | How an ending is assembled |
 | `src/store/engine.ts` | Every rule, and all balance numbers in `TUNING` |
+| `src/data/screen.ts` | Which cards arrive as mail, a message or a call, and what the sender writes |
+| `src/data/inPerson.ts` | What people say to your face after an answer |
+| `src/components/Desk.tsx`, `Homes.tsx` | Your desk, hands and computer, and the room behind it, per character |
 | `src/components/Scene.tsx` | Your room. The lamp is sanity, banknotes are cash, `Things.tsx` is what your answers put in it |
 | `src/components/Places.tsx` | Office, school, café, kitchen, barber, and the weather. `src/data/places.ts` decides place, time of day and how you sit |
 | `src/components/Moments.tsx` | Nineteen days with a picture of their own: the whale, the blue screens, the crash |

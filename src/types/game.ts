@@ -58,8 +58,16 @@ export interface SocialPost {
   tell?: string;
 }
 
-/** What your phone says right after you answered: a stranger's post, a message, or a notification. */
-export interface Buzz { kind: 'post' | 'dm' | 'push'; from: string; text: string; likes?: string }
+/** What comes back right after you answered: a stranger's post, a message, a notification, or somebody who says it to your face. */
+export interface Buzz {
+  kind: 'post' | 'dm' | 'push' | 'say'; from: string; text: string; likes?: string;
+  /** say: where they catch you */
+  at?: string;
+  /** say: their portrait, if it is one of the regulars */
+  who?: CastId;
+  /** say: the post they hold up */
+  shown?: { from: string; text: string; likes?: string };
+}
 
 /** Effects beyond stats, applied in store/engine.ts */
 export type SpecialEffect =

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { MARKET } from '../data/market';
 import { sfx } from '../lib/audio';
 import * as E from '../store/engine';
-import type { GameState, Platform, SocialPost } from '../types/game';
+import type { GameState, SocialPost } from '../types/game';
 import { Portrait } from './Cast';
 import { FeedArt } from './FeedArt';
 import { calm, money, useOnward } from './ui';
@@ -32,14 +32,13 @@ export function Avatar({ of, size = 46 }: { of: string; size?: number }) {
 const nameOf = (author: string) => {
   const [first, ...rest] = author.split(' | ');
   if (rest.length) return { name: first, sub: rest.join(' | ') };
-  return { name: first.replace(/^@|^u\//, '').replace(/_+/g, ' ').trim(), sub: first };
+  return { name: first.replace(/^@|^u\//, '').replace(/_+/g, ' ').trim(), sub: first.replace(/^u\//, '@') };
 };
 const count = (likes: string) => { const n = parseFloat(likes.replace(/,/g, '')), k = likes.slice(-1); return n * (k === 'K' ? 1e3 : k === 'M' ? 1e6 : 1); };
 const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K` : `${Math.round(n)}`);
 
 const G = ({ d, on }: { d: string; on?: boolean }) => <svg viewBox="0 0 24 24" width="20" height="20" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={d} /></svg>;
-const HEART = 'M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z', LOOP = 'M6 4L2 8h4v9h8M18 20l4-4h-4V7h-8', MARK = 'M5 2h14v20l-7-6-7 6z', BOT = 'M4 8h16v12H4zM12 8V3M9 13v2M15 13v2', UP = 'M12 3l9 10h-5v8H8v-8H3z', THUMB = 'M3 11h4v10H3zM7 11l5-9c2 0 3 1.500 2.500 4L14 9h7l-2 12H7';
-const LIKE: Record<Platform, { d: string; word: string }> = { X: { d: HEART, word: 'Like' }, Reddit: { d: UP, word: 'Upvote' }, LinkedIn: { d: THUMB, word: 'Like' } };
+const HEART = 'M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z', LOOP = 'M6 4L2 8h4v9h8M18 20l4-4h-4V7h-8', MARK = 'M5 2h14v20l-7-6-7 6z', BOT = 'M4 8h16v12H4zM12 8V3M9 13v2M15 13v2';
 
 /** The number climbs while you look at it, like it does. */
 function Likes({ post, on, live }: { post: SocialPost; on: boolean; live: boolean }) {
@@ -76,50 +75,38 @@ export function PostCard({ post, live = false, actions, children }: CardProps) {
         </ul>
       ) : null}
       <div className="-ml-2 mt-1.5 flex justify-between">
-        <button className="act" aria-pressed={liked} aria-label={`${LIKE[post.platform].word}, ${post.likes}`} style={{ '--c': '#ff5d7a' } as React.CSSProperties} onClick={() => { setLiked(!liked); if (!liked) sfx.like(); }}><G d={LIKE[post.platform].d} on={liked} /><Likes post={post} on={liked} live={live} /></button>
+        <button className="act" aria-pressed={liked} aria-label={`Like, ${post.likes}`} style={{ '--c': '#ff5d7a' } as React.CSSProperties} onClick={() => { setLiked(!liked); if (!liked) sfx.like(); }}><G d={HEART} on={liked} /><Likes post={post} on={liked} live={live} /></button>
         {actions}
       </div>
     </>
   );
 }
 
-// ------------------------------------------------------------------ the morning paper and the phone
-const APPS: Platform[] = ['X', 'Reddit', 'LinkedIn'];
-const SAID: Record<Platform, string> = { X: 'Everybody, all at once', Reddit: 'Strangers who are sure about it', LinkedIn: 'Colleagues with an announcement' };
-/** The bird was renamed in July 2023 */
-const appName = (p: Platform, qi: number) => (p === 'X' && qi < 3 ? 'Twitter' : p);
+// ------------------------------------------------------------------ the computer on the desk
+/** No real site is named or drawn here. Every post is made up, and so is everybody who writes one. */
+const PAPER = 'M4 4h13v16H4zM17 9h3v9a2 2 0 0 1-3 2M7 8h7M7 12h7M7 16h4', TALK = 'M3 5h18v12H11l-5 4v-4H3z', LOCK = 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3';
+type Tab = 'news' | 'social';
 
 interface Props { s: GameState; paused: boolean; act(fn: (g: GameState) => void): void; onNext(): void }
-/** News on paper, people on the phone. One long scroll; from `md` the paper stays put on the left. */
+/** A browser with two tabs: the news, and everybody talking about it. One page at a time. */
 export function Feed({ s, paused, act, onNext }: Props) {
   const m = MARKET[s.qi], use = s.feedUse;
   // The list is fixed when the quarter opens: acting on a post must not shuffle the others
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const apps = useMemo(() => { const all = E.timeline(s); return APPS.map((id) => ({ id, posts: all.filter((x) => x.post.platform === id).sort((a, b) => +!!b.post.mine - +!!a.post.mine) })).filter((a) => a.posts.length); }, [s.qi]);
-  const hasBot = apps.some((a) => a.posts.some((x) => x.i >= 0 && x.post.bot));
-  const reel = useRef<HTMLDivElement>(null), [at, setAt] = useState('news'), [end, setEnd] = useState(false), seen = useRef('news'), asked = useRef<string | null>(null);
-  const parts = () => [...reel.current!.querySelectorAll<HTMLElement>('[data-part]')].filter((e) => getComputedStyle(e).position !== 'sticky');
-  const top = (e: HTMLElement) => e.getBoundingClientRect().top - reel.current!.getBoundingClientRect().top;
-  const to = useCallback((e: HTMLElement | null) => { if (e) reel.current!.scrollBy({ top: e.getBoundingClientRect().top - reel.current!.getBoundingClientRect().top - 8, behavior: calm() ? 'auto' : 'smooth' }); }, []);
-  const onScroll = useCallback(() => {
-    const el = reel.current!, all = parts(), last = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
-    // Near the end two sources fit on one screen: then the one you asked for counts
-    const now = asked.current ?? (last ? all[all.length - 1] : all.filter((e) => top(e) < el.clientHeight * 0.35).pop() ?? all[0]).dataset.part!;
-    setEnd(last);
-    if (now !== seen.current) { seen.current = now; setAt(now); if (el.scrollTop > 0) sfx.swipe(); }
-  }, []);
-  useEffect(() => { onScroll(); window.addEventListener('resize', onScroll); return () => window.removeEventListener('resize', onScroll); }, [onScroll]);
-  // Arrow keys go from post to post
+  const posts = useMemo(() => E.timeline(s).sort((a, b) => +!!b.post.mine - +!!a.post.mine), [s.qi]);
+  const hasBot = posts.some((x) => x.i >= 0 && x.post.bot), mine = posts.filter((x) => x.post.mine).length;
+  const page = useRef<HTMLDivElement>(null), [tab, setTab] = useState<Tab>('news'), [been, setBeen] = useState(false);
+  const open = useCallback((id: Tab) => { setTab(id); if (id === 'social') setBeen(true); sfx.tap(); page.current?.scrollTo(0, 0); }, []);
+  // Left and right change tabs, up and down read on
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (document.querySelector('[aria-modal="true"]') || paused || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-      e.preventDefault(); asked.current = null;
-      const all = [...reel.current!.querySelectorAll<HTMLElement>('.post')];
-      to((e.key === 'ArrowDown' ? all.find((x) => top(x) > 12) : all.filter((x) => top(x) < 4).pop()) ?? null);
+      if (document.querySelector('[aria-modal="true"]') || paused) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); open(e.key === 'ArrowLeft' ? 'news' : 'social'); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); page.current?.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * page.current.clientHeight * 0.6, behavior: calm() ? 'auto' : 'smooth' }); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [to, paused]);
+  }, [open, paused]);
 
   useOnward(onNext, !paused);
 
@@ -130,33 +117,41 @@ export function Feed({ s, paused, act, onNext }: Props) {
       <button className="act" aria-pressed={use.tip === i} aria-label="Save this tip" onClick={() => { act((g) => E.saveTip(g, i)); sfx.tap(); }}><G d={MARK} on={use.tip === i} />Save</button>
     </>
   );
-  const tip = s.qi === 0 ? <><b>This is your phone.</b> It fills up again every three months. Read as much as you like, then put it down and live your life.</>
-    : s.qi === 1 && hasBot ? <><b>One of these posts was written by a bot.</b> If you think you've found it, tap Bot? on it. You get one guess.</> : null;
-  const note = tip && <p className="rounded-[10px] bg-(--glow) px-4 py-3 text-[17px] leading-snug text-(--on-glow)">{tip}</p>;
-  const status = use.bot ? (use.bot.right ? 'You caught the bot' : 'The bot got away') : hasBot ? 'One of them is a bot' : end ? '' : 'Scroll for more';
+  const tip = s.qi === 0 && tab === 'news' ? <><b>This is your computer.</b> Every three months there is news, and people talking about it. Read as much as you like, then close it and live your life.</>
+    : s.qi === 1 && hasBot && tab === 'social' ? <><b>One of these posts was written by a bot.</b> If you think you've found it, tap Bot? on it. You get one guess.</> : null;
+  const status = tab === 'news' ? '' : use.bot ? (use.bot.right ? 'You caught the bot' : 'The bot got away') : hasBot ? 'One of them is a bot' : '';
+  const TABS = [['news', 'News', PAPER], ['social', 'Social media', TALK]] as const;
   return (
-    <section className="feed" aria-label={`The news and your phone, ${m.year} quarter ${m.quarter}`}>
-      <nav className="tabs" aria-label="Sources">
-        {['news', ...apps.map((a) => a.id)].map((id) => (
-          <button key={id} data-app={id} aria-current={at === id || undefined} onClick={() => { asked.current = id; seen.current = id; setAt(id); sfx.tap(); to(reel.current!.querySelector<HTMLElement>(`[data-part="${id}"]`)); }}>{id === 'news' ? 'News' : appName(id as Platform, s.qi)}</button>
+    <section className="browser" aria-label={`Your computer, ${m.year} quarter ${m.quarter}`}>
+      <div className="tabs" role="tablist" aria-label="Browser tabs">
+        {TABS.map(([id, label, icon]) => (
+          <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="page" onClick={() => open(id)}>
+            <G d={icon} />{label}{id === 'social' && !been && <span className="badge num" aria-label={`${posts.length} new`}>{posts.length}</span>}
+          </button>
         ))}
-      </nav>
-      <div ref={reel} className="reel" onScroll={onScroll} onWheel={() => { asked.current = null; }} onTouchMove={() => { asked.current = null; }}>
-        {s.qi === 0 && <div className="md:hidden">{note}</div>}
-        <article className="paper" data-part="news">
-          <p className="flex justify-between gap-3 border-b-2 border-current pb-2 text-[16px] font-bold"><span>The news</span><span className="num">{m.year}, quarter {m.quarter}</span></p>
-          <h1 className={`mt-3 text-balance !leading-[.95] ${m.headline.length > 40 ? 'text-[34px] md:text-[clamp(36px,3.5vw,54px)]' : 'text-[40px] md:text-[clamp(42px,4.2vw,64px)]'}`}>{m.headline}</h1>
-          <p className="mt-2.5 text-pretty text-[17px] leading-[1.38] md:text-[19px]">{m.subheadline}</p>
-          <h2 className="mt-5 text-[22px]">{m.year > 2026 ? 'This has not happened yet' : 'This really happened'}</h2>
-          <ul className="mt-2 text-[16px] leading-[1.36] md:text-[17px]">{m.facts.map((f) => <li key={f} className="border-t border-[#12181b55] py-2">{f}</li>)}</ul>
-          <p className="num border-t-2 border-current pt-2.5 text-[16px] font-bold">Nvidia ${m.nvdaPrice.toFixed(2)}. A used RTX 4090 {money(m.gpuPrice)}.</p>
-        </article>
-        <div className="grid min-w-0 content-start gap-3">
-          {note && <div className={s.qi === 0 ? 'max-md:hidden' : ''}>{note}</div>}
-          {apps.map((a) => (
-            <section key={a.id} data-part={a.id} className="grid gap-3 pb-5" aria-label={appName(a.id, s.qi)}>
-              <header className="app" data-app={a.id}><h2>{appName(a.id, s.qi)}</h2><p>{SAID[a.id]}</p></header>
-              {a.posts.map(({ post, i }) => (
+      </div>
+      <p className="address" aria-hidden="true"><G d={LOCK} /><span>{tab === 'news' ? `the-news.example/${m.year}/quarter-${m.quarter}` : 'everybody.example/home'}</span></p>
+      <div ref={page} id="page" key={tab} className="page" role="tabpanel" aria-labelledby={`tab-${tab}`} data-tab={tab} tabIndex={-1}>
+        {tip && <p className="tip">{tip}</p>}
+        {tab === 'news' ? (
+          <article className="paper">
+            <p className="flex justify-between gap-3 border-b-2 border-current pb-2 text-[16px] font-bold"><span>The news</span><span className="num">{m.year}, quarter {m.quarter}</span></p>
+            <div className="md:grid md:grid-cols-[1.25fr_1fr] md:gap-x-12">
+              <div>
+                <h1 className={`mt-3 text-balance !leading-[.95] md:mt-6 ${m.headline.length > 40 ? 'text-[36px] md:text-[clamp(44px,4.6vw,72px)]' : 'text-[42px] md:text-[clamp(50px,5.4vw,84px)]'}`}>{m.headline}</h1>
+                <p className="mt-2.5 text-pretty text-[17px] leading-[1.38] md:mt-5 md:text-[21px]">{m.subheadline}</p>
+              </div>
+              <div>
+                <h2 className="mt-5 text-[22px] md:mt-7">{m.year > 2026 ? 'This has not happened yet' : 'This really happened'}</h2>
+                <ul className="mt-2 text-[16px] leading-[1.36] md:text-[18px]">{m.facts.map((f) => <li key={f} className="border-t border-[#12181b55] py-2 md:py-3">{f}</li>)}</ul>
+                <p className="num border-t-2 border-current pt-2.5 text-[16px] font-bold">Nvidia ${m.nvdaPrice.toFixed(2)}. A used RTX 4090 {money(m.gpuPrice)}.</p>
+              </div>
+            </div>
+            <button className="goto" onClick={() => open('social')}><G d={TALK} /><span>{mine ? 'People are talking about this, and about you' : 'See what people are saying'}</span></button>
+          </article>
+        ) : (
+          <div className="posts">
+              {posts.map(({ post, i }) => (
                 <article key={post.author + post.content} className={`post ${post.mine ? 'about-you' : ''}`}>
                   <PostCard post={post} live actions={actions(post, i)}>
                     {use.bot?.i === i && i >= 0 && <p className="mt-3 rounded-[6px] p-3 text-[16px] font-semibold leading-snug" style={{ background: use.bot.right ? 'var(--s-authenticity)' : 'var(--spot)', color: '#14100a' }}>{use.bot.right ? `Yes, a bot. ${post.tell ?? ''} Authenticity +${E.TUNING.feed.rightAuth}.` : `"I am a person," they reply. 400 people agree. Hype \u2212${-E.TUNING.feed.wrongHype}.`}</p>}
@@ -165,13 +160,12 @@ export function Feed({ s, paused, act, onNext }: Props) {
                   </PostCard>
                 </article>
               ))}
-            </section>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-3 bg-(--sky1) px-[max(5vw,16px)] py-3">
-        <p className="text-[15px] font-semibold leading-tight text-(--soft) md:text-[18px]" aria-live="polite">{status}</p>
-        <button onClick={onNext} className="btn btn-main shrink-0 px-5 text-[18px] md:px-10 md:text-[20px]">Put the phone down</button>
+      <div className="foot">
+        <p className="text-[15px] font-semibold leading-tight md:text-[18px]" aria-live="polite">{status}</p>
+        <button onClick={onNext} className="btn btn-main shrink-0 px-5 text-[18px] md:px-10 md:text-[20px]">Close the computer</button>
       </div>
     </section>
   );

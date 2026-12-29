@@ -4,9 +4,24 @@ import { quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
 import { newsflash, sfx } from '../lib/audio';
 import type { GameEvent } from '../types/game';
-import { money, Say } from './ui';
+import type { Incoming } from '../data/screen';
+import { Portrait } from './Cast';
+import { calm, money, Say, WindowBar } from './ui';
+
+const APP = { mail: ['Mail', 'M3 6h18v13H3zM3 7l9 7 9-7'], chat: ['Messages', 'M3 5h18v12H11l-5 4v-4H3z'], call: ['Calling now', 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z'] } as const;
+/** What you click depends on where it reached you. The word is what the button says before and after. */
+const ANSWER = {
+  mail: { ask: 'Your drafts', act: ['Send', 'Sent'], icon: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4' },
+  chat: { ask: 'Write back', act: ['', 'Sent'], icon: '' },
+  call: { ask: 'What do you say?', act: ['Say it', 'Said'], icon: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4' },
+  note: { ask: 'To do', act: ['', 'Done'], icon: '' },
+} as const;
 
 interface Props {
+  /** You are at your computer */
+  sat: boolean;
+  /** It came in on the computer. Nobody is standing in your room */
+  via?: Incoming;
   event: GameEvent; speaker: CastId; speakerName: string; trust: number;
   /** The old decision that brought them here */
   because?: { qi: number; label: string } | null;
@@ -25,8 +40,8 @@ interface Props {
   onChoose(choiceId: string): void;
 }
 
-/** Someone turns up at your door with a problem. Four ways to deal with it. */
-export function DecisionCard({ event, speaker, speakerName, trust, because, last, stake, news, tip, locks, live, onLean, onChoose }: Props) {
+/** Someone turns up with a problem, at your door or on your screen. Four ways to deal with it. */
+export function DecisionCard({ sat, via, event, speaker, speakerName, trust, because, last, stake, news, tip, locks, live, onLean, onChoose }: Props) {
   const { choices } = event;
   const [at, setAt] = useState(-1), [picked, setPicked] = useState<string | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -37,7 +52,7 @@ export function DecisionCard({ event, speaker, speakerName, trust, because, last
     const c = choices[i];
     if (picked || !live || !c || locks[c.id]) { if (c && locks[c.id]) sfx.error(); return; }
     setPicked(c.id); sfx.commit();
-    setTimeout(() => onChoose(c.id), 240);
+    setTimeout(() => onChoose(c.id), calm() ? 240 : 620);
   }, [choices, live, locks, onChoose, picked]);
 
   useEffect(() => {
@@ -56,41 +71,55 @@ export function DecisionCard({ event, speaker, speakerName, trust, because, last
   useEffect(() => {
     if (!live) return;
     if (news) { newsflash(); return; }
+    if (via) { const t = setTimeout(via.via === 'call' ? sfx.buzz : sfx.ping, 200); return () => clearTimeout(t); }
     if (last || stake) { const t = setTimeout(sfx.remember, 350); return () => clearTimeout(t); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
 
+  const app = via?.via ?? 'note', way = ANSWER[app];
   const feeling = trust >= 2 ? VOICES[speaker].warm : trust <= -2 ? VOICES[speaker].cold : null;
   return (
-    <section aria-label={event.title} className="flex flex-1 flex-col px-4 pb-4 pt-4 short:max-md:pb-2.5 short:max-md:pt-2.5 md:justify-center md:py-8 short:md:py-4 md:pl-4 md:pr-10">
+    <section aria-label={event.title} className={`flex flex-1 flex-col px-4 pb-4 pt-4 short:max-md:pb-2.5 short:max-md:pt-2.5 ${sat ? 'win md:!flex-none md:px-[30px] md:pb-7 md:pt-[26px] short:md:pb-5' : 'md:justify-center md:py-8 short:md:py-4 md:pl-4 md:pr-10'}`}>
+      {sat && <WindowBar title={app === 'note' ? 'Notes' : APP[app][0]} icon={app === 'note' ? 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5' : APP[app][1]} />}
       {news && <p className="cond mb-2 flex w-max items-center gap-2 bg-[#d6301f] px-2.5 py-1.5 text-[17px] text-white md:mb-3 md:text-[21px]" style={{ animation: 'strap .45s cubic-bezier(.2,.9,.2,1) backwards' }}><span className="size-2.5 rounded-full bg-white" style={{ animation: 'blink 1s steps(1) 6' }} />Breaking news</p>}
-      <p className="text-[16px] leading-tight md:text-[19px]"><b className="font-extrabold text-(--glow)">{speakerName}</b>{feeling && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>
+      {via ? (
+        <div className="flex items-start gap-3 md:gap-4">
+          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[72px] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={speaker} /></span>
+          <div className="flex-1">
+            <p className="text-[16px] leading-tight md:text-[18px]"><b className="font-extrabold text-(--glow)">{via.from ?? speakerName}</b>{feeling && !via.from && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>
+            <p className="bubble">{via.text}</p>
+          </div>
+        </div>
+      ) : <p className="text-[16px] leading-tight md:text-[19px]"><b className="font-extrabold text-(--glow)">{speakerName}</b>{feeling && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>}
       <h2 className="mt-1.5 text-[29px] md:mt-3 md:text-[clamp(38px,3.7vw,58px)] short:md:mt-1.5 short:md:text-[38px]">{event.title}</h2>
       {because && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">Because in {quarterLabel(because.qi)} you chose: {because.label}</p>}
       {!because && last && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">{last.tone === 'bad' ? 'Has not forgotten' : 'Still remembers'} {quarterLabel(last.qi)}, when you chose: {last.label}</p>}
       {tip && <p className="mt-2 text-[16px] font-semibold text-(--glow)">{tip}</p>}
       <p className="told mt-3 text-pretty text-[17px] leading-[1.42] md:mt-5 md:text-[21px] short:md:mt-3 short:md:text-[19px]">{live ? <Say text={event.description} who={speaker} delay={news ? 900 : 160} /> : event.description}</p>
       <div className="min-h-3 flex-1 md:max-h-9 md:min-h-5" />
-      {stake && <p className="mb-2 text-[15px] font-semibold text-(--soft) md:text-[17px]">Your answer here will come up again.</p>}
-      <ol className="grid gap-2 md:gap-2.5">
+      <div className="replies" data-app={app}>
+      <p className="ask"><b>{way.ask}</b>{stake && <span>Your answer here will come up again.</span>}</p>
+      <ol>
         {choices.map((c, i) => {
           const lock = locks[c.id], note = lock ?? c.subtext;
           // What it does to you is yours to find out. Only a price is on the table beforehand
           const price = -(c.effects.cash ?? 0);
           const gone = picked && picked !== c.id;
           return (
-            <li key={c.id} style={{ transition: 'opacity .18s, transform .24s', ...(gone ? { opacity: 0, transform: 'translateX(40px)' } : undefined) }}>
-              <button ref={(el) => { buttons.current[i] = el; }} aria-disabled={!!lock || undefined} aria-keyshortcuts={`${i + 1}`} style={{ animationDelay: `${260 + i * 75}ms`, ...(picked === c.id ? { background: 'var(--glow)', color: 'var(--on-glow)' } : undefined) }}
+            <li key={c.id} style={{ transition: 'opacity .18s, transform .24s', ...(gone ? { opacity: 0, transform: app === 'chat' ? 'translateY(14px)' : 'translateX(40px)' } : undefined) }}>
+              <button ref={(el) => { buttons.current[i] = el; }} aria-disabled={!!lock || undefined} aria-keyshortcuts={`${i + 1}`} style={{ animationDelay: `${260 + i * 75}ms` }} data-picked={picked === c.id || undefined}
                 onClick={() => pick(i)} onFocus={() => point(i)} onBlur={() => point(-1)} onPointerEnter={(e) => e.pointerType === 'mouse' && point(i)} onPointerLeave={(e) => e.pointerType === 'mouse' && point(-1)}
                 className={`answer btn ${lock ? 'locked' : ''}`}>
-                <span className="cond num w-3 shrink-0 text-(--soft)" aria-hidden="true">{i + 1}</span>
-                <span className="flex-1"><span className={lock ? 'line-through' : ''}>{c.label}</span>{note && <span className="block text-[15px] font-[450] leading-snug text-(--soft) md:text-[16px]">{note}</span>}</span>
+                {app === 'note' ? <span className="box" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="4"><path d="M4 13l6 6L21 4" /></svg></span> : way.icon && <svg className="shrink-0 opacity-70" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d={way.icon} /></svg>}
+                <span className="flex-1"><span className={lock ? 'line-through' : ''}>{c.label}</span>{note && <span className="sub block text-[15px] font-[450] leading-snug text-(--soft) md:text-[16px]">{note}</span>}</span>
                 {!lock && price >= 100 && <span className="num shrink-0 text-[17px] font-bold text-(--soft)" aria-label={`Costs ${money(price)}`}>{money(price)}</span>}
+                {(picked === c.id || way.act[0]) && !lock && <span className="go" aria-hidden="true">{way.act[picked === c.id ? 1 : 0]}</span>}
               </button>
             </li>
           );
         })}
       </ol>
+      </div>
     </section>
   );
 }
