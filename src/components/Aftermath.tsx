@@ -21,7 +21,7 @@ export function sentences(text: string): string[] {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
-const KNOWN: Record<string, CastId> = { Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model', 'Raj, IT': 'raj', 'Trent, 10x': 'trent', 'The CEO': 'boss', 'Your boss': 'boss', 'The director': 'director', 'June, 81': 'granny' };
+const KNOWN: Record<string, CastId | CharacterClassId> = { 'Your granddaughter': 'student', 'The model': 'model', Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model', 'Raj, IT': 'raj', 'Trent, 10x': 'trent', 'The CEO': 'boss', 'Your boss': 'boss', 'The director': 'director', 'June, 81': 'granny' };
 /** Everything that reaches you looks like this: a picture, who or what, and one thing said. */
 function Note({ pic, title, side, children, delay = 0, className = '' }: { pic: ReactNode; title: ReactNode; side?: ReactNode; children?: ReactNode; delay?: number; className?: string }) {
   return (
@@ -36,7 +36,7 @@ function Note({ pic, title, side, children, delay = 0, className = '' }: { pic: 
 }
 
 /** Somebody who came over to say it. */
-function SayNote({ b, known }: { b: Buzz; known?: CastId }) {
+function SayNote({ b, known }: { b: Buzz; known?: CastId | CharacterClassId }) {
   return (
     <Note pic={known ? <Portrait id={known} /> : <Avatar of={b.from} size={48} />} title={b.at} className={known ? 'said' : ''}>
       <p className="mt-1 text-pretty text-[17px] font-medium leading-[1.3] md:text-[21px]">"{b.text}"</p>
@@ -46,7 +46,7 @@ function SayNote({ b, known }: { b: Buzz; known?: CastId }) {
 }
 
 /** The phone on the table. */
-export function BuzzNote({ b, delay = 0, known = KNOWN[b.from] }: { b: Buzz; delay?: number; known?: CastId }) {
+export function BuzzNote({ b, delay = 0, known = KNOWN[b.from] }: { b: Buzz; delay?: number; known?: CastId | CharacterClassId }) {
   if (b.kind === 'say') return <SayNote b={b} known={known} />;
   const app = b.kind === 'dm' ? 'Message' : b.kind === 'post' ? `${b.likes} likes` : 'Now';
   return (
@@ -87,7 +87,7 @@ export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: 
     if (beat >= 1 && beat <= lines.length) sfx.voice(r.who, lines[beat - 1].split(' ').length * 0.55);
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
     if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
-    if (beat === lines.length + 2 && r.buzz.length) { const b = r.buzz[0], who = b.who ?? KNOWN[b.from] ?? (b.from === name ? r.who : undefined); if (b.kind === 'say') { sfx.lean(); sfx.voice(who ?? 'client', b.text.split(' ').length * 0.5); } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)(); }
+    if (beat === lines.length + 2 && r.buzz.length) { const b = r.buzz[0], who = b.from === name ? r.who : b.who ?? (KNOWN[b.from] as CastId | undefined); if (b.kind === 'say') { sfx.lean(); sfx.voice(who ?? 'client', b.text.split(' ').length * 0.5); } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)(); }
     if (beat >= last) return;
     const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
     const t = setTimeout(() => setBeat((b) => b + 1), wait);
@@ -111,12 +111,12 @@ export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: 
   const script = useRef<HTMLDivElement>(null);
   useEffect(() => { script.current?.scrollTo({ top: script.current.scrollHeight }); }, [beat]);
 
-  const trustLine = r.bond > 0 ? `${name} trusts you more` : r.bond < 0 ? `${name} trusts you less` : null;
-  const face = r.buzz[0]?.kind === 'say', costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <div key={i} className={i ? 'max-md:hidden' : ''}><BuzzNote b={b} delay={i * 420} known={b.from === name ? r.who : b.who ?? KNOWN[b.from]} /></div>);
+  const trustLine = r.bond > 0 ? `${name.split(",")[0]} trusts you more` : r.bond < 0 ? `${name.split(",")[0]} trusts you less` : null;
+  const face = r.buzz[0]?.kind === 'say', costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <div key={i} className={i ? 'max-md:hidden' : ''}><BuzzNote b={b} delay={i * 420} known={b.from === name ? portraitOn(event, me) : b.who ?? KNOWN[b.from]} /></div>);
   return (
     <div ref={root} tabIndex={-1} className={`after fallout outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
-      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={portraitOn(event)} mood={beat >= 1 ? mood : r.big ? 'shock' : 'neutral'} className="h-full" /></div>}
+      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={portraitOn(event, me)} mood={beat >= 1 ? mood : r.big ? 'shock' : 'neutral'} className="h-full" /></div>}
       {beat >= 0 && (
         <div ref={script} className="script" aria-live="polite">
           {beat >= 1 && (
@@ -142,7 +142,7 @@ export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: 
           )}
           {costs && r.life && <Life step={r.life} me={me} />}
           {costs && (trustLine || r.remembered || r.notes.length > 0) && (
-            <Note pic={trustLine ? <Portrait id={portraitOn(event)} /> : <Portrait id={me} />} title={trustLine ?? (r.remembered ? 'This will come back' : 'By the way')} delay={260}>
+            <Note pic={trustLine ? <Portrait id={portraitOn(event, me)} /> : <Portrait id={me} />} title={trustLine ?? (r.remembered ? 'This will come back' : 'By the way')} delay={260}>
               {(r.notes.length > 0 || (trustLine && r.remembered)) && <p className="body">{trustLine && r.remembered && 'This will come back. '}{r.notes.join(' ')}</p>}
             </Note>
           )}

@@ -53,11 +53,11 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
               {E.QUICK_ACTIONS.map((q) => {
                 const n = s.actions[q.id] ?? 0, off = s.time < 1 || n >= q.max;
                 return <li key={q.id}><button className={tile} aria-disabled={off || undefined} onClick={() => (off ? sfx.error() : act((g) => E.quickAction(g, q.id), q.id === 'gig' ? 'cash' : 'up'))}>
-                  <span className="text-[18px] font-bold leading-tight">{q.label}{n > 0 && <span className="num text-(--glow)"> {n} of {q.max}</span>}</span><Gains d={q.effect(s)} /></button></li>;
+                  <span className="text-[18px] font-bold leading-tight">{q.label}{n > 0 && <span className="num text-(--glow)"> {n} of {q.max}</span>}</span><Gains d={E.shown(s, q.effect(s))} /></button></li>;
               })}
               {people.length > 0 && (
                 <li><button className={tile} aria-expanded={ringing} aria-disabled={s.time < 1 || !!s.actions.visit || undefined} onClick={() => (s.time < 1 || s.actions.visit ? sfx.error() : (sfx.ping(), setRinging(!ringing)))}>
-                  <span className="text-[18px] font-bold leading-tight">{s.actions.visit ? 'Somebody came over' : 'Have someone over'}</span><span className="flex flex-wrap gap-x-3 text-[16px] font-bold text-(--glow)"><Gains d={{ sanity: E.TUNING.visit.sanity }} />Trust +1</span></button></li>
+                  <span className="text-[18px] font-bold leading-tight">{s.actions.visit ? 'Somebody came over' : 'Have someone over'}</span><span className="flex flex-wrap gap-x-3 text-[16px] font-bold text-(--glow)"><Gains d={E.shown(s, { sanity: E.TUNING.visit.sanity })} />Trust +1</span></button></li>
               )}
               {ringing && !s.actions.visit && (
                 <li className="sheet col-span-2 p-3.5"><p className="font-bold">Who do you call?</p>
@@ -70,9 +70,9 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
         {tab === 'Your money' && <Money s={s} act={act} />}
       </div>
       <div className="sticky bottom-0 -mx-4 flex items-center gap-3 bg-(--panel) px-4 py-3 md:mx-0 md:px-0 md:py-5">
-        <p className="flex flex-1 flex-wrap items-center gap-1.5" aria-label={`${s.time} time left`}>
+        <p className="flex flex-1 flex-wrap items-center gap-1.5" aria-label={`Time left: ${s.time}`}>
           {Array.from({ length: total }, (_, i) => <span key={i} className="h-7 w-3.5 rounded-[2px] transition-colors" style={{ background: i < s.time ? 'var(--glow)' : 'var(--field-2)' }} />)}
-          <span className="num ml-1 font-bold">{s.time} time left</span>
+          <span className="num ml-1 font-bold">Time left: {s.time}</span>
         </p>
         <button className={`btn px-6 text-[18px] md:px-10 md:text-[20px] ${s.time ? '' : 'btn-main'}`} onClick={onDone}>End the quarter</button>
       </div>
@@ -90,7 +90,7 @@ function Jobs({ s, act }: { s: GameState; act: Act }) {
       })}
       {open.map((h) => {
         const why = E.hustleBlock(s, h), sat = E.saturation(h, s.qi);
-        return <Row key={h.id} title={h.name} note={<>{h.description} <b className="font-bold text-(--glow)">{sat > 1 ? 'Nobody else is doing it yet.' : sat < 0.6 ? 'Everybody is already doing it.' : 'Still some room.'}</b>{why && <span className="block text-(--spot)">{why}</span>}</>}><Do off={!!why} onClick={() => act((g) => E.openHustle(g, h.id), 'commit')}>Start: {h.setupCost ? money(h.setupCost) : 'free'}, 2 time</Do></Row>;
+        return <Row key={h.id} title={h.name} note={<>{h.description} <span className="font-semibold text-(--ink)">Brings about {money(E.hustleNet(s, h, s.qi))} a quarter if you work on it.</span> <b className="font-bold text-(--glow)">{sat > 1 ? 'Nobody else is doing it yet.' : sat < 0.6 ? 'Everybody is already doing it.' : 'Still some room.'}</b>{why && <span className="block text-(--spot)">{why}</span>}</>}><Do off={!!why} onClick={() => act((g) => E.openHustle(g, h.id), 'commit')}>Start: {h.setupCost ? money(h.setupCost) : 'free'}, 2 time</Do></Row>;
       })}
     </ul>
   );

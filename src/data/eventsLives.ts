@@ -197,12 +197,12 @@ export const LIFE_EVENTS: GameEvent[] = [
       ch('T', 'Sell it, take the bus pass', fx(980, -7, 2, 0, 0), 'The bus also brakes on its own. The driver is called Hamid and he waits for you.'),
       ch('O', 'Park it and walk', fx(0, 4, 5, 0, 0), 'It sent your children a message: "The driver has left." They called you eleven times.'),
     ], { classes: R, speaker: 'granny' }),
-  ev('pn_game', 2026, 2, 'Computer', 'Your grandson has made a game about you',
-    'He is eight. He told a computer what he wanted, and there you are, with a bag and a mustache, throwing letters at dogs. There are nineteen levels. You die in every one of them. "You have to jump, Grandpa," he says.', [
-      ch('H', 'Play it with him until bedtime', fx(0, 2, 15, 0, 0), 'You got to level three. He had put your real house in it, and there was light in the window.', { bond: 1 }),
-      ch('B', 'Have him show you how he built it', fx(0, -6, 6, 14, 0), 'You two made level twenty. It has a pension office. Nobody has ever got past it.'),
+  ev('pn_game', 2026, 2, 'Computer', 'Your granddaughter has made a game about you',
+    'Mia is eight. She told a computer what she wanted, and there you are, with a mustache, throwing letters at dogs. There are nineteen levels. You die in all of them. "You have to jump, Grandpa," she says.', [
+      ch('H', 'Play it with her until bedtime', fx(0, 2, 15, 0, 0), 'You got to level three. She had put your real house in it, and there was light in the window.', { bond: 1 }),
+      ch('B', 'Have her show you how she built it', fx(0, -6, 6, 14, 0), 'You two made level twenty. It has a pension office. Nobody has ever got past it.'),
       ch('G', 'Put it on the internet', fx(540, -8, -6, 0, 13), 'People in Korea are you now. You have received a letter from one of them, about the dogs.'),
-      ch('O', 'Show him how to throw a real letter', fx(0, 4, 9, 0, 0), 'From the gate into the slot, fourteen feet. He got it on the thirtieth try. He has not mentioned level four since.'),
+      ch('O', 'Show her how to throw a real letter', fx(0, 4, 9, 0, 0), 'From the gate into the slot, fourteen feet. She got it on the thirtieth try. She has not mentioned level four since.'),
     ], { classes: R, must: true, speaker: 'friend' }),
   ev('pn_yearbook', 2026, 3, 'Memory', 'Everybody wants to look like 1985',
     'Your granddaughter has made herself a school photo with a laser in it. You were 1985. You had a photo taken at work that year, for the ID card. It is in a shoebox. She has gone very quiet over the shoebox.', [

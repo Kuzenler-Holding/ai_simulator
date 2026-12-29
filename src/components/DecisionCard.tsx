@@ -3,7 +3,7 @@ import { portraitOn, type CastId } from '../data/cast';
 import { quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
 import { newsflash, sfx } from '../lib/audio';
-import type { GameEvent } from '../types/game';
+import type { CharacterClassId, GameEvent } from '../types/game';
 import type { Incoming } from '../data/screen';
 import { faceOf } from '../data/faces';
 import { Portrait } from './Cast';
@@ -23,7 +23,7 @@ interface Props {
   sat: boolean;
   /** It came in on the computer. Nobody is standing in your room */
   via?: Incoming;
-  event: GameEvent; speaker: CastId; speakerName: string; trust: number;
+  me: CharacterClassId | null; event: GameEvent; speaker: CastId; speakerName: string; trust: number;
   /** The old decision that brought them here */
   because?: { qi: number; label: string } | null;
   /** What you did the last time this person stood here */
@@ -42,7 +42,7 @@ interface Props {
 }
 
 /** Someone turns up with a problem, at your door or on your screen. Four ways to deal with it. */
-export function DecisionCard({ sat, via, event, speaker, speakerName, trust, because, last, stake, news, tip, locks, live, onLean, onChoose }: Props) {
+export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust, because, last, stake, news, tip, locks, live, onLean, onChoose }: Props) {
   const { choices } = event;
   const [at, setAt] = useState(-1), [picked, setPicked] = useState<string | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -86,7 +86,7 @@ export function DecisionCard({ sat, via, event, speaker, speakerName, trust, bec
       {news && <p className="cond mb-2 flex w-max items-center gap-2 bg-[#d6301f] px-2.5 py-1.5 text-[17px] text-white md:mb-3 md:text-[21px]" style={{ animation: 'strap .45s cubic-bezier(.2,.9,.2,1) backwards' }}><span className="size-2.5 rounded-full bg-white" style={{ animation: 'blink 1s steps(1) 6' }} />Breaking news</p>}
       {via ? (
         <div className="flex items-start gap-3 md:gap-4">
-          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[72px] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={portraitOn(event)} mood={faceOf(event, trust)} /></span>
+          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[72px] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={portraitOn(event, me)} mood={faceOf(event, trust)} /></span>
           <div className="flex-1">
             <p className="text-[16px] leading-tight md:text-[18px]"><b className="font-extrabold text-(--glow)">{via.from ?? speakerName}</b>{feeling && !via.from && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>
             <p className="bubble">{via.text}</p>

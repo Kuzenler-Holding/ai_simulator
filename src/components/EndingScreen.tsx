@@ -7,6 +7,7 @@ import { LAST_QI, quarterLabel } from '../data/market';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { sfx } from '../lib/audio';
 import * as E from '../store/engine';
+import { drawCard, gameAddress } from '../lib/shareCard';
 import type { GameState, RouteId } from '../types/game';
 import { Portrait } from './Cast';
 import { Blackout } from './Fire';
@@ -30,7 +31,21 @@ function Report({ s, e, lost, onAgain }: { s: GameState; e: ReturnType<typeof en
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   useEffect(() => { sfx.slam(); window.scrollTo(0, 0); }, []);
   const when = lost ? `Lasted until ${quarterLabel(s.qi)}` : 'Survived all 18 quarters', job = CLASSES.find((c) => c.id === s.classId)!.name;
-  const text = `Survive the AI Age\n${life.name}\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}${life.moments[0] ? `\n${life.moments[0]}` : ''}`;
+  const biggest = [...s.decisions].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))[0], line = life.moments[0] ?? (biggest ? `${biggest.title}: ${biggest.label}` : 'Nothing anybody can prove.');
+  const [pic, setPic] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const blob = await drawCard({ me: s.classId!, mood: lost ? 'worried' : 'neutral', stamp: e.stamp, name: life.name, result: `${when}. ${job}, ${money(worth)}.`, line, trail: s.trail, quarters: LAST_QI + 1 });
+      const file = new File([blob], 'survive-the-ai-age.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
+      setPic(url); sfx.good();
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); }
+    } catch { setCopied('no'); }
+    setBusy(false);
+  };
+  const text = `Survive the AI Age\n${life.name}\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}\n${line}${gameAddress() ? `\nhttps://${gameAddress()}` : ''}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied('yes'); sfx.good(); } catch { setCopied('no'); } };
   const turning = s.decisions.filter((d) => d.weight).sort((a, b) => b.weight! - a.weight!).slice(0, 5).sort((a, b) => a.qi - b.qi);
   const item = 'border-t border-(--field-2) py-3 text-pretty';
@@ -43,10 +58,10 @@ function Report({ s, e, lost, onAgain }: { s: GameState; e: ReturnType<typeof en
               <p className="flex justify-between gap-3 text-[16px] font-semibold leading-tight"><span>AI Age Survival Report Card</span><span>{e.stamp}</span></p>
               <h1 className={`mt-3 ${life.name.length > 26 ? 'text-[clamp(38px,10.500vw,58px)]' : 'text-[clamp(44px,12.500vw,70px)]'} !leading-[.88] [font-stretch:66%]`}>{life.name}</h1>
             </div>
-            <div className="relative mt-4 flex-1 overflow-hidden"><div className="absolute inset-0"><Portrait id={e.cast} mood={lost ? 'worried' : 'neutral'} /></div></div>
+            <div className="relative mt-4 flex-1 overflow-hidden"><div className="absolute inset-0"><Portrait id={s.classId!} mood={lost ? 'worried' : 'neutral'} /></div></div>
             <div className="px-5 pb-4 pt-3 md:px-7 md:pb-5">
               <p className="num text-[17px] font-bold leading-snug md:text-[19px]">{when}. {job}, {money(worth)}.</p>
-              {life.moments[0] && <p className="mt-1 text-pretty text-[16px] leading-snug md:text-[17px]">{life.moments[0]}</p>}
+              <p className="mt-1 text-pretty text-[16px] leading-snug md:text-[17px]">{line}</p>
               <div className="mt-3 flex gap-[3px]" aria-hidden="true">{Array.from({ length: LAST_QI + 1 }, (_, i) => <span key={i} className="h-3 flex-1" style={{ background: s.trail[i] ? `var(--route-${s.trail[i]})` : i < s.trail.length ? '#12181b' : '#c9cdc8' }} />)}</div>
             </div>
           </article>
@@ -54,10 +69,13 @@ function Report({ s, e, lost, onAgain }: { s: GameState; e: ReturnType<typeof en
             <h2 className="text-[clamp(40px,5.500vw,76px)] text-(--glow)">{e.title}</h2>
             <p className="mt-4 text-pretty text-[20px] leading-[1.45]">{e.text}</p>
             <p className="mt-3 text-pretty text-[20px] leading-[1.45]">{e.epilogue}</p>
+            <p className="mt-3 text-pretty text-[20px] font-semibold leading-[1.45]">{life.name}? {life.why}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button className="btn btn-main px-8 text-[20px]" onClick={onAgain}>Live another life</button>
-              <button className="btn" onClick={copy}>{copied === 'yes' ? 'Copied' : 'Copy result'}</button>
+              <button className="btn" onClick={save}>{busy ? 'Drawing it' : 'Get the picture'}</button>
+              <button className="btn" onClick={copy}>{copied === 'yes' ? 'Copied' : 'Copy as text'}</button>
             </div>
+            {pic && <figure className="mt-4 w-[210px]"><img src={pic} alt="Your report card as a picture" className="block w-full rounded-(--corner)" /><figcaption className="mt-2 text-[16px] leading-snug text-(--soft)">Not in your downloads? Hold the picture, or right-click it, and save it.</figcaption></figure>}
             {copied === 'no' && <textarea readOnly className="sheet mt-3 h-36 w-full p-3 text-[16px]" value={text} aria-label="Your result, ready to copy" onFocus={(x) => x.currentTarget.select()} />}
           </div>
         </div>

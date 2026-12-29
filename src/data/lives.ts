@@ -7,7 +7,7 @@ import type { GameState, RouteId } from '../types/game';
  * turned out, and the decisions people still bring up. Every part is picked by its own rules, so two
  * runs of the same broad ending rarely read the same.
  */
-export interface Life { name: string; facts: { label: string; text: string }[]; moments: string[]; key: string }
+export interface Life { name: string; /** One sentence */ why: string; facts: { label: string; text: string }[]; moments: string[]; key: string }
 
 type Pick<T> = [(s: GameState, w: number) => boolean, T][];
 const pick = <T,>(list: Pick<T>, s: GameState, w: number): [T, number] => {
@@ -167,6 +167,27 @@ const ADJ: Pick<string> = [
   [() => true, 'Moderately Successful'],
 ];
 
+/** Why this name and not another one */
+const BECAUSE: Record<string, string> = {
+  'Barely Awake': 'you were running on almost nothing',
+  'Disgraced': 'people stopped believing you',
+  'Beloved': 'a lot of people watched, and believed you',
+  'Notorious': 'a lot of people watched, and did not believe you',
+  'Indebted': 'you owed the bank more than you like to say',
+  'Incorruptible': 'every word was plainly yours',
+  'Well-Rested': 'you slept through most of it',
+  'Terrifyingly Competent': 'you understood the machines better than they did',
+  'Optimized': 'your job went on without you',
+  'Honest': 'people could tell it was you',
+  'Suspiciously Fluent': 'hardly anybody believed you wrote it',
+  'Exhausted': 'you were tired the whole time',
+  'Unknown': 'nobody was watching',
+  'Moderately Successful': 'nothing went badly enough to mention',
+};
+const LATELY: Record<RouteId | 'none', string> = {
+  builder: 'you mostly built things', hustler: 'you mostly sold things', trader: 'you mostly placed bets', human: 'you mostly made things by hand', offline: 'you mostly stayed out of it', none: 'you never settled on anything',
+};
+
 export function describeLife(s: GameState, netWorth: number): Life {
   const [adj, a] = pick(ADJ, s, netWorth);
   const tier = netWorth < 6000 ? 0 : netWorth < 40000 ? 1 : 2;
@@ -180,6 +201,7 @@ export function describeLife(s: GameState, netWorth: number): Life {
   const seen = MOMENTS.filter(([flag]) => s.origins[flag]).slice(0, 3);
   return {
     name: `The ${adj} ${NOUN[s.route ?? 'none'][tier]}`,
+    why: `Toward the end ${LATELY[s.route ?? 'none']}, and ${BECAUSE[adj]}.`,
     facts: [
       { label: 'Money', text: money }, { label: 'Work', text: work }, { label: 'Fame', text: fame },
       { label: 'People', text: people }, { label: 'AI', text: ai },

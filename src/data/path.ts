@@ -1,4 +1,4 @@
-import type { CastId } from './cast';
+export { SAME_PERSON } from './cast';
 import type { GameState, RouteId } from '../types/game';
 
 /**
@@ -61,4 +61,3 @@ export function lifeStep(was: { job: string; self: string | null; things: ThingI
 export const lifeNow = (s: GameState) => ({ job: jobOf(s), self: selfOf(s), things: thingsOf(s) });
 
 /** Portraits that stand for one and the same person every time. The others are a different face behind the same mask. */
-export const SAME_PERSON = new Set<CastId>(['boss', 'trent', 'director', 'raj', 'dad', 'mom', 'granny', 'uncle', 'kid', 'professor', 'friend', 'rosa', 'barber']);

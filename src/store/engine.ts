@@ -117,6 +117,14 @@ function applyDelta(s: GameState, d: StatDelta) {
   });
 }
 
+/** What the bars will really do: the last points come slower, and nothing goes past the end. */
+export function shown(s: GameState, d: StatDelta): StatDelta {
+  const t = { ...s, stats: { ...s.stats } }, out: StatDelta = {};
+  applyDelta(t, d);
+  (Object.keys(d) as StatKey[]).forEach((k) => { const v = Math.round(t.stats[k]) - Math.round(s.stats[k]); if (v) out[k] = v; });
+  return out;
+}
+
 // ------------------------------------------------------------------ setup
 export function startGame(classId: CharacterClassId, seed: number): GameState {
   const c = classById(classId);
@@ -212,7 +220,7 @@ export function becauseOf(s: GameState, eventId: string): { qi: number; label: s
 /** The last thing you did when this same person stood here. */
 export function lastWith(s: GameState, eventId: string): { qi: number; label: string; tone: 'good' | 'bad' } | null {
   const who = speakerOf(eventById(eventId));
-  if (!SAME_PERSON.has(who) || isGuest(eventId)) return null;
+  if (!SAME_PERSON.has(who) || isGuest(eventById(eventId))) return null;
   const d = [...s.decisions].reverse().find((x) => x.who === who && x.qi < s.qi && !x.guest);
   return d ? { qi: d.qi, label: d.label, tone: d.tone ?? 'good' } : null;
 }
@@ -313,14 +321,14 @@ export function choose(s: GameState, choiceId: string) {
   }
   runSpecial(s, c, notes);
   if ((effects.cash ?? 0) > 0) s.earnedThisQuarter += effects.cash!;
-  const who = speakerOf(event), bond = isGuest(event.id) ? bondOf(event, c) : shiftTrust(s, who, bondOf(event, c)), raw = buzzOf(event, choiceId);
+  const who = speakerOf(event), bond = isGuest(event) ? bondOf(event, c) : shiftTrust(s, who, bondOf(event, c)), raw = buzzOf(event, choiceId);
   const applied: StatDelta = {};
-  (Object.keys(before) as StatKey[]).forEach((k) => { const d = s.stats[k] - before[k]; if (Math.round(d)) applied[k] = d; });
+  (Object.keys(before) as StatKey[]).forEach((k) => { const d = Math.round(s.stats[k]) - Math.round(before[k]); if (d) applied[k] = d; });
   for (const b of raw) if (b.kind === 'post') s.feed.unshift({ platform: 'X', author: b.from, content: b.text, likes: b.likes ?? '0', mine: true, qi: s.qi, about: { who, label: c.label }, replies: repliesTo(s.seen.length, bond < 0 || (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) });
   s.seen.push(event.id);
   const weight = Math.round((Object.keys(applied) as StatKey[]).reduce((n, k) => n + Math.abs(applied[k]!) / (k === 'cash' ? 60 : 1), 0));
   const remembered = !!c.addFlags?.some((f) => AWAITED.has(f)), tone = bond < 0 || (bond === 0 && (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) ? 'bad' : 'good';
-  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, feel: Math.round((applied.sanity ?? 0) + (applied.cash ?? 0) / 150 + bond * 4), ...(isGuest(event.id) ? { guest: true } : {}) });
+  s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, feel: Math.round((applied.sanity ?? 0) + (applied.cash ?? 0) / 150 + bond * 4), ...(isGuest(event) ? { guest: true } : {}) });
   s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz: inPerson(s, event, choiceId, raw, s.decisions.length), life: lifeStep(lived, s, c.route) };
   checkSanity(s);
 }
@@ -664,6 +672,11 @@ export function settleQuarter(s: GameState) {
     if (s.nvdaShares > 0) { got += portfolioValue(s) * TUNING.fireSale; s.nvdaShares = 0; s.nvdaBasis = 0; }
     while (s.gpus > 0 && s.stats.cash + got < 0) { got += market(s).gpuPrice * (1 - TUNING.gpuSpread) * TUNING.fireSale; s.gpuBasis -= s.gpuBasis / s.gpus; s.gpus -= 1; }
     line('Fire sale', got, 'You ran out of cash and sold what you had, cheap');
+  }
+  // Said on the bill, because it happens over New Year when nobody is looking
+  if (m.quarter === 4 && s.qi < LAST_QI) {
+    const now = Math.round(s.stats.aiSkill), then = Math.round(s.stats.aiSkill * TUNING.skillDecay);
+    if (then < now) sum.lines.push({ label: 'New models come out in January', note: `Part of what you know is about the old ones: AI skill \u2212${now - then}`, tone: 'bad' });
   }
   sum.after = { ...s.stats };
   s.summary = sum;

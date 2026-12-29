@@ -16,7 +16,7 @@ import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { Stage } from './components/Stage';
 import { Actor, eraIndex, STATS } from './components/ui';
-import { isGuest, nameOn, portraitOn, speakerOf, type CastId } from './data/cast';
+import { isGuest, nameOn, portraitOn, senderOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
 import { jobOf, selfOf } from './data/path';
 import { faceOf } from './data/faces';
@@ -108,10 +108,10 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : meters}
-        visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={portraitOn(event)} mood={faceOf(event, isGuest(event.id) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
+        visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={portraitOn(event, s.classId)} mood={faceOf(event, isGuest(event) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
-          <DecisionCard key={event.id} sat={!away} via={via} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
+          <DecisionCard me={s.classId} key={event.id} sat={!away} via={via} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
             tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Be yourself.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
@@ -122,7 +122,7 @@ export function App() {
       </Stage>
 
       {over && corner}
-      {event && after && <Aftermath me={s.classId!} key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
+      {event && after && <Aftermath me={s.classId!} key={event.id} event={event} r={s.resolved!} name={senderOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
       {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
       {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
       {rescue && <Rescue s={s} onDone={rescued} />}
