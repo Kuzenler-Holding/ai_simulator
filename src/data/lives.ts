@@ -173,7 +173,7 @@ export function describeLife(s: GameState, netWorth: number): Life {
   const [money, m] = pick(MONEY, s, netWorth);
   const [workText, w] = pick(WORK, s, netWorth);
   const best = [...s.hustles].sort((x, y) => y.earned - x.earned)[0];
-  const work = workText || `Your main income is ${hustleById(best.id).name}. You say it quickly at parties.`;
+  const work = workText || `Your main income is ${hustleById(best.id, s.classId).name}. You say it quickly at parties.`;
   const [fame, f] = pick(FAME, s, netWorth);
   const [people, p] = pick(PEOPLE, s, netWorth);
   const [ai, i] = pick(AI, s, netWorth);

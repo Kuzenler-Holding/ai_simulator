@@ -1,4 +1,4 @@
-import type { Hustle } from '../types/game';
+import type { CharacterClassId, Hustle } from '../types/game';
 
 export const HUSTLES: Hustle[] = [
   {
@@ -93,4 +93,51 @@ export const HUSTLES: Hustle[] = [
   },
 ];
 
-export const hustleById = (id: string) => HUSTLES.find((h) => h.id === id)!;
+/** The same job, the way this person would do it. Only the words change, never the money. */
+const OWN: Partial<Record<CharacterClassId, Record<string, [name: string, description: string]>>> = {
+  white_collar: {
+    homework_bureau: ['Status Report Bureau', 'You write other departments\' weekly reports. Nobody reads them. Two were praised for their honesty.'],
+    ai_influencer: ['Leadership Coach Who Doesn\'t Exist', 'Her name is Daphne. She posts about resilience at 5 a.m. Your CEO follows her. He has quoted her to you.'],
+    human_workshop: ['Saturday Pottery Class', 'Eleven people from accounting, clay up to the elbow. No agenda. Nobody takes minutes.'],
+  },
+  neet: {
+    human_workshop: ['Hand-Painted Miniatures', 'Tiny knights, a very thin brush, a shaky webcam. People watch you paint a belt buckle for two hours.'],
+    automation_agency: ['Night Shift for Chatbots', 'Dentists sleep. Their chat assistants don\'t. You are awake anyway, so you watch what they promise people.'],
+  },
+  bro: {
+    homework_bureau: ['White Paper Bureau', 'Forty pages for coins that need forty pages. You don\'t write it, nobody reads it. A perfect ecosystem.'],
+    kdp_kids: ['Children\'s Books About Money', '"Little Squirrel Buys the Dip." The squirrel has three ears and no regrets.'],
+    prompt_ebook: ['Alpha Prompt Group', 'Monthly access to 50 secret prompts. 34 of them are the same sentence, but in capitals.'],
+    human_workshop: ['Boxing Class, No Phones', 'No screens, no slides, no upsell. People keep asking for the upsell. You hold up the pads.'],
+  },
+  artist: {
+    homework_bureau: ['Portfolio Rescue', 'Students send you their art school folder the night before. You draw the missing hands. All of them are missing hands.'],
+    prompt_ebook: ['"How to Draw Hands" Booklet', 'Fifty pages. On page one you admit that nobody can. It is your most honest work and it was laid out by a machine.'],
+    shorts_channel: ['Speed-Painting Channel', 'Nine hours in thirty seconds. The robot voice over it says "wait for it." You are the "it."'],
+    ai_wrapper: ['Brush Pack With a Brain', 'A paintbrush for tablets that finishes your line. It has no moat. It has very nice bristles.'],
+    automation_agency: ['Studio Helper for Small Shops', 'You set up a machine that does the bakery\'s posters. It has decided that every bread is smiling.'],
+    vibe_saas: ['Commission Calendar App', 'Built in a weekend, for artists who forget invoices. It forgets some of them too, but it\'s prettier.'],
+    agent_sitter: ['Watching the Poster Machines', 'Four shops, four machines, one phone. At 3 a.m. it rings: "It has put six fingers on the mayor."'],
+    human_workshop: ['Open Studio, Real Paint', 'Clay, charcoal, coffee rings and you, talking while you work. Your flaws are now a selling point.'],
+  },
+  retiree: {
+    homework_bureau: ['Letters to the Authorities', 'You write people\'s complaints for them, with a machine for the adjectives. The bus company knows your style.'],
+    kdp_kids: ['"The Mailman and the Dog," a Picture Book', 'The dog has five legs in most of the pictures. The children say that explains why he is so fast.'],
+    prompt_ebook: ['"Computers for People Who Were Not Asked"', 'A booklet in large print. Page one: "It can\'t see you." It sells very well at the community center.'],
+    shorts_channel: ['Grandpa Reads Strange Emails', 'You read out what the scammers send you, slowly, with your glasses on. A robot does the music.'],
+    ai_wrapper: ['The Big Button', 'One button that calls the right grandchild. Behind it is ChatGPT. Nobody has asked, and the grandchildren are relieved.'],
+    ai_influencer: ['A Granny Who Doesn\'t Exist', 'Her name is Dorothy, she bakes, she has never been born. June calls her "that woman" and checks on her daily.'],
+    suno_album: ['Brass Band Without a Band', '"The Last Post (Remix)." Nobody blew a trumpet. Walter says he can hear that.'],
+    automation_agency: ['Phone Guard for Pensioners', 'A machine that answers when the "bank" calls. It once kept a prince on the line for three hours.'],
+    vibe_saas: ['Garden Planner', 'You told a computer what you know about beans. It is a program now. It is right about beans and nothing else.'],
+    ghost_podcast: ['Two Old Men Who Don\'t Exist', 'They sit on a bench that isn\'t there and disagree about the weather. Half a million people fall asleep to them.'],
+    agent_sitter: ['Night Porter for Robots', 'Care robots, delivery robots, one lost mower. You are up at four anyway. They ring, you tell them where home is.'],
+    fruit_drama: ['AI Hospital Soap', 'Dr. Banana loves Nurse Pear. The whole community center has opinions. You write the cliffhangers during your nap.'],
+    human_workshop: ['Handwriting and Woodwork, Wednesdays', 'Real ink, real planks, real splinters. The youngest in the class is nineteen and has never sharpened anything.'],
+    yearbook_studio: ['Genuine 1985 Photo Corner', 'Laser background, enormous hair. You were there. You tell them when the collar is wrong.'],
+  },
+};
+export const hustleById = (id: string, who?: CharacterClassId | null): Hustle => {
+  const h = HUSTLES.find((x) => x.id === id)!, own = who && OWN[who]?.[id];
+  return own ? { ...h, name: own[0], description: own[1] } : h;
+};

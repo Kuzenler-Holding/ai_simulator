@@ -14,10 +14,9 @@ import { Bars, Menu } from './components/Menu';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
-import { MOMENTS } from './components/Moments';
 import { Stage } from './components/Stage';
 import { Actor, eraIndex, STATS } from './components/ui';
-import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
+import { isGuest, nameOn, portraitOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
 import { jobOf, selfOf } from './data/path';
 import { faceOf } from './data/faces';
@@ -97,7 +96,7 @@ export function App() {
   const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
   const who = event && speakerOf(event), via = event ? incoming(event.id) : undefined;
   // Out of the house there is no computer to sit at, so you see yourself there instead
-  const spot = sceneOf(s), away = !!event && !via && ((spot.place !== 'home' && spot.place !== 'office') || (!!spot.moment && MOMENTS[spot.moment].desk === false));
+  const spot = sceneOf(s), away = !!event && !via && ((spot.place !== 'home' && spot.place !== 'office') || (!!spot.moment));
   // Until the footsteps, the counter does not know about the money either
   const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
   const meters = <Meters qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} onBars={() => setPanel('bars')} />;
@@ -109,7 +108,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : meters}
-        visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={who} mood={faceOf(event, isGuest(event.id) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
+        visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={portraitOn(event)} mood={faceOf(event, isGuest(event.id) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
           <DecisionCard key={event.id} sat={!away} via={via} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event.id) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}

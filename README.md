@@ -39,7 +39,7 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 
 | | |
 |---|---|
-| `src/data/events*.ts` | 300 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, everyday life |
+| `src/data/events*.ts` | 356 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, everyday life |
 | `src/data/buzz/` | What your phone says after each answer |
 | `src/data/socialFeed.ts` | 143 posts, with their replies and their bots |
 | `src/data/people.ts` | What everybody respects, and what they say at the fire |
@@ -48,7 +48,8 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 | `src/data/lives.ts` | How an ending is assembled |
 | `src/store/engine.ts` | Every rule, and all balance numbers in `TUNING` |
 | `src/data/screen.ts` | Which cards arrive as mail, a message or a call, and what the sender writes |
-| `src/data/eventsRetiree.ts` | The retiree's own cards, and which cards he is never dealt |
+| `src/data/eventsLives.ts`, `eventsRetiree.ts`, `eventsCast.ts` | What only happens to the retiree, the artist and the crypto bro |
+| `src/data/fits.ts` | Which shared cards belong in whose life. Side jobs are reworded per person in `hustles.ts` |
 | `src/data/inPerson.ts` | What people say to your face after an answer |
 | `src/components/Desk.tsx`, `src/lib/art.ts`, `src/assets/` | Your desk, hands and computer, and the 3D pictures of people and rooms |
 | `src/data/faces.ts` | Which face somebody comes in with, read from the words on the card |

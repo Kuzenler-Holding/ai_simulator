@@ -86,6 +86,14 @@
   @media (min-width: 1024px) {
     .side:has(> .win) { padding-block: 5dvh; }
     .win { flex: 0 0 auto; width: min(100% - 22px, 800px); margin: auto; overflow: hidden; border-radius: var(--w-r); box-shadow: 0 0 0 1px #0004, 0 24px 60px #0007; animation: boot .3s cubic-bezier(.2, .9, .2, 1) backwards; }
+    /* In person the screen is further away and wide: the story on the left, what you can do on the right */
+    .win.there { display: grid !important; grid-template-columns: 1fr 1.04fr; grid-template-rows: auto 1fr; column-gap: 26px; width: 100%; min-height: 100%; margin: 0; padding: 23px 24px 14px !important; border-radius: min(8px, var(--w-r)); box-shadow: none; }
+    .win.there .bar { grid-column: 1 / -1; align-self: start; margin: -23px -24px 12px; }
+    .win.there h2 { font-size: clamp(25px, 2.3vw, 44px) !important; margin-top: 4px !important; }
+    .win.there .told { font-size: clamp(16px, 1.36vw, 25px) !important; line-height: 1.38; margin-top: 8px !important; }
+    .win.there .story > p:not(.told) { font-size: 16px; }
+    .win.there .answer { min-height: 42px; padding: 5px 12px; font-size: clamp(16px, 1.25vw, 23px); }
+    .win.there .story, .win.there .replies { align-self: center; }
     .win.wide { width: min(100% - 22px, 940px); min-height: calc(100% - 20px); margin-block: 10px 0; }
     .over[data-pov] ~ .corner { right: calc(2.2vw + 24px) !important; top: calc(2.4dvh + 16px) !important; background: none !important; color: #f0efe6; }
     .over[data-pov]:is([data-who="white_collar"], [data-who="artist"]) ~ .corner { color: #39302d; }
@@ -104,20 +112,23 @@
   }
   @media (min-width: 1024px) {
     [data-pov] { --l: 2.2vw; --r: 2.2vw; --t: 2.4dvh; --b: 8dvh; --hud: 380px; --z: 13px; --chin: 24px; }
-    [data-pov="far"] { --l: 46vw; --t: 3.2dvh; --b: 12.5dvh; }
+    /* Leaning back: the same computer in the same place, two thirds the size. Its shape never changes */
+    [data-pov="far"] { --l: 34.4vw; --r: 2.5vw; --t: 32dvh; --b: 9dvh; }
     /* A flat panel with a thin edge. The tube belongs to the retiree, further down */
-    .monitor { display: block; position: fixed; z-index: 2; left: var(--l); right: var(--r); top: var(--t); bottom: var(--b); border-radius: 12px; background: linear-gradient(180deg, #2b3033, #1a1d1f); box-shadow: inset 1px 1px 0 #4b5358, 3px 2px 0 #0f1112, 26px 30px 50px #000a; transition: left .7s cubic-bezier(.3, .8, .2, 1), top .7s, bottom .7s; }
+    .monitor { display: block; position: fixed; z-index: 2; left: var(--l); right: var(--r); top: var(--t); bottom: var(--b); border-radius: 12px; background: linear-gradient(180deg, #2b3033, #1a1d1f); box-shadow: inset 1px 1px 0 #4b5358, 3px 2px 0 #0f1112, 26px 30px 50px #000a; transition: left .7s cubic-bezier(.3, .8, .2, 1), right .7s cubic-bezier(.3, .8, .2, 1), top .7s cubic-bezier(.3, .8, .2, 1), bottom .7s cubic-bezier(.3, .8, .2, 1); }
     .monitor::before { content: ''; position: absolute; inset: 5px 5px 14px; border-radius: 9px; background: #0c0e0f; }
     .monitor::after { content: ''; position: absolute; inset: var(--z) var(--z) var(--chin); border-radius: 5px; background: var(--desktop, radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, var(--sky2) 55%, #5c7681), color-mix(in srgb, var(--sky1) 60%, #1c2c2e))); }
     .monitor i { position: absolute; right: 26px; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: #dfe6e4; }
     .stage[data-pov]::after { content: ''; position: fixed; z-index: 4; pointer-events: none; left: calc(var(--l) + var(--z)); right: calc(var(--r) + var(--z)); top: calc(var(--t) + var(--z)); bottom: calc(var(--b) + var(--chin)); border-radius: 5px; background: linear-gradient(115deg, #ffffff0d 0 16%, transparent 16.2%); transition: left .7s cubic-bezier(.3, .8, .2, 1); }
-    .split[data-pov] .side { position: fixed; margin: 0; width: auto; height: auto; left: calc(var(--l) + var(--z)); right: calc(var(--r) + var(--z)); top: calc(var(--t) + var(--z)); bottom: calc(var(--b) + var(--chin)); padding-left: 22px; background: none; transition: left .7s cubic-bezier(.3, .8, .2, 1), top .7s, bottom .7s; scrollbar-width: thin; scrollbar-color: #55646a transparent; }
+    .split[data-pov="far"] .side:has(> .win) { padding: 0 !important; }
+    .split[data-pov] .side { position: fixed; margin: 0; width: auto; height: auto; left: calc(var(--l) + var(--z)); right: calc(var(--r) + var(--z)); top: calc(var(--t) + var(--z)); bottom: calc(var(--b) + var(--chin)); padding-left: 22px; background: none; transition: left .7s cubic-bezier(.3, .8, .2, 1), right .7s cubic-bezier(.3, .8, .2, 1), top .7s cubic-bezier(.3, .8, .2, 1), bottom .7s cubic-bezier(.3, .8, .2, 1); scrollbar-width: thin; scrollbar-color: #55646a transparent; }
     .split[data-pov="near"] .side { left: calc(var(--l) + var(--z) + var(--hud)); }
     .split[data-pov] .hud { inset: 2.4dvh auto auto calc(2.2vw + var(--z)); width: var(--hud); }
     .split[data-pov] .hud header { padding: calc(var(--z) + 8px) 8px 0 24px !important; }
-    .split[data-pov] .room { right: 54vw !important; }
-    .split[data-pov] .visitor { height: min(62%, 38vw); right: -8%; bottom: 11dvh; }
-    .split[data-pov] .visitor[data-moment="true"] { height: 48%; right: -4%; }
+    .split[data-pov] .room { right: 0 !important; }
+    /* Whoever came in stands behind the desk and looks at you over the screen */
+    .split[data-pov] .visitor { height: 51dvh; right: auto; left: 60vw; bottom: 47dvh; translate: -50% 0; }
+    .split[data-pov] .visitor[data-moment="true"] { height: 50dvh; right: auto; left: 84vw; bottom: 44dvh; }
     .camera[data-shot] { transform-origin: 20% 90%; transition-duration: .8s; }
     [data-pov="near"] .camera { transform: scale(1.24); filter: blur(3px); }
     .desk { display: block; position: fixed; z-index: 5; inset: auto 0 0; height: 19dvh; pointer-events: none; transform: translateY(22%); transition: transform .7s cubic-bezier(.3, .8, .2, 1); }
@@ -226,18 +237,19 @@
   .stage[data-who="artist"] { --tint: #655c4c; --sofa: #5d6b5c; --sofa-2: #74836f; }
   @media (min-width: 1024px) {
     .desk .beside { position: absolute; z-index: 1; bottom: 78%; width: 8.6vw; height: 40dvh; left: 90.6vw; transition: left .7s cubic-bezier(.3, .8, .2, 1); }
-    [data-pov="far"] .desk .beside { left: 1vw; bottom: 62%; height: 33dvh; }
+    [data-pov="far"] .desk .beside { left: 91.6vw; width: 5.7vw; height: 26.5dvh; bottom: 62%; }
     .fan { transform-origin: 66px 82px; animation: spin 1.1s linear infinite; }
     /* Nothing stands next to the screen at the office, and nobody carries a tower there */
     [data-pov="near"]:is([data-who="neet"], [data-who="bro"], [data-who="retiree"]):has(.beside) { --r: 10.2vw; }
+    [data-pov="far"]:is([data-who="neet"], [data-who="bro"], [data-who="retiree"]):has(.beside) { --r: 9.2vw; --t: 33.5dvh; }
     /* A tube, not a panel: beige plastic, a deep frame, a thick side */
     [data-who="retiree"] { --z: 22px; --chin: 44px; }
-    [data-who="retiree"] .monitor { display: block; position: fixed; z-index: 2; left: var(--l); right: var(--r); top: var(--t); bottom: var(--b); border-radius: 14px 14px 18px 18px; background: linear-gradient(180deg, #d9d2bd, #c4bca5 88%, #aba38c); box-shadow: inset 2px 3px 0 #ece6d4, inset -2px -4px 0 #989079, 3px 2px 0 #958d76, 6px 4px 0 #8d856f, 9px 6px 0 #857d68, 12px 8px 0 #7a735f, 26px 30px 50px #000a; transition: left .7s cubic-bezier(.3, .8, .2, 1), top .7s, bottom .7s; }
+    [data-who="retiree"] .monitor { display: block; position: fixed; z-index: 2; left: var(--l); right: var(--r); top: var(--t); bottom: var(--b); border-radius: 14px 14px 18px 18px; background: linear-gradient(180deg, #d9d2bd, #c4bca5 88%, #aba38c); box-shadow: inset 2px 3px 0 #ece6d4, inset -2px -4px 0 #989079, 3px 2px 0 #958d76, 6px 4px 0 #8d856f, 9px 6px 0 #857d68, 12px 8px 0 #7a735f, 26px 30px 50px #000a; transition: left .7s cubic-bezier(.3, .8, .2, 1), right .7s cubic-bezier(.3, .8, .2, 1), top .7s cubic-bezier(.3, .8, .2, 1), bottom .7s cubic-bezier(.3, .8, .2, 1); }
     [data-who="retiree"] .monitor::before { content: ''; position: absolute; inset: calc(var(--z) - 7px) calc(var(--z) - 7px) calc(var(--chin) - 7px); border-radius: 16px; background: linear-gradient(180deg, #77705d, #a59d87); }
     [data-who="retiree"] .monitor::after { content: ''; position: absolute; inset: var(--z) var(--z) var(--chin); border-radius: 10px; background: radial-gradient(130% 110% at 50% 40%, color-mix(in srgb, var(--sky2) 55%, #3c5557), color-mix(in srgb, var(--sky1) 60%, #1c2c2e)); box-shadow: inset 0 0 60px #0009; }
     [data-who="retiree"] .monitor i { position: absolute; right: 34px; bottom: 13px; width: 30px; height: 14px; border-radius: 3px; background: #cfc8b2; box-shadow: inset 1px 1px 0 #f1ecdc, inset -1px -1px 0 #8a826c, -26px 0 0 -4px #6fae62, -80px 0 0 -5px #8a826c, -98px 0 0 -5px #8a826c, -116px 0 0 -5px #8a826c; }
     /* The glass: faint lines, darker corners */
-    .stage[data-pov][data-who="retiree"]::after { content: ''; position: fixed; z-index: 4; pointer-events: none; left: calc(var(--l) + var(--z)); right: calc(var(--r) + var(--z)); top: calc(var(--t) + var(--z)); bottom: calc(var(--b) + var(--chin)); border-radius: 10px; background: linear-gradient(115deg, #fff1 0 18%, transparent 30%), repeating-linear-gradient(0deg, #0000 0 2px, #00000012 2px 4px); box-shadow: inset 0 0 40px #0006; transition: left .7s cubic-bezier(.3, .8, .2, 1), top .7s, bottom .7s; }
+    .stage[data-pov][data-who="retiree"]::after { content: ''; position: fixed; z-index: 4; pointer-events: none; left: calc(var(--l) + var(--z)); right: calc(var(--r) + var(--z)); top: calc(var(--t) + var(--z)); bottom: calc(var(--b) + var(--chin)); border-radius: 10px; background: linear-gradient(115deg, #fff1 0 18%, transparent 30%), repeating-linear-gradient(0deg, #0000 0 2px, #00000012 2px 4px); box-shadow: inset 0 0 40px #0006; transition: left .7s cubic-bezier(.3, .8, .2, 1), right .7s cubic-bezier(.3, .8, .2, 1), top .7s cubic-bezier(.3, .8, .2, 1), bottom .7s cubic-bezier(.3, .8, .2, 1); }
     /* A thin silver laptop */
     [data-who="white_collar"] { --z: 15px; --chin: 27px; --desktop: linear-gradient(170deg, #4d6b80, #33495a 55%, #1f2f3b); }
     [data-who="white_collar"] .monitor { border-radius: 16px 16px 4px 4px; background: linear-gradient(180deg, #c9cdcd, #a9aeaf); box-shadow: inset 1px 1px 0 #e6e8e7, 2px 2px 0 #7f8586, 4px 3px 0 #6f7576, 22px 26px 50px #0009; }

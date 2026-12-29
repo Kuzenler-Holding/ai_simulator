@@ -254,7 +254,7 @@ export const EVENTS_24_25: GameEvent[] = [
       ch('O', 'Look out of the window for ten minutes', fx(0, 10, 5, 0, -3), 'A man dropped a melon. No one filmed it. You are the only record.'),
     ]),
   ev('q10_outage', 2025, 2, 'Outage', 'ChatGPT is down. You are up',
-    'June 10. ChatGPT has been out for hours. Someone at work typed "Hi" in an email and doesn\'t know how to go on. You all look at each other. What comes after "Hi"?', [
+    'June 10. ChatGPT has been out for hours. Somebody in the group chat has typed "Hi" and doesn\'t know how to go on. Everybody is waiting. What comes after "Hi"?', [
       ch('H', 'Write it from memory', fx(80, 2, 14, -2, 0), '"Hi, see attached." Three words. You hit send. "So clear, thank you!" they replied. Best email of the decade.'),
       ch('B', 'Sign up for three other models', fx(-60, -4, 0, 10, 0), 'Now you have backups. Then you got backups for the backups, and an app to track the subscriptions.'),
       ch('O', 'Throw an outage party', fx(-20, 12, 4, 0, 4), 'You had beers on the balcony. "We used to do this ourselves," somebody said. Nobody asked what "this" was.'),

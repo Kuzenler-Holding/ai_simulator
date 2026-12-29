@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CastId } from '../data/cast';
+import { portraitOn, type CastId } from '../data/cast';
 import { quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
 import { newsflash, sfx } from '../lib/audio';
@@ -80,12 +80,13 @@ export function DecisionCard({ sat, via, event, speaker, speakerName, trust, bec
   const app = via?.via ?? 'note', way = ANSWER[app];
   const feeling = trust >= 2 ? VOICES[speaker].warm : trust <= -2 ? VOICES[speaker].cold : null;
   return (
-    <section aria-label={event.title} className={`flex flex-1 flex-col px-4 pb-4 pt-4 short:max-md:pb-2.5 short:max-md:pt-2.5 ${sat ? 'win md:!flex-none md:px-[30px] md:pb-7 md:pt-[26px] short:md:pb-5' : 'md:justify-center md:py-8 short:md:py-4 md:pl-4 md:pr-10'}`}>
+    <section aria-label={event.title} className={`flex flex-1 flex-col px-4 pb-4 pt-4 short:max-md:pb-2.5 short:max-md:pt-2.5 ${sat && !via ? 'there' : ''} ${sat ? 'win md:!flex-none md:px-[30px] md:pb-7 md:pt-[26px] short:md:pb-5' : 'md:justify-center md:py-8 short:md:py-4 md:pl-4 md:pr-10'}`}>
       {sat && <WindowBar title={app === 'note' ? 'Notes' : APP[app][0]} icon={app === 'note' ? 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5' : APP[app][1]} />}
+      <div className="story">
       {news && <p className="cond mb-2 flex w-max items-center gap-2 bg-[#d6301f] px-2.5 py-1.5 text-[17px] text-white md:mb-3 md:text-[21px]" style={{ animation: 'strap .45s cubic-bezier(.2,.9,.2,1) backwards' }}><span className="size-2.5 rounded-full bg-white" style={{ animation: 'blink 1s steps(1) 6' }} />Breaking news</p>}
       {via ? (
         <div className="flex items-start gap-3 md:gap-4">
-          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[72px] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={speaker} mood={faceOf(event, trust)} /></span>
+          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[72px] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={portraitOn(event)} mood={faceOf(event, trust)} /></span>
           <div className="flex-1">
             <p className="text-[16px] leading-tight md:text-[18px]"><b className="font-extrabold text-(--glow)">{via.from ?? speakerName}</b>{feeling && !via.from && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>
             <p className="bubble">{via.text}</p>
@@ -97,7 +98,8 @@ export function DecisionCard({ sat, via, event, speaker, speakerName, trust, bec
       {!because && last && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">{last.tone === 'bad' ? 'Has not forgotten' : 'Still remembers'} {quarterLabel(last.qi)}, when you chose: {last.label}</p>}
       {tip && <p className="mt-2 text-[16px] font-semibold text-(--glow)">{tip}</p>}
       <p className="told mt-3 text-pretty text-[17px] leading-[1.42] md:mt-5 md:text-[21px] short:md:mt-3 short:md:text-[19px]">{live ? <Say text={event.description} who={speaker} delay={news ? 900 : 160} /> : event.description}</p>
-      <div className="min-h-3 flex-1 md:max-h-9 md:min-h-5" />
+      </div>
+      <div className={`min-h-3 flex-1 md:max-h-9 md:min-h-5 ${sat && !via ? 'md:hidden' : ''}`} />
       <div className="replies" data-app={app}>
       <p className="ask"><b>{way.ask}</b>{stake && <span>Your answer here will come up again.</span>}</p>
       <ol>

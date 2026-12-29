@@ -1,3 +1,5 @@
+import type { CharacterClassId } from '../types/game';
+
 /** The recurring faces on the cards. Portraits live in components/Cast.tsx. */
 export const CAST = {
   boss: 'The CEO', trent: 'Trent, 10x', director: 'The director', raj: 'Raj, IT', dad: 'Dad', mom: 'Mom', granny: 'June, 81',
@@ -30,11 +32,18 @@ const SPEAKERS: Partial<Record<CastId, string>> = {
   agent: 'q2_agentgpt q9_agents_desk q13_lobster q15_office_boss q10_night_shift q14_vibe q14_appstore q10_veo e_atlas_p e_atlas_e e_lobster rb_5 rb_7 f_wrong_meeting q5_pin',
 };
 /** Somebody else at the door than the portrait's usual owner */
-const NAME_ON_CARD: Record<string, string> = { q0_cousin: 'Your cousin', e_priya: 'Priya', e_mentor: 'Your old student', ro_6b: 'The woman with the badge', pn_setup: 'Your granddaughter', pn_voice: 'Your granddaughter?', pn_bank: 'Bella, your bank', pn_route: 'The new manager', pn_choir: 'The conductor', pn_robot: 'Your robot', pn_letter: 'Emma, 9' };
+const NAME_ON_CARD: Record<string, string> = { q0_cousin: 'Your cousin', e_priya: 'Priya', e_mentor: 'Your old student', ro_6b: 'The woman with the badge', pn_setup: 'Your granddaughter', pn_voice: 'Your granddaughter?', pn_bank: 'Bella, your bank', pn_route: 'The new manager', pn_choir: 'The conductor', pn_robot: 'Your robot', pn_letter: 'Emma, 9',
+  cb_car: 'The rental man', cb_gym: 'A man in a towel', cb_wallet: 'Your oldest friend', cb_wedding: 'Your cousin', cb_taxman: 'Mrs. Lindqvist, tax office', cb_robot: 'Your robot butler', cb_intern: 'Your biggest fan, 19',
+  ar_easel: 'Your landlord', ar_wall: 'The baker', ar_teacher: 'The principal', ar_tattoo: 'A man with a tiger', ar_blue: 'The color shop', ar_model: 'A lab', ar_market: 'A woman at your stall', ar_oldwork: 'Your ex', ar_apprentice: 'Mila, 17',
+  pn_pope: 'Your granddaughter', pn_doctor: 'Dr. Osei', pn_love: 'Vanessa, 34, surgeon', pn_cathedral: 'Your granddaughter', pn_shares: 'The savings bank', pn_garden: 'Number 9', pn_game: 'Your grandson, 8', pn_yearbook: 'Your granddaughter', pn_last: 'A man with a grinder',
+  pl_bench: 'The bench', pl_password: 'The computer', pl_hearing: 'Walter', pl_checkout: 'Denise', pl_quizshow: 'The speaker', pl_genes: 'Ramón, 80', pl_walter: 'Walter', pl_reunion: 'Helga, 80', pl_drone: 'A drone', pl_grandkid: 'Your granddaughter', pl_ferry: 'The bus driver', pl_census: 'The town clerk', pl_song: 'The cheese lady', f_update: 'The computer', f_parcel: 'Your neighbor', pl_prize: 'A very happy voice', pl_cards: 'Walter', pl_pills: 'The pill box', pl_lawn: 'Number 9', rb_r2: 'The town hall', rg_r1: 'Your granddaughter', rg_r2: 'The other grandfather', rg_r3: 'The yogurt people' };
 const BY_EVENT = new Map(Object.entries(SPEAKERS).flatMap(([who, ids]) => ids!.split(' ').map((id) => [id, who as CastId] as const)));
 export const speakerOf = (e: { id: string; speaker?: CastId }): CastId => e.speaker ?? BY_EVENT.get(e.id) ?? 'stranger';
 export const nameOf = (id: CastId): string => CAST[id];
 export const nameOn = (e: { id: string; speaker?: CastId }): string => NAME_ON_CARD[e.id] ?? CAST[speakerOf(e)];
+/** And somebody else's face, too */
+const FACE_ON_CARD: Record<string, CharacterClassId | CastId> = { pn_setup: 'student', pn_voice: 'student', pn_pope: 'student', pn_cathedral: 'student', pn_yearbook: 'student', pl_grandkid: 'student', rg_r1: 'student', ar_apprentice: 'student', ar_tattoo: 'trent', ar_blue: 'retiree', pl_genes: 'retiree' };
+export const portraitOn = (e: { id: string; speaker?: CastId }): CastId | CharacterClassId => FACE_ON_CARD[e.id] ?? speakerOf(e);
 /** The portrait stands in for somebody else, so its history with you does not count */
 export const isGuest = (id: string): boolean => id in NAME_ON_CARD;
 export const spokenIds = [...BY_EVENT.keys()];

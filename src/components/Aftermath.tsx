@@ -4,7 +4,7 @@ import type { LifeStep } from '../data/path';
 import type { Buzz, GameEvent, Resolved, StatKey } from '../types/game';
 import { Avatar } from './Feed';
 import { Portrait, type Mood } from './Cast';
-import type { CastId } from '../data/cast';
+import { portraitOn, type CastId } from '../data/cast';
 import { ThingIcon } from './Things';
 import { Actor, calm, signed, STATS, statColor, StatIcon } from './ui';
 
@@ -107,7 +107,7 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
   return (
     <div ref={root} tabIndex={-1} className={`after outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
-      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={r.who} mood={beat >= 1 ? mood : r.big ? 'shock' : 'neutral'} className="h-full" /></div>}
+      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={portraitOn(event)} mood={beat >= 1 ? mood : r.big ? 'shock' : 'neutral'} className="h-full" /></div>}
       {beat >= 0 && (
         <div ref={script} className="script" aria-live="polite">
           {lines.slice(0, Math.max(0, beat)).map((l, i) => <p key={i} className="line" style={{ fontWeight: i === lines.length - 1 && lines.length > 1 ? 700 : 450, color: i === lines.length - 1 ? undefined : 'color-mix(in srgb, var(--ink) 82%, transparent)' }}>{l}</p>)}

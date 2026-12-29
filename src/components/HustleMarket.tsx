@@ -46,7 +46,7 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
           <>
             <ul className="grid grid-cols-2 gap-2">
               {s.hustles.map((a) => {
-                const h = hustleById(a.id), on = !!s.actions[`run:${a.id}`];
+                const h = hustleById(a.id, s.classId), on = !!s.actions[`run:${a.id}`];
                 return <li key={a.id} className="col-span-2"><button className={`${tile} !min-h-[84px]`} style={on ? { boxShadow: 'inset 0 0 0 3px var(--glow)' } : undefined} aria-pressed={on} aria-disabled={(!on && s.time < 1) || undefined} onClick={() => (on || s.time ? act((g) => E.runHustle(g, a.id), on ? 'tap' : 'up') : sfx.error())}>
                   <span className="text-[18px] font-bold leading-tight">{on ? `Working on ${h.name}` : `Work on ${h.name}`}</span><Gains d={{ cash: E.hustleNet(s, h, a.startQi) }} /></button></li>;
               })}
@@ -85,7 +85,7 @@ function Jobs({ s, act }: { s: GameState; act: Act }) {
   return (
     <ul className="grid gap-2">
       {s.hustles.map((a) => {
-        const h = hustleById(a.id), sat = E.saturation(h, s.qi), worth = E.exitValue(s, a);
+        const h = hustleById(a.id, s.classId), sat = E.saturation(h, s.qi), worth = E.exitValue(s, a);
         return <Row key={a.id} title={`Yours: ${h.name}`} note={<>{h.kind === 'human' ? 'Never goes out of fashion.' : sat < 0.6 ? 'The market is full of slop.' : E.saturation(h, s.qi + 1) < 1 ? 'Others are catching on. A good time to sell.' : 'The market is still fresh.'} Left alone it earns about a third.</>}><Do onClick={() => act((g) => E.closeHustle(g, a.id), worth ? 'cash' : 'drop')}>{worth ? `Sell for ${money(worth)}` : 'Shut it down'}</Do></Row>;
       })}
       {open.map((h) => {

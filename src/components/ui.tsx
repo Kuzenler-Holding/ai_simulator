@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { CastId } from '../data/cast';
 import { LAST_QI, MARKET } from '../data/market';
 import { sfx } from '../lib/audio';
-import type { StatKey } from '../types/game';
+import type { CharacterClassId, StatKey } from '../types/game';
 import { Portrait, type Mood } from './Cast';
 
 export const STATS: { key: StatKey; label: string }[] = [
@@ -47,7 +47,7 @@ export function Say({ text, who, pace = 30, delay = 0 }: { text: string; who?: C
 }
 
 /** Somebody standing in your room, cut out against the city. */
-export function Actor({ who, mood = 'neutral', lean, className = '', style }: { who: CastId; mood?: Mood; lean?: boolean; className?: string; style?: CSSProperties }) {
+export function Actor({ who, mood = 'neutral', lean, className = '', style }: { who: CastId | CharacterClassId; mood?: Mood; lean?: boolean; className?: string; style?: CSSProperties }) {
   return (
     <div className={className} style={style} aria-hidden="true">
       <div className="breathe h-full"><div className="face rim" data-mood={mood} data-lean={lean || undefined}><Portrait id={who} mood={mood} bust /></div></div>

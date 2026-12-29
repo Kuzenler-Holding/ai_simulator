@@ -115,7 +115,7 @@ export const EVENTS_26_27: GameEvent[] = [
       ch('O', 'Unplug the router and read by the window', fx(0, 11, 5, -3, -3), 'If it wants your homework, it can come and get it. It didn\'t. You haven\'t had homework in years.'),
     ], { must: true }),
   ev('q15_80s', 2026, 3, 'Trend', 'Everyone was in high school in 1985',
-    'The whole internet has a laser-background yearbook portrait. Your boss has a mullet. Your grandmother, who was in fact there in 1985, says none of you would have lasted a week.', [
+    'The whole internet has a laser-background yearbook portrait. Your landlord has a mullet. Your grandmother, who was in fact there in 1985, says none of you would have lasted a week.', [
       ch('G', 'Sell yearbook packs to entire companies', fx(560, -6, -7, 0, 11), 'A law firm bought 300. The managing partner was voted "Most Likely To Bill For This."'),
       ch('H', 'Scan Grandma\'s real yearbook', fx(30, 10, 13, 0, 9), 'Her actual hair was taller than anything the model had dared to try. Two million people agree.', post('X', '@retro_receipts', 'the machine was being CAREFUL. look at this woman\'s hair', '204K')),
       ch('O', 'Get your own mullet portrait', fx(-4, 6, -2, 0, 4), 'You look wonderful. You look like someone who has never heard of a subscription.'),

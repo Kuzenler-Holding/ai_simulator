@@ -12,7 +12,7 @@ export const RETIREE_EVENTS: GameEvent[] = [
       ch('B', 'Ask how it works, take notes', fx(0, -5, 2, 13, 0), 'Eleven pages, in pencil, with a drawing. Your granddaughter took a photo of the drawing. She uses it at work now.'),
       ch('G', 'Have it write your complaints', fx(140, 2, -9, 5, 6), 'Six companies apologized before lunch. The bus company sent a hat.'),
       ch('O', 'Offer her soup instead', fx(-10, 9, 5, 0, 0), 'She stayed until nine. The cursor blinked at nobody. You both forgot to turn it off.'),
-    ], { classes: R, must: true, speaker: 'kid' }),
+    ], { classes: R, must: true, speaker: 'friend' }),
   ev('pn_bank', 2023, 2, 'Bank', 'The bank has closed the last counter',
     'There is a screen now, with a face on it. It\'s called Bella. Bella is happy to help. You need cash and a stamp. Bella has offered you a credit card, twice, by your first name.', [
       ch('H', 'Teach Bella some manners', fx(0, -2, 13, 2, 3), 'She now says "good morning." There is a line behind you, and nobody in it is angry. They have all been waiting for this.'),
@@ -26,7 +26,7 @@ export const RETIREE_EVENTS: GameEvent[] = [
       ch('B', 'Hand the phone to the real one', fx(0, 4, 2, 9, 4), 'They argued about who was the real one. It took a while. The other one knew more birthdays.'),
       ch('G', 'Cry back, louder', fx(0, 9, -3, 0, 12), 'You asked for $900 back. You were so good that the caller hung up first. Your granddaughter had filmed it.'),
       ch('O', 'Hang up and cut more cheese', fx(-6, 7, 5, 0, 0), 'You agreed on a password. It\'s the name of a dog from 1961. You will not write it down.'),
-    ], { classes: R, speaker: 'kid' }),
+    ], { classes: R, speaker: 'friend' }),
   ev('pn_glue', 2024, 2, 'Hallucination', 'The computer says to glue the cheese',
     'Google\'s new AI answer recommends glue on pizza and one small rock a day. June has printed it out. She is standing at your door with a pizza, a rock and a question.', [
       ch('H', 'Cook her a proper one', fx(-14, 7, 11, 0, 0), 'She kept the rock. It holds the kitchen door open now. That was the only useful part of the answer.', { bond: 1 }),

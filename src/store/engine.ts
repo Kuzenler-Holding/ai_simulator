@@ -1,7 +1,7 @@
 import { type CastId, isGuest, speakerOf } from '../data/cast';
 import { classById } from '../data/classes';
 import { inPerson } from '../data/inPerson';
-import { AWAITED, buzzOf, eventById, EVENTS, NOT_FOR_RETIREE } from '../data/events';
+import { AWAITED, buzzOf, eventById, EVENTS, suits } from '../data/events';
 import { repliesTo } from '../data/replies';
 import { barCard } from '../data/eventsBars';
 import { HUSTLES, hustleById } from '../data/hustles';
@@ -159,7 +159,7 @@ export function barKnock(s: GameState): string | null {
   if (s.qi < t.from || s.qi >= LAST_QI || s.qi - (s.barAt ?? -99) < t.gap || s.rescue?.qi === s.qi - 1) return null;
   const KEYS = ['sanity', 'authenticity', 'hype', 'aiSkill'] as const;
   const calls = [...KEYS.filter((k) => s.stats[k] <= t.call[k][0]).map((k) => barCard(k, 'low')), ...KEYS.filter((k) => s.stats[k] >= t.call[k][1]).map((k) => barCard(k, 'high'))];
-  return calls.find((id) => !s.seen.includes(id) && !(s.classId === 'retiree' && NOT_FOR_RETIREE.has(id))) ?? null;
+  return calls.find((id) => !s.seen.includes(id) && suits(id, s.classId!)) ?? null;
 }
 
 /** Recent decisions weigh more, and the current route wins ties, so the line bends but does not flicker. */
@@ -173,7 +173,7 @@ export function buildDeck(s: GameState): string[] {
   const m = market(s);
   const open = EVENTS.filter((e) =>
     !s.seen.includes(e.id)
-    && (s.classId !== 'retiree' || !NOT_FOR_RETIREE.has(e.id))
+    && suits(e.id, s.classId!)
     && (!e.classes || e.classes.includes(s.classId!))
     && (!e.requiredFlag || hasFlag(s, e.requiredFlag))
     && (!e.excludedFlag || !hasFlag(s, e.excludedFlag))
@@ -192,7 +192,7 @@ export function buildDeck(s: GameState): string[] {
     ...now.filter((e) => e.must && !e.requiredFlag),
     ...now.filter((e) => e.route && !e.must).slice(0, 1),
     ...echoes.slice(0, 2),
-    ...shuffled(now.filter((e) => !e.must && e.classes)).slice(0, 1),
+    ...shuffled(now.filter((e) => !e.must && e.classes && !e.route)).slice(0, 2),
     ...(rand(s) < 0.25 ? life.slice(0, 1) : []),
     ...news, ...echoes.slice(2), ...life,
   ];
@@ -313,7 +313,7 @@ export function choose(s: GameState, choiceId: string) {
   }
   runSpecial(s, c, notes);
   if ((effects.cash ?? 0) > 0) s.earnedThisQuarter += effects.cash!;
-  const who = speakerOf(event), bond = shiftTrust(s, who, bondOf(event, c)), raw = buzzOf(event, choiceId);
+  const who = speakerOf(event), bond = isGuest(event.id) ? bondOf(event, c) : shiftTrust(s, who, bondOf(event, c)), raw = buzzOf(event, choiceId);
   const applied: StatDelta = {};
   (Object.keys(before) as StatKey[]).forEach((k) => { const d = s.stats[k] - before[k]; if (Math.round(d)) applied[k] = d; });
   for (const b of raw) if (b.kind === 'post') s.feed.unshift({ platform: 'X', author: b.from, content: b.text, likes: b.likes ?? '0', mine: true, qi: s.qi, about: { who, label: c.label }, replies: repliesTo(s.seen.length, bond < 0 || (applied.sanity ?? 0) + (applied.authenticity ?? 0) < -3) });
@@ -404,12 +404,12 @@ export function hustleGross(s: GameState, h: Hustle, startQi: number): number {
 export const hustleNet = (s: GameState, h: Hustle, startQi: number) => Math.round(hustleGross(s, h, startQi) - h.monthlyUpkeep * 3);
 /** What a buyer pays. Only worth something while the market is still fresh. */
 export const exitValue = (s: GameState, a: ActiveHustle) => {
-  const h = hustleById(a.id);
+  const h = hustleById(a.id, s.classId);
   const sat = h.kind === 'human' ? 1 : saturation(h, s.qi);
   if (s.qi === a.startQi) return 0;
   return sat >= 0.6 ? Math.round(Math.max(0, hustleNet(s, h, a.startQi)) * 1.6) : 0;
 };
-export const availableHustles = (s: GameState) => HUSTLES.filter((h) => hustleAge(h, s.qi) >= 0 && !(h.id === 'homework_bureau' && s.qi > 8));
+export const availableHustles = (s: GameState) => HUSTLES.filter((h) => hustleAge(h, s.qi) >= 0 && !(h.id === 'homework_bureau' && s.qi > 8)).map((h) => hustleById(h.id, s.classId));
 
 export function hustleBlock(s: GameState, h: Hustle): string | null {
   if (s.hustles.some((a) => a.id === h.id)) return 'Already running';
@@ -420,7 +420,7 @@ export function hustleBlock(s: GameState, h: Hustle): string | null {
 }
 
 export function openHustle(s: GameState, id: string) {
-  const h = hustleById(id);
+  const h = hustleById(id, s.classId);
   if (hustleBlock(s, h)) return;
   s.stats.cash -= h.setupCost;
   s.time -= 2;
@@ -593,7 +593,7 @@ export function settleQuarter(s: GameState) {
   // Side hustles
   let slopDrain = 0;
   for (const a of s.hustles) {
-    const h = hustleById(a.id);
+    const h = hustleById(a.id, s.classId);
     const ran = !!s.actions[`run:${a.id}`];
     const sat = saturation(h, s.qi);
     let gross = hustleGross(s, h, a.startQi) * (ran ? 1 : 0.35);

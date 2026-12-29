@@ -1,4 +1,4 @@
-import type { Buzz, GameEvent } from '../types/game';
+import type { Buzz, CharacterClassId, GameEvent } from '../types/game';
 import { BUZZ_A } from './buzz/buzzA';
 import { BUZZ_B } from './buzz/buzzB';
 import { BUZZ_C } from './buzz/buzzC';
@@ -9,6 +9,8 @@ import { EVENTS_26_27 } from './events2627';
 import { BAR_EVENTS, BUZZ_BARS } from './eventsBars';
 import { BUZZ_CAST, CAST_EVENTS } from './eventsCast';
 import { ECHO_EVENTS } from './eventsEcho';
+import { fits } from './fits';
+import { LIFE_EVENTS } from './eventsLives';
 import { BUZZ_NEWS, NEWS_EVENTS } from './eventsNews';
 import { OFFLINE_EVENTS } from './eventsOffline';
 import { BUZZ_PEOPLE, PEOPLE_EVENTS } from './eventsPeople';
@@ -17,11 +19,12 @@ import { ROUTE_EVENTS } from './eventsRoutes';
 import { BUZZ_TIES, TIE_EVENTS } from './eventsTies';
 
 export const EVENTS: GameEvent[] = [
-  ...EVENTS_22_23, ...EVENTS_24_25, ...EVENTS_26_27, ...NEWS_EVENTS, ...ROUTE_EVENTS, ...OFFLINE_EVENTS, ...ECHO_EVENTS, ...PEOPLE_EVENTS, ...TIE_EVENTS, ...CAST_EVENTS, ...RETIREE_EVENTS, ...BAR_EVENTS,
+  ...EVENTS_22_23, ...EVENTS_24_25, ...EVENTS_26_27, ...NEWS_EVENTS, ...ROUTE_EVENTS, ...OFFLINE_EVENTS, ...ECHO_EVENTS, ...PEOPLE_EVENTS, ...TIE_EVENTS, ...CAST_EVENTS, ...RETIREE_EVENTS, ...LIFE_EVENTS, ...BAR_EVENTS,
 ];
 
-/** What a pensioner is never asked */
-export const NOT_FOR_RETIREE = new Set(EVENTS.filter(tooYoung).map((e) => e.id));
+/** Does this card belong in this person's life? */
+const YOUNG_ONLY = new Set(EVENTS.filter(tooYoung).map((e) => e.id));
+export const suits = (id: string, who: CharacterClassId): boolean => fits(id, who) && !(who === 'retiree' && YOUNG_ONLY.has(id));
 
 const BY_ID = new Map(EVENTS.map((e) => [e.id, e]));
 export const eventById = (id: string) => BY_ID.get(id)!;
