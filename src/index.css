@@ -125,8 +125,8 @@
     .desk .top { overflow: visible; position: absolute; inset: 0; width: 100%; height: 100%; }
     .desk .hands { position: absolute; bottom: 0; left: calc((100vw + var(--l) - var(--r)) / 2); height: 100%; transform: translateX(-50%); overflow: visible; transition: left .7s cubic-bezier(.3, .8, .2, 1); }
     .desk .arm-l, .desk .arm-r { transition: transform .35s cubic-bezier(.3, 1.2, .4, 1); }
-    .desk .arm-l { transform: translate(40px, 168px) rotate(-8deg); } .desk .arm-r { transform: translate(612px, 118px) rotate(4deg); }
-    .desk [data-typing="true"] .arm-l { transform: translate(248px, 128px) rotate(10deg); } .desk [data-typing="true"] .arm-r { transform: translate(436px, 128px) rotate(-10deg); }
+    .desk .arm-l { transform: translate(-40px, 250px) rotate(-6deg); } .desk .arm-r { transform: translate(700px, 205px) rotate(8deg); }
+    .desk [data-typing="true"] .arm-l { transform: translate(238px, 172px) rotate(3deg); } .desk [data-typing="true"] .arm-r { transform: translate(462px, 172px) rotate(-3deg); }
     .desk [data-typing="true"] .arm-l > g { animation: tap .34s ease-in-out infinite alternate; } .desk [data-typing="true"] .arm-r > g > g { animation: tap .27s ease-in-out infinite alternate; }
     @keyframes tap { to { transform: translateY(5px) rotate(1.5deg); } }
     .over[data-pov] .browser { position: fixed; margin: 0; height: auto; left: calc(var(--l) + var(--z)); right: calc(var(--r) + var(--z)); top: calc(var(--t) + var(--z)); bottom: calc(var(--b) + var(--chin)); border-radius: 10px; box-shadow: none; }
@@ -151,7 +151,7 @@
   .win .btn-dim { background: var(--w-line); color: var(--w-ink); }
   .win .sheet { background: var(--w-in); box-shadow: inset 0 0 0 1px var(--w-line); }
   .win .bubble { background: var(--w-in); color: var(--w-ink); box-shadow: inset 0 0 0 1px var(--w-line); }
-  .win .replies[data-app="note"] { background: var(--w-note); border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--w-line); }
+  .win .replies[data-app="note"] { color: var(--w-ink); --ink: var(--w-ink); --soft: var(--w-soft); background: var(--w-note); border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--w-line); }
   .win .replies[data-app="note"] .btn { background: none; box-shadow: none; }
   .win .replies[data-app="chat"] .answer { border-radius: 18px 18px 4px 18px; background: color-mix(in srgb, var(--w-acc) 16%, var(--w-in)); }
   .win .answer .go { border-radius: calc(var(--corner) * .7); background: var(--w-acc); color: var(--w-on); }
@@ -191,7 +191,7 @@
   @media (hover: hover) { .win .btn:not([aria-disabled="true"]):hover, .win .btn:focus-visible { background: #1f3f5b !important; color: #f6f4ea !important; --soft: #c4cfd3; --s-sanity: #ffb469; --s-authenticity: #a9e08c; --s-aiSkill: #8fe3f0; --s-hype: #ffa3c6; --s-cash: #ffe08a; --spot: #ff9d88; --glow: #f6f4ea; } }
   .win .sheet { box-shadow: var(--sunk); background: #dedcd2; }
   .win .bubble { background: #f1f0e6 !important; box-shadow: var(--sunk); border-radius: 2px !important; }
-  .win .replies[data-app="note"] { background: #f0edc9; box-shadow: var(--sunk); border-radius: 2px; }
+  .win .replies[data-app="note"] { color: #12181b; --ink: #12181b; --soft: #4b5a61; background: #f0edc9; box-shadow: var(--sunk); border-radius: 2px; }
   .win .replies[data-app="note"] .btn { box-shadow: none; background: none; }
   .win .replies[data-app="chat"] .answer { border-radius: 12px 12px 2px 12px; background: #d3dfd8; }
   .win .replies[data-app="call"] .answer { border-radius: 2px; }
@@ -215,7 +215,7 @@
   .browser .badge { background: #b8391f; color: #fff; }
   }
   /* The room is lit by a tired bulb: less color, softer edges */
-  [data-pov] .set, [data-pov] .desk { filter: saturate(.68) contrast(.96); }
+  [data-pov] .set { filter: saturate(.9); }
   /* ------------------------------------------------ whose room, whose computer */
   .stage[data-who] { --tint: #4b5356; --wall: color-mix(in srgb, var(--sky2) 34%, var(--tint)); }
   .stage[data-who="white_collar"] { --tint: #454e51; --sofa: #59646a; --sofa-2: #6d7980; }
@@ -262,9 +262,17 @@
     [data-who="neet"] { --z: 11px; --chin: 24px; --desktop: radial-gradient(100% 120% at 80% 0, #1f3a30, #0b110e 60%); }
     [data-who="neet"] .monitor { border-radius: 4px; background: #15181a; box-shadow: inset 1px 1px 0 #363c40, 3px 2px 0 #08090a, 0 0 44px #57b98440, 24px 28px 50px #000a; }
   }
-  .rim { filter: drop-shadow(-4px 0 0 var(--ember)) drop-shadow(3px 0 0 color-mix(in srgb, var(--signal) 55%, transparent)); }
-  .split .visitor { height: 66%; right: 4%; }
-  @media (max-width: 1023px) { .split .visitor { height: 74%; right: 0; } }
+  .rim { filter: drop-shadow(0 10px 28px #000a); }
+  /* The room is lit by a screen at night. By day a little comes in from outside */
+  .backdrop { transition: filter 1.2s; }
+  .backdrop[data-hour="morning"] { filter: brightness(1.35) saturate(.85); }
+  .backdrop[data-hour="day"] { filter: brightness(1.5) saturate(.8); }
+  .backdrop[data-hour="evening"] { filter: brightness(1.15) saturate(1.05); }
+  .split .set::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(105deg, #05090dd9, #05090d80 24%, transparent 42%); }
+  .far-off { filter: blur(2.5px) brightness(.85) saturate(.9); }
+  .mine-things, .desk .own { filter: brightness(.62) saturate(.85); }
+  .split .visitor { height: 66%; right: 4%; bottom: -4%; }
+  @media (max-width: 1023px) { .split .visitor { height: 74%; right: -2%; bottom: 40px; } .split .visitor[data-moment="true"] { bottom: 44px; } }
   @media (min-width: 1024px) { .split .visitor { height: min(52%, 46vw); right: -3%; } }
   /* On a day with a picture of its own, whoever talks steps aside */
   .split .visitor[data-moment="true"] { height: 50%; right: 0; }
@@ -415,7 +423,6 @@
 .lamp-bad { animation: lamp 3.1s steps(1) infinite; }
 .arrive { animation: arrive .7s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 @keyframes lamp { 0%, 100% { opacity: .9; } 61% { opacity: .25; } 64% { opacity: .8; } 67% { opacity: .15; } 72% { opacity: .9; } }
-.nod { transition: transform .6s cubic-bezier(.2, 1.4, .4, 1); }
 .cut { animation: cut .6s ease-out backwards; }
 .swim { animation: swim 11s ease-in-out infinite alternate; }
 .blink { animation: blink 1.2s steps(1) infinite; }
@@ -471,12 +478,12 @@
   .pickme:hover { filter: none; } .pickme:not([data-on]):hover { transform: scale(1.04); }
 
   /* The first screen. Fog, a searchlight and a targeting ring that follow whoever you point at. The fog shifts a little per person */
-  .poster { --fog: #46555a; --lit: #7f9092; --x: 8.3%; --flood: #c9a27a; position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; background: linear-gradient(180deg, #0000 30%, #1118 100%), var(--fog); color: #e4e5dc; transition: background-color .4s; }
-  .poster[data-pick="student"] { --fog: #4a574f; --lit: #87958a; --x: 25%; }
-  .poster[data-pick="neet"] { --fog: #4d505b; --lit: #878b96; --x: 41.7%; }
-  .poster[data-pick="bro"] { --fog: #57534a; --lit: #989080; --x: 58.3%; }
-  .poster[data-pick="retiree"] { --fog: #55503f; --lit: #97907a; --x: 91.7%; }
-  .poster[data-pick="artist"] { --fog: #564c4e; --lit: #968889; --x: 75%; }
+  .poster { --fog: #101a21; --lit: #4b6f80; --x: 8.3%; --flood: #c9a27a; position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; background: linear-gradient(180deg, #0000 30%, #1118 100%), var(--fog); color: #e4e5dc; transition: background-color .4s; }
+  .poster[data-pick="student"] { --fog: #151b18; --lit: #6b7a58; --x: 25%; }
+  .poster[data-pick="neet"] { --fog: #10181a; --lit: #3f7a66; --x: 41.7%; }
+  .poster[data-pick="bro"] { --fog: #17141d; --lit: #6d5488; --x: 58.3%; }
+  .poster[data-pick="retiree"] { --fog: #1b1712; --lit: #8a6d48; --x: 91.7%; }
+  .poster[data-pick="artist"] { --fog: #1b1516; --lit: #85594f; --x: 75%; }
   .bar-low .fill { animation: barlow 2s ease-in-out infinite; }
   .bar-low .icon { animation: barlow 2s ease-in-out infinite; }
   .bar-empty .gauge { outline: 1.5px dashed var(--spot); outline-offset: 1px; }
@@ -485,15 +492,17 @@
   @keyframes barlow { 50% { opacity: .45; } }
   @keyframes barhigh { from { background-position: 160% 0; } to { background-position: -60% 0; } }
   @media (prefers-reduced-motion: reduce) { .bar-low .fill, .bar-low .icon, .bar-high .fill { animation: none; } }
-  .poster .beam { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--lit) 25%, transparent), var(--lit) 75%); clip-path: polygon(calc(var(--x) - 5%) 0, calc(var(--x) + 5%) 0, calc(var(--x) + 30%) 100%, calc(var(--x) - 30%) 100%); transition: clip-path .35s cubic-bezier(.2, .8, .2, 1); }
-  .poster .ring { position: absolute; z-index: 0; left: var(--x); bottom: 12%; width: min(72vw, 46dvh); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; border: 1.5px solid #bfe3e6; box-shadow: inset 0 0 0 14px #bfe3e614, 0 0 0 26px #bfe3e60d; opacity: .5; pointer-events: none; transition: left .35s cubic-bezier(.2, .8, .2, 1); }
+  .poster .beam { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse max(24vw, 190px) 62% at var(--x) 82%, color-mix(in srgb, var(--lit) 85%, transparent), color-mix(in srgb, var(--lit) 28%, transparent) 55%, transparent); }
+  .poster::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .75; background:
+    radial-gradient(circle at 12% 34%, #f0a06066 0 9px, transparent 11px), radial-gradient(circle at 21% 47%, #7cc4e64d 0 12px, transparent 14px), radial-gradient(circle at 34% 30%, #e0684a55 0 8px, transparent 10px), radial-gradient(circle at 47% 42%, #f0a06059 0 13px, transparent 15px),
+    radial-gradient(circle at 58% 33%, #7cc4e640 0 8px, transparent 10px), radial-gradient(circle at 66% 48%, #f0c08050 0 10px, transparent 12px), radial-gradient(circle at 79% 36%, #e0684a4d 0 13px, transparent 15px), radial-gradient(circle at 88% 45%, #f0a06059 0 9px, transparent 11px), radial-gradient(circle at 95% 29%, #7cc4e64d 0 11px, transparent 13px); }
   .poster li { display: flex; min-width: 0; }
   .poster .pickme { position: static; display: flex; flex-direction: column; transform: none; filter: none; }
-  .poster .bust { position: relative; z-index: 1; left: 50%; display: block; width: 205%; aspect-ratio: 320 / 340; translate: -50% 0; transform-origin: 50% 100%; scale: .86; filter: brightness(.8) saturate(.75); transition: scale .25s cubic-bezier(.2, 1.4, .4, 1); }
-  .poster [data-on="true"] .bust { z-index: 4; scale: 1.24; filter: drop-shadow(-2px 0 0 #cfe6e6) drop-shadow(2px 0 0 #c9a27a); }
+  .poster .bust { position: relative; z-index: 1; left: 50%; display: block; width: 205%; aspect-ratio: 320 / 340; translate: -50% 0; transform-origin: 50% 100%; scale: .86; filter: brightness(.82) saturate(.85); transition: scale .25s cubic-bezier(.2, 1.4, .4, 1); }
+  .poster [data-on="true"] .bust { z-index: 4; scale: 1.24; filter: brightness(1.12) drop-shadow(0 8px 30px #000a); }
   .poster .name { position: relative; z-index: 5; display: grid; flex: 1; min-height: 54px; place-items: center; padding: 6px 2px; background: #12191c; color: #b9c1be; font-size: 14px; font-weight: 800; line-height: 1.15; text-align: center; }
   .poster [data-on="true"] .name { background: #d5d6cb; color: #14191a; }
-  @media (max-width: 1023px) { .poster { --x: 16.7% !important; } .poster:is([data-pick="student"], [data-pick="artist"]) { --x: 50% !important; } .poster:is([data-pick="neet"], [data-pick="retiree"]) { --x: 83.3% !important; } .poster .ring { display: none; } .poster .bust { width: min(104%, 17dvh); } .poster [data-on="true"] .bust { scale: 1.12; } .poster .name { min-height: 40px; } }
+  @media (max-width: 1023px) { .poster { --x: 16.7% !important; } .poster:is([data-pick="student"], [data-pick="artist"]) { --x: 50% !important; } .poster:is([data-pick="neet"], [data-pick="retiree"]) { --x: 83.3% !important; } .poster .bust { width: min(104%, 17dvh); } .poster [data-on="true"] .bust { scale: 1.12; } .poster .name { min-height: 40px; } }
   @media (max-width: 1023px) and (max-height: 780px) { .poster .bust { width: min(96%, 11.5dvh); } .poster .name { min-height: 44px; } }
   @media (max-width: 359px) { .poster .name { font-size: 12px; } }
   @media (max-width: 1023px) and (max-height: 520px) { .poster .bust { max-width: 46dvh; } }

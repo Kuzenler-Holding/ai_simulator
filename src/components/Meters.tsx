@@ -51,7 +51,7 @@ export function Meters({ qi, life, stats, muted, onToggleSound, onFeed, onMenu, 
               <span className="col-span-2 text-[12px] font-semibold leading-tight max-[359px]:text-[11px] md:hidden" aria-hidden="true">{label}</span>
               <span className="icon grid place-items-center"><StatIcon k={key} /></span>
               <div className="flex-1" aria-hidden="true">
-                <p className="hidden justify-between text-[15px] font-semibold leading-tight [text-shadow:0_1px_8px_var(--sky1)] md:flex"><span>{label}</span><span className="num" style={low ? { color: 'var(--spot)' } : undefined}><Roll to={v} format={(n) => `${Math.round(n)}`} /></span></p>
+                <p className="hidden justify-between text-[15px] font-semibold leading-tight [text-shadow:0_1px_3px_#000,0_0_10px_#000c] md:flex"><span>{label}</span><span className="num" style={low ? { color: 'var(--spot)' } : undefined}><Roll to={v} format={(n) => `${Math.round(n)}`} /></span></p>
                 <div className="gauge h-2.5 overflow-hidden rounded-[2px] bg-[#0007] md:mt-1 md:h-3"><div className="fill h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${v / 100})`, backgroundColor: low ? 'var(--spot)' : statColor(key) }} /></div>
               </div>
               <Pop k={key} v={v} />

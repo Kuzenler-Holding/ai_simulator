@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CLASSES } from '../data/classes';
 import { sfx } from '../lib/audio';
 import type { CharacterClassId } from '../types/game';
-import { Hero } from './Hero';
+import { Portrait } from './Cast';
 import { money } from './ui';
 
 /** The poster. Whoever you point at gets the searchlight. */
@@ -16,10 +16,9 @@ export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) 
         <p className="mt-4 text-[18px] font-medium leading-snug md:mt-[min(3.2vw,3dvh)] short:max-md:mt-2 short:max-md:text-[16px] md:text-[25px]">It's November 2022 and ChatGPT has just come out. Make it to 2027 without losing your money or your mind. Who are you?</p>
       </div>
       <ul className="relative mt-auto grid grid-cols-3 md:grid-cols-6 pt-6 md:px-[4vw]">
-        <li className="ring" aria-hidden="true" />
         {CLASSES.map((x) => (
           <li key={x.id}><button className="pickme" data-on={x.id === id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { sfx.tap(); setId(x.id); }}>
-            <span className="bust"><Hero id={x.id} mood={x.id === id ? 'pleased' : 'neutral'} /></span>
+            <span className="bust"><Portrait id={x.id} mood={x.id === id ? 'pleased' : 'neutral'} bust /></span>
             <span className="name">{x.name}</span>
           </button></li>
         ))}

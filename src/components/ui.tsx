@@ -47,10 +47,10 @@ export function Say({ text, who, pace = 30, delay = 0 }: { text: string; who?: C
 }
 
 /** Somebody standing in your room, cut out against the city. */
-export function Actor({ who, mood = 'neutral', look = -0.4, lean, className = '', style }: { who: CastId; mood?: Mood; look?: number; lean?: boolean; className?: string; style?: CSSProperties }) {
+export function Actor({ who, mood = 'neutral', lean, className = '', style }: { who: CastId; mood?: Mood; lean?: boolean; className?: string; style?: CSSProperties }) {
   return (
     <div className={className} style={style} aria-hidden="true">
-      <div className="breathe h-full"><div className="face rim" data-mood={mood} data-lean={lean || undefined}><Portrait id={who} mood={mood} look={look} bust /></div></div>
+      <div className="breathe h-full"><div className="face rim" data-mood={mood} data-lean={lean || undefined}><Portrait id={who} mood={mood} bust /></div></div>
     </div>
   );
 }

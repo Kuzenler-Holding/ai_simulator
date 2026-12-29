@@ -6,6 +6,7 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 
 - **18 quarters.** Each opens with the real AI headline over a social feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
 - **You sit at a computer.** Mail, messages, calls and the news open as windows and you answer with one click. When somebody turns up in person you lean back, and they stand behind the screen. Away from the desk you see yourself.
+- **Everybody is a 3D caricature in the light of a screen.** Five faces each, and they react to what the card says and to what you answer. `art/README.md` tells how they are made.
 - **Six lives, six rooms, six computers.** Everybody has their own modern screen, except the retiree, who has a beige tube from 2003.
 - **An answer is a scene.** Your words, their face, how they take it, what it cost, and then somebody writes, posts or says it to your face.
 - **Six people to be.** White Collar, Student, Basement Dweller, Crypto Bro (paid by his followers, starts in debt), Starving Artist (commissions that shrink every quarter) and Retiree (a pension, and every scam on earth).
@@ -49,9 +50,10 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 | `src/data/screen.ts` | Which cards arrive as mail, a message or a call, and what the sender writes |
 | `src/data/eventsRetiree.ts` | The retiree's own cards, and which cards he is never dealt |
 | `src/data/inPerson.ts` | What people say to your face after an answer |
-| `src/components/Desk.tsx`, `Homes.tsx` | Your desk, hands and computer, and the room behind it, per character |
+| `src/components/Desk.tsx`, `src/lib/art.ts`, `src/assets/` | Your desk, hands and computer, and the 3D pictures of people and rooms |
+| `src/data/faces.ts` | Which face somebody comes in with, read from the words on the card |
 | `src/components/Scene.tsx` | Your room. The lamp is sanity, banknotes are cash, `Things.tsx` is what your answers put in it |
-| `src/components/Places.tsx` | Office, school, café, kitchen, barber, and the weather. `src/data/places.ts` decides place, time of day and how you sit |
+| `src/components/Places.tsx` | Weather and mess. `src/data/places.ts` decides place and time of day |
 | `src/components/Moments.tsx` | Nineteen days with a picture of their own: the whale, the blue screens, the crash |
 | `docs/SOURCES.md` | What is true and what is made up |
 

@@ -25,8 +25,8 @@ const KNOWN: Record<string, CastId> = { Dad: 'dad', Mom: 'mom', Raj: 'raj', June
 /** Somebody who came over to say it. */
 function SayNote({ b, known }: { b: Buzz; known?: CastId }) {
   return (
-    <div className="flex w-full items-end gap-3 border-b-2 border-(--glow) bg-(--field) pr-4 text-left md:gap-4" style={{ animation: 'enter .5s cubic-bezier(.2,.9,.2,1) backwards' }}>
-      <span className="h-[104px] w-[84px] shrink-0 self-end overflow-hidden md:h-[150px] md:w-[122px]">{known ? <Portrait id={known} /> : <span className="grid h-full place-items-center"><Avatar of={b.from} size={76} /></span>}</span>
+    <div className={`flex w-full items-end gap-3 border-b-2 border-(--glow) bg-(--field) pr-4 text-left md:gap-4 ${known ? '' : 'pl-4'}`} style={{ animation: 'enter .5s cubic-bezier(.2,.9,.2,1) backwards' }}>
+      {known && <span className="h-[104px] w-[84px] shrink-0 self-end overflow-hidden md:h-[150px] md:w-[122px]"><Portrait id={known} /></span>}
       <div className="flex-1 self-center py-3">
         <p className="text-[16px] font-medium leading-snug text-(--soft)">{b.at}</p>
         <p className="mt-1 text-pretty text-[18px] font-semibold leading-[1.3] md:text-[21px]">"{b.text}"</p>
@@ -61,7 +61,8 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
   const choice = event.choices.find((c) => c.id === r.choiceId)!;
   const lines = useMemo(() => sentences(choice.outcomeText), [choice]);
   const feel = r.bond !== 0 ? r.bond : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) > 3 ? 1 : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) < -3 ? -1 : 0;
-  const mood: Mood = feel > 0 ? 'pleased' : feel < 0 ? 'worried' : 'neutral';
+  // First it lands, then it shows. A small disappointment is a raised eyebrow, not a tragedy
+  const mood: Mood = feel > 0 ? 'pleased' : feel < 0 ? (r.big || r.bond < -1 ? 'worried' : 'doubt') : r.big ? 'shock' : 'neutral';
   // beats: -1 your words, 0 the face, 1..n the lines, n+1 the cost, n+2 the phone
   const last = lines.length + (r.buzz.length ? 2 : 1);
   // By the third quarter you know how this goes: small answers land all at once, big ones still take their time
@@ -106,7 +107,7 @@ export function Aftermath({ event, r, name, before, seen, onBeat, onDone }: Prop
   return (
     <div ref={root} tabIndex={-1} className={`after outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
-      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={r.who} mood={beat >= 1 ? mood : 'neutral'} look={beat >= 1 && feel < 0 ? 0.7 : -0.5} className="h-full" /></div>}
+      {beat >= 0 && <div className="actor" style={{ animation: `zoomface ${r.big ? '.55s' : '.3s'} cubic-bezier(.2,.9,.2,1)` }}><Actor who={r.who} mood={beat >= 1 ? mood : r.big ? 'shock' : 'neutral'} className="h-full" /></div>}
       {beat >= 0 && (
         <div ref={script} className="script" aria-live="polite">
           {lines.slice(0, Math.max(0, beat)).map((l, i) => <p key={i} className="line" style={{ fontWeight: i === lines.length - 1 && lines.length > 1 ? 700 : 450, color: i === lines.length - 1 ? undefined : 'color-mix(in srgb, var(--ink) 82%, transparent)' }}>{l}</p>)}
