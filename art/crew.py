@@ -88,7 +88,7 @@ C={
 'granny':(dict(sex='female',age=.95,skin='old_caucasian_female',eyes='blue',brow='eyebrow006',hair='rehmanpolanski_hair_bun_brown',hairv=dict(dye=1,sat=.06,val=.8),outfit='toigo_female_suit',outfitv=dict(sat=.9,val=.9,tint=(.75,.35,.5)),big=1.4,eye=1.2,sl={'head/head-round':1.,'head/head-fat-incr':.7,**cs('volume-incr'),**LR('cheek/*-cheek-bones-incr',.7),'nose/nose-volume-incr':.9,'nose/nose-point-up':.8,'chin/chin-height-decr':.5}),
   lambda:(bun((.0,frame()['top']+.14,frame()['eye'][2]-1.15),.05,(.62,.62,.6)),pencil((.12,frame()['top']+.3,frame()['eye'][2]-1.1),(10,68,20),.17,(.02,.02,.03))),{'mouth-corner-puller':.7,'eyebrows-right-up':.8,'eye-left-slit':.35},{'mouth-corner-puller':1.2,'eye-left-closure':1.,'eye-right-slit':.15,'eyebrows-right-extern-up':1.3,'eyebrows-right-up':1},{**WORRY,'mouth-open':0}),
 'uncle':(dict(age=.55,weight='max',skin=MC,eyes='green',brow='eyebrow012',hair='short04',hairv=dye((.18,.13,.1),.5),outfit='toigo_cut_out_dress' if 0 else 'male_casualsuit03',outfitv=dict(tint=(1,.75,.4),sat=1.5,val=1.6),sl={'head/head-round':.6,'head/head-fat-incr':1,'neck/neck-double-incr':1.2,'nose/nose-scale-horiz-incr':.8,'nose/nose-hump-incr':.6,'chin/chin-width-incr':.5}),
-  lambda:(chain((.85,.58,.15),.006,2.7,.016),beard((.05,.04,.035),.03,9000,.1,curl=0,r=.0003),shades(True)),{**SMIRK,'mouth-part-later':.5},{**HAPPY,'mouth-part-later':1.1},{**CROSS,'mouth-open':.2}),
+  lambda:(chain((.85,.58,.15),.006,2.7,.016),beard((.05,.04,.035),.03,9000,.1,curl=0,r=.0003,stache=False),shades(True)),{**SMIRK,'mouth-part-later':.5},{**HAPPY,'mouth-part-later':1.1},{**CROSS,'mouth-open':.2}),
 'kid':(dict(sex='female',race='african',age=-.95,skin='young_african_female',skinv=dict(val=2.4,sat=.82),eyes='brown',brow='eyebrow001',hair=None,hairv=dye((.05,.04,.04),.5),**tee((.85,.55,.15)),big=1.34,eye=1.3,sl={'head/head-round':.8,'head/head-fat-incr':.5,**cs('volume-incr'),'nose/nose-point-up':.6}),
   lambda:(puffs((.012,.009,.008)),pencil((-frame()['w']*.95,frame()['eye'][1]+.45,frame()['eye'][2]-.5),(70,0,-15),.13)),{**E('eyebrows-*-up',.6),**E('eyebrows-*-inner-up',1.),'mouth-corner-puller':.9,'mouth-part-later':.3},{**HAPPY,'mouth-part-later':1,**E('eyebrows-*-inner-up',1.)},{**WORRY,'mouth-open':0}),
 'professor':(dict(sex='female',race='african',age=.55,skin='middleage_african_female',skinv=dict(val=2.3,sat=.82),eyes='darkbrown',brow='eyebrow004',hair=None,hairv=dye((.1,.09,.09),.5),outfit='toigo_female_double-breasted_suit',outfitv=dict(tint=(.62,.7,.42),val=1.1),sl={'head/head-oval':.6,'cheek/l-cheek-bones-incr':.8,'cheek/r-cheek-bones-incr':.8}),
@@ -114,7 +114,7 @@ C={
 'neet':(dict(age=0,weight='average',skin='young_caucasian_male2',eyes='lightblue',brow='eyebrow012',hair='culturalibre_hair_05',hairv=dye((.33,.24,.17),.6),**tee((.16,.2,.15)),sl={'head/head-oval':.4,**LR('eyes/*-eye-bag-incr',1.7),'chin/chin-prominent-decr':.5}),
   lambda:(hood((.028,.04,.024),False),sleeves((.028,.04,.024)),glasses((.02,.02,.02),R=.235,r=.0032,shape='sq'),beard((.09,.06,.04),.05,1500,-.1,curl=1,r=.0003,stache=False),headset((.02,.025,.025),(.2,.9,.5))),{**DEAD},{**HAPPY,**E('eye-*-opened-up',.5)},{**WORRY}),
 'bro':(dict(race={'caucasian':.7,'african':.3},age=.05,muscle='max',skin=YC,skinv=dict(val=.98,sat=1.02),eyes='brown',brow='eyebrow007',hair='short04',hairv=dye((.12,.08,.06),.5),**tee((.9,.9,.92)),sl={'chin/chin-prominent-incr':1,'chin/chin-width-incr':1,'head/head-square':.4,'neck/neck-scale-horiz-incr':1}),
-  lambda:(vest((.03,.04,.06)),shades(False),chain((.9,.62,.15),.007,2.9,.026),beard((.03,.02,.015),.035,9000,-.02,curl=0,r=.00035),pods()),{'mouth-corner-puller':.7,'eyebrows-right-up':1.},{**HAPPY,'mouth-part-later':1.2,'mouth-corner-puller':1.4},{**WORRY,'mouth-open':.3}),
+  lambda:(vest((.03,.04,.06)),shades(False),chain((.9,.62,.15),.007,2.9,.026),beard((.03,.02,.015),.035,9000,-.02,curl=0,r=.00035,stache=False),pods()),{'mouth-corner-puller':.7,'eyebrows-right-up':1.},{**HAPPY,'mouth-part-later':1.2,'mouth-corner-puller':1.4},{**WORRY,'mouth-open':.3}),
 'artist':(dict(sex='female',age=.0,skin='young_caucasian_female',eyes='green',brow='eyebrow002',hair='toigo_inverted_bob_with_bangs',hairv=dye((.12,.12,.15),.6),outfit='male_worksuit01',outfitv=dict(tint=(.85,.62,.42),sat=.4),sl={'head/head-oval':.3,'nose/nose-point-up':.6}),
   lambda:(beret((.33,.035,.03)),scarf((.36,.04,.04)),paint()),{**E('eyebrows-*-inner-up',.8),'mouth-pursing':.2},{**HAPPY,'mouth-part-later':.8},{**WORRY}),
 'retiree':(dict(age=.97,skin='old_caucasian_male',eyes='blue',brow='eyebrow009',hair=None,hairv=dye((.85,.85,.82),1.2,.05),**fab('male_casualsuit05',(1.3,.75,.45),1,1.3),big=1.36,sl={'head/head-oval':.4,'nose/nose-volume-incr':1.1,'nose/nose-scale-vert-incr':.4,**LR('ears/*-ear-scale-incr',1.1),**cs('volume-incr')}),
@@ -185,7 +185,9 @@ def paint():
 REST={'upperarm01.L':(0,0,-36),'upperarm01.R':(0,0,36)}
 def person(id,mood,turn=-14,rz=-16):
     a,extra,n,p,w=C[id];SH['id']=id;a=dict(a);a['big']=a.get('big',1.32)*1.07;a['eye']=a.get('eye',1.22)*1.17;a['sl']={k:v*1.3 for k,v in a.get('sl',{}).items()};w5={'shock':{**SHOCK,'mouth-open':.55},'doubt':DOUBT};ex=dict({'neutral':n,'pleased':p,'worried':w,**w5}[mood]);bw=a.get('brow');a['brow']=None
-    # nobody glares: soft brows, relaxed lids, few teeth
+    # nobody glares: soft brows, relaxed lids, no teeth in a smile
+    if mood in('neutral','pleased'): ex.pop('mouth-part-later',0);id!='suit' and ex.pop('mouth-open',0)  # a closed smile is the warm one
+    if mood=='pleased': ex['mouth-corner-puller']=max(ex.get('mouth-corner-puller',0),1.25)
     for k,m in(('mouth-part-later',.32),('mouth-retraction',.5),('eye-left-slit',.8),('eye-right-slit',.8)):
         if k in ex: ex[k]*=m
     if mood in('neutral','pleased'):
