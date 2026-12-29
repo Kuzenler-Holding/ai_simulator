@@ -8,6 +8,9 @@ const STEPS = [
   ['Don\'t run out', 'No money or no sanity, and it\'s over. Too much of anything is trouble too.'],
 ] as const;
 
+/** What each bar does, in as few words as possible. The surprises stay surprises. */
+const GOOD_FOR: Record<StatKey, string> = { cash: 'pays the rent', sanity: 'keeps you standing', authenticity: 'people believe it\'s you', aiSkill: 'gets you better side jobs', hype: 'makes side jobs pay more' };
+
 export const LEGAL = 'This is satire. The characters and all the posts are made up. Real companies and people appear only because they were in the news, and none of them has anything to do with this game.';
 
 /** Read once, before the first run. */
@@ -26,12 +29,16 @@ export function Brief({ onDone }: { onDone(): void }) {
               <div>
                 <h2 className="text-[23px] md:text-[30px]">{title}</h2>
                 <p className="mt-1 text-pretty text-[17px] leading-[1.38] md:text-[20px]">{text}</p>
-                {i === 2 && <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[16px] font-semibold md:text-[18px]">{STATS.map(({ key, label }) => <span key={key} className="flex items-center gap-1.5"><StatIcon k={key as StatKey} size={20} />{label}</span>)}</p>}
+                {i === 2 && (
+                  <ul className="mt-3 grid gap-x-8 gap-y-2 text-[16px] leading-snug md:grid-cols-2 md:text-[18px]">
+                    {STATS.map(({ key, label }) => <li key={key} className="flex items-start gap-2.5"><StatIcon k={key} size={22} /><span><b className="font-bold">{label}</b> <span className="text-(--soft)">{GOOD_FOR[key]}</span></span></li>)}
+                  </ul>
+                )}
               </div>
             </li>
           ))}
         </ol>
-        <button ref={go} className="btn btn-main mt-7 w-full px-12 text-[20px] md:mt-10 md:w-auto md:text-[23px]" onClick={onDone}>Start</button>
+        <button ref={go} className="btn btn-main sticky bottom-4 z-10 mt-7 w-full px-12 text-[20px] md:mt-10 md:w-auto md:text-[23px]" onClick={onDone}>Start</button>
         <p className="mt-5 text-pretty text-[15px] leading-snug text-(--soft)">{LEGAL}</p>
       </div>
     </div>

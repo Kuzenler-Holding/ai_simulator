@@ -6,7 +6,7 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 
 - **18 quarters.** Each opens with the real AI headline over a social feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
 - **You sit at a computer.** Mail, messages, calls and the news open as windows and you answer with one click. When somebody turns up in person you lean back, and they stand behind the screen. Away from the desk you see yourself.
-- **Everybody is a 3D caricature in the light of a screen.** Five faces each, and they react to what the card says and to what you answer. `art/README.md` tells how they are made.
+- **Everybody is a friendly 3D caricature in the light of a screen.** Five faces each, and they react to what the card says and to what you answer. `art/README.md` tells how they are made.
 - **Six lives, six rooms, six computers.** Everybody has their own modern screen, except the retiree, who has a beige tube from 2003.
 - **An answer is a scene.** Your words, their face, how they take it, what it cost, and then somebody writes, posts or says it to your face.
 - **Six people to be.** White Collar, Student, Basement Dweller, Crypto Bro (paid by his followers, starts in debt), Starving Artist (commissions that shrink every quarter) and Retiree (a pension, and every scam on earth).

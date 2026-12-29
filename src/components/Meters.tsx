@@ -19,8 +19,8 @@ function Pop({ k, v }: { k: StatKey; v: number }) {
 
 /** One line each. What a bar is, never what moves it. */
 export const HELP: Record<StatKey, string> = {
-  cash: 'Below zero, it\'s over.', sanity: 'How well you are holding up. At zero, it\'s over.', authenticity: 'How much people believe it\'s really you.',
-  aiSkill: 'How well you use the machines. It fades every January.', hype: 'How many people are watching.',
+  cash: 'Pays the rent every quarter.', sanity: 'How well you are holding up.', authenticity: 'Whether people believe it\'s really you. Without it, side jobs pay less.',
+  aiSkill: 'Opens better side jobs and pays more for them. It fades every January.', hype: 'How many people are watching. Side jobs pay more, but strangers wear you out.',
 };
 
 interface Props {

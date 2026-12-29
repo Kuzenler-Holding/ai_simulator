@@ -2,20 +2,21 @@ import { MotionConfig } from 'framer-motion';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { AdBanner } from './components/AdBanner';
 import { Aftermath } from './components/Aftermath';
-import { Brief, LEGAL } from './components/Brief';
+import { Brief } from './components/Brief';
 import { ClassSelect } from './components/ClassSelect';
 import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
 import { EndingScreen } from './components/EndingScreen';
 import { Feed, PostCard } from './components/Feed';
 import { HustleMarket, type Act } from './components/HustleMarket';
-import { HELP, Corner, Meters } from './components/Meters';
+import { Corner, Meters } from './components/Meters';
+import { Bars, Menu } from './components/Menu';
 import { MiniGameModal } from './components/MiniGameModal';
 import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { MOMENTS } from './components/Moments';
 import { Stage } from './components/Stage';
-import { Actor, eraIndex, StatIcon, STATS } from './components/ui';
+import { Actor, eraIndex, STATS } from './components/ui';
 import { isGuest, nameOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
 import { jobOf, selfOf } from './data/path';
@@ -80,24 +81,12 @@ export function App() {
       )}
       {panel === 'bars' && (
         <Drawer title="What keeps you going" onClose={close}>
-          <ul className="grid gap-5">{STATS.map(({ key, label }) => <li key={key} className="grid grid-cols-[34px_1fr] items-start"><StatIcon k={key} size={24} /><div><h3 className="text-[23px]">{label}</h3><p className="mt-0.5 text-[17px] leading-snug">{HELP[key]}</p></div></li>)}</ul>
+          <Bars s={s} />
           <p className="mt-6 font-semibold">Too much of one thing is trouble too.</p>
         </Drawer>
       )}
       {panel === 'menu' && (
-        <Drawer title="Menu" onClose={close}>
-          <div className="grid gap-4">
-            <label className="font-bold">Music<input type="range" min="0" max="1" step="0.05" value={music} onChange={(e) => set({ music: +e.target.value, muted: false })} /></label>
-            <label className="font-bold">Sound effects<input type="range" min="0" max="1" step="0.05" value={fx} onChange={(e) => set({ fx: +e.target.value, muted: false })} onPointerUp={() => sfx.good()} /></label>
-            <p>Four people come up every quarter, then your own time and money. If cash goes below zero or sanity reaches zero, it is over, unless somebody trusts you enough to climb the stairs. That happens once.</p>
-            <p>The room is yours. What stands in it, who hangs on the wall and how well the lamp burns all come from your answers.</p>
-            <p>Your answers add up. Do people know you as the one who builds it, sells it, bets on it, does it by hand or missed it? That decides who comes looking for you.</p>
-            <button className="btn" onClick={() => { setPanel(null); setBrief(s.classId ?? 'again'); }}>How to play</button>
-            <p>The game saves itself in this browser.</p>
-            <p className="text-[15px] text-(--soft)">{LEGAL}</p>
-            {s.phase !== 'CLASS_SELECT' && <button className="btn btn-main" onClick={again}>Give up this life and start over</button>}
-          </div>
-        </Drawer>
+        <Menu s={s} music={music} fx={fx} set={set} onClose={close} onHelp={() => { setPanel(null); setBrief(s.classId ?? 'again'); }} onAgain={again} />
       )}
     </>
   );
