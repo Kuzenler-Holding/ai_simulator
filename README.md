@@ -39,7 +39,7 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 
 | | |
 |---|---|
-| `src/data/events*.ts` | 356 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, everyday life |
+| `src/data/events*.ts` | 358 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, everyday life |
 | `src/data/buzz/` | What your phone says after each answer |
 | `src/data/socialFeed.ts` | 143 posts, with their replies and their bots |
 | `src/data/people.ts` | What everybody respects, and what they say at the fire |
