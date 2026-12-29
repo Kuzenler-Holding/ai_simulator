@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { eventById } from '../data/events';
 import type { CharacterClassId, GameState } from '../types/game';
 import * as E from './engine';
 
@@ -21,6 +22,14 @@ const storage: StateStorage = {
   removeItem: (k) => { try { localStorage.removeItem(k); } catch { memory.delete(k); } },
 };
 
+/** A save can hold cards that have been taken out since. Skip them, and go straight to the market if none are left. */
+function dropGoneCards(g: GameState): GameState {
+  if (g.deck.every((id) => eventById(id))) return g;
+  const here = eventById(g.deck[g.deckPos]), deck = g.deck.filter((id) => eventById(id));
+  const deckPos = g.deck.slice(0, g.deckPos).filter((id) => eventById(id)).length;
+  return { ...g, deck, deckPos, resolved: here ? g.resolved : null, phase: g.phase === 'EVENT_DECK' && deckPos >= deck.length ? 'ACTION_MARKET' : g.phase };
+}
+
 export const useGame = create<Store>()(persist((set) => ({
   game: E.initialState(),
   muted: false, music: 0.8, fx: 0.9,
@@ -34,7 +43,7 @@ export const useGame = create<Store>()(persist((set) => ({
   storage: createJSONStorage(() => storage),
   partialize: ({ game, muted, music, fx }) => ({ game, muted, music, fx }),
   // The roof scene that opened a run is gone. Whoever was still standing there starts at the front door
-  merge: (saved, now) => { const p = (saved ?? {}) as Partial<Store>; return { ...now, ...p, game: !p.game || (p.game.phase as string) === 'PROMISE' ? E.initialState() : p.game }; },
+  merge: (saved, now) => { const p = (saved ?? {}) as Partial<Store>; return { ...now, ...p, game: !p.game || (p.game.phase as string) === 'PROMISE' ? E.initialState() : dropGoneCards(p.game) }; },
   // A save from an older version of the rules cannot be continued safely
   migrate: (old) => ({ game: E.initialState(), muted: !!(old as Partial<Settings> | null)?.muted, music: 0.8, fx: 0.9 }),
 }));

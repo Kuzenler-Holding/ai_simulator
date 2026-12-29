@@ -3,7 +3,6 @@ import { classById } from '../data/classes';
 import { AWAITED, buzzOf, eventById, EVENTS } from '../data/events';
 import { repliesTo } from '../data/replies';
 import { barCard } from '../data/eventsBars';
-import { ASK, type PromiseId } from '../data/eventsPromise';
 import { HUSTLES, hustleById } from '../data/hustles';
 import { LAST_QI, MARKET, quarterIndex } from '../data/market';
 import { LIKES } from '../data/people';
@@ -61,7 +60,7 @@ export const TUNING = {
   routeWork: 0.25,
   routeMemory: 0.9,
   /** Trust: who counts as a friend, who gets up at night for you, and what they can do */
-  bond: { guest: 2, rescue: 3, max: 5, /** In the first year whoever you promised comes up, trust or no trust */ mercyUntil: 4, sanityBack: 28, guestSanity: 1, guestMax: 3 },
+  bond: { guest: 2, rescue: 3, max: 5, /** In the first year Dad comes up, trust or no trust */ mercyUntil: 4, sanityBack: 28, guestSanity: 1, guestMax: 3 },
   /** Having somebody over, once a quarter */
   visit: { trust: 1, sanity: 6 },
   /** The feed: one repost, one accusation, one saved tip per quarter */
@@ -76,7 +75,7 @@ export function initialState(): GameState {
     nvdaShares: 0, nvdaBasis: 0, gpus: 0, gpuBasis: 0, gpusSold: 0, gpuProfit: 0, stockProfit: 0,
     sub: 0, hustles: [], exits: 0, debt: 0, time: 0, salary: 0, radar: 0, familyPressure: 0, ultimatums: 0,
     earnedThisQuarter: 0, actions: {}, pendingMinigame: null, minigameResults: {}, summary: null,
-    bonds: {}, promise: null, feedUse: {}, rescue: null,
+    bonds: {}, feedUse: {}, rescue: null,
     feed: [], history: [], decisions: [], scandals: 0, endingId: null, rng: 1,
   };
 }
@@ -128,8 +127,6 @@ export function startGame(classId: CharacterClassId, seed: number): GameState {
   s.radar = classId === 'white_collar' ? 15 : 0;
   s.rng = seed | 0;
   beginQuarter(s);
-  // The first card is one person asking for one thing
-  s.deck.unshift(ASK[(['dad', 'friend', 'june'] as const)[Math.floor(rand(s) * 3)]]);
   return s;
 }
 
@@ -243,7 +240,7 @@ function tryRescue(s: GameState, kind: 'cash' | 'sanity'): boolean {
   // A child's savings only go so far
   const who = guests(s).find((id) => trust(s, id) >= TUNING.bond.rescue && id !== 'cat' && (id !== 'kid' || kind === 'sanity' || amount <= 300));
   if (s.rescue) return false;
-  const helper = who ?? (s.qi < TUNING.bond.mercyUntil ? ({ dad: 'dad', friend: 'friend', june: 'granny' } as const)[s.promise ?? 'dad'] : null);
+  const helper = who ?? (s.qi < TUNING.bond.mercyUntil ? 'dad' : null);
   if (!helper) return false;
   s.stats[kind] = kind === 'cash' ? s.stats.cash + amount : amount;
   // Whoever pays the rent also makes you lie down
@@ -305,7 +302,7 @@ export function choose(s: GameState, choiceId: string) {
   const notes: string[] = [];
   const effects = landed(c.effects);
   applyDelta(s, effects);
-  c.addFlags?.forEach((f) => { if (f.startsWith('promise_')) s.promise = f.slice(8) as PromiseId; addFlag(s, f); s.origins[f] = { qi: s.qi, label: c.label, eventId: event.id }; });
+  c.addFlags?.forEach((f) => { addFlag(s, f); s.origins[f] = { qi: s.qi, label: c.label, eventId: event.id }; });
   if (c.route) { s.routePoints[c.route] += 1; s.pull[c.route] += PULL[c.route]; }
   if (c.removeFlags) s.flags = s.flags.filter((f) => !c.removeFlags!.includes(f));
   if (c.radar && s.classId === 'white_collar' && !hasFlag(s, 'laid_off')) {

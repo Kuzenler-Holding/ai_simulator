@@ -41,8 +41,7 @@ export function App() {
   const event = s.phase === 'EVENT_DECK' ? eventById(s.deck[s.deckPos]) : null;
   const last = event ? E.lastWith(s, event.id) : null, news = !!event && isNews(event);
   const because = event ? E.becauseOf(s, event.id) : null;
-  // The promise comes back every year. Showing where it began is enough at the start and at the end
-  const flash = !!because && !/^pr_\w+_[2-4]$/.test(event!.id) && !s.resolved && flashed !== event!.id;
+  const flash = !!because && !s.resolved && flashed !== event!.id;
   const after = !!s.resolved && !told;
   const rescue = !!s.rescue && !s.rescue.shown && !after && (s.phase !== 'QUARTER_SUMMARY' || billed === s.qi);
 

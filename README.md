@@ -4,7 +4,6 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 
 ## How it plays
 
-- **One promise.** The first card is one person asking for one small thing. Say yes and it comes back every year, until you find out whether you kept it.
 - **18 quarters.** Each opens with the real AI headline over a feed you can like, repost, save or call out as a bot. Then four people come up with a problem, then your own time and money, then the bills.
 - **An answer is a scene.** Your words, their face, how they take it, what it cost, and then your phone buzzes.
 - **Five people to be.** White Collar, Student, Basement Dweller, Crypto Bro (paid by his followers, starts in debt) and Starving Artist (commissions that shrink every quarter).
@@ -37,7 +36,7 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 
 | | |
 |---|---|
-| `src/data/events*.ts` | 313 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, promises, everyday life |
+| `src/data/events*.ts` | 292 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, everyday life |
 | `src/data/buzz/` | What your phone says after each answer |
 | `src/data/socialFeed.ts` | 143 posts, with their replies and their bots |
 | `src/data/people.ts` | What everybody respects, and what they say at the fire |
