@@ -1,10 +1,16 @@
-/** Sound effects and the plumbing for the score. No files: everything is synthesized, and silent until the first click. */
+/**
+ * Sound effects, voices and the plumbing for the score, silent until the first click. Only the voices
+ * are recordings (art/sound/README.md), everything else is synthesized.
+ */
 import type { CastId } from '../data/cast';
+import type { CharacterClassId } from '../types/game';
+import SPOKEN from '../assets/sound/voices.json';
+import spokenUrl from '../assets/sound/voices.mp3?inline';
 import { Music, type Mood } from './music';
 
 let ctx: AudioContext | null = null;
 let master: GainNode, fxBus: GainNode, musicBus: GainNode, hall: ConvolverNode, hiss: AudioBuffer;
-let music: Music | null = null;
+let music: Music | null = null, spoken: AudioBuffer | null = null, phoneLine: AudioNode, speech: GainNode | null = null;
 let mood: Mood = { era: 0, shot: 'menu', calm: 0.5, sanity: 70, route: null };
 const level = { muted: false, music: 0.8, fx: 0.9 };
 
@@ -50,6 +56,13 @@ export function wake() {
       hall.buffer = ir;
       const wet = ctx.createGain(); wet.gain.value = 0.35;
       hall.connect(wet).connect(fxBus);
+      const bytes = Uint8Array.from(atob(spokenUrl.slice(spokenUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+      ctx.decodeAudioData(bytes.buffer).then((b) => { spoken = b; }, () => { /* then everybody hums instead */ });
+      // What a telephone does to a person
+      const low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), dirt = ctx.createWaveShaper(), loud = ctx.createGain();
+      low.type = 'highpass'; low.frequency.value = 520; high.type = 'lowpass'; high.frequency.value = 2500; loud.gain.value = 1.5;
+      dirt.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5));
+      low.connect(dirt).connect(high).connect(loud).connect(fxBus); phoneLine = low;
       music = new Music(ctx, musicBus);
       music.set(mood);
       setInterval(() => { if (ctx!.state === 'running') music!.run(ctx!.currentTime + 0.3); }, 70);
@@ -59,9 +72,9 @@ export function wake() {
   } catch { ctx = null; /* no audio here, the game plays on in silence */ }
 }
 
-type Note = [freq: number, at: number, dur: number, gain: number, type?: OscillatorType, to?: number];
-interface Burst { at?: number; dur: number; gain: number; from: number; to?: number; type?: BiquadFilterType; q?: number; swell?: boolean }
-function play(notes: Note[], bursts: Burst[] = [], room = 0) {
+export type Note = [freq: number, at: number, dur: number, gain: number, type?: OscillatorType, to?: number];
+export interface Burst { at?: number; dur: number; gain: number; from: number; to?: number; type?: BiquadFilterType; q?: number; swell?: boolean }
+export function play(notes: Note[], bursts: Burst[] = [], room = 0) {
   if (level.muted) return;
   wake();
   if (!ctx) return;
@@ -89,14 +102,56 @@ function play(notes: Note[], bursts: Burst[] = [], room = 0) {
   }
 }
 
-/** Pitch, wave and pace of everybody's voice. Nobody says words; you still know who it is. */
-const VOICE: Record<CastId, [hz: number, wave: OscillatorType, gap: number, wander: number]> = {
-  boss: [128, 'sawtooth', 0.075, 0.12], trent: [172, 'square', 0.048, 0.25], director: [142, 'triangle', 0.095, 0.08], raj: [158, 'triangle', 0.07, 0.18],
-  dad: [98, 'triangle', 0.1, 0.12], mom: [214, 'triangle', 0.072, 0.28], granny: [246, 'sine', 0.115, 0.3], uncle: [110, 'sawtooth', 0.066, 0.22],
-  kid: [330, 'triangle', 0.05, 0.35], professor: [134, 'triangle', 0.09, 0.2], friend: [188, 'triangle', 0.064, 0.24], rosa: [205, 'triangle', 0.08, 0.22],
-  barber: [118, 'triangle', 0.062, 0.3], suit: [122, 'sine', 0.085, 0.04], stranger: [165, 'square', 0.06, 0.2], guru: [176, 'sawtooth', 0.082, 0.35],
-  client: [198, 'triangle', 0.058, 0.26], cat: [420, 'sine', 0.16, 0.5], model: [262, 'sine', 0.055, 0.0], agent: [233, 'square', 0.05, 0.0],
+type Who = CastId | CharacterClassId;
+/** How somebody mumbles: pitch, syllables a second, how far the melody wanders. Nobody says a word, you still know who it is. */
+const MUMBLE: Record<Who, [pitch: number, pace: number, wander: number]> = {
+  boss: [1.02, 6.2, .1], trent: [1.22, 10, .16], director: [1.0, 5.2, .22], raj: [1.18, 7.6, .14], dad: [.98, 5.4, .1], mom: [1.24, 8, .24], granny: [1.3, 5.4, .26], uncle: [.96, 7.8, .2],
+  neet: [.9, 5.2, .06], kid: [1.52, 9, .3], professor: [1.1, 6, .2], friend: [1.2, 7.8, .2], rosa: [1.12, 7, .18], barber: [1.08, 8.4, .24], suit: [1.04, 6.4, .04], stranger: [.92, 6, .08], guru: [.94, 4.2, .3],
+  client: [1.28, 8.6, .26], cat: [1.35, 2.6, .3], model: [1.16, 8, 0], agent: [1.05, 10, 0], student: [1.22, 8.4, .22], retiree: [.96, 5, .16], white_collar: [1.06, 6.6, .08], bro: [.96, 8.2, .16], artist: [1.16, 6.6, .22],
 };
+type Spoken = { syl: number[][]; happy?: number[]; cross?: number[]; huh?: number[] };
+type Feeling = 'happy' | 'cross' | 'huh';
+
+/** Whoever was talking stops talking. */
+export function hush() { if (speech && ctx) { speech.gain.setTargetAtTime(0, ctx.currentTime, .03); speech = null; musicBus.gain.setTargetAtTime(level.music, ctx.currentTime, .4); } }
+
+/**
+ * Real syllables of one person, in an order that means nothing: up and down like a sentence, a breath
+ * every few of them, and down at the end, or up if it was a question.
+ */
+function mumble(who: Who, words: number, o: { feeling?: Feeling; asks?: boolean; phone?: boolean } = {}) {
+  if (level.muted) return;
+  wake();
+  if (!ctx) return;
+  hush();
+  const [pitch, pace, wander] = MUMBLE[who], me = (SPOKEN as Record<string, Spoken>)[who], n = Math.min(who === 'cat' ? 2 : 16, Math.max(2, Math.round(words * .85)));
+  if (!spoken) { play(Array.from({ length: n }, (_, i): Note => [170 * pitch * 2 ** ((Math.random() - .5) * wander), i / pace, 1.3 / pace, .05]), [], .15); return; }
+  const out = ctx.createGain(), room = ctx.createGain();
+  out.gain.value = .62; room.gain.value = .12;
+  if (o.phone) out.connect(phoneLine); else { out.connect(fxBus); out.connect(room).connect(hall); }
+  speech = out;
+  let t = ctx.currentTime + .02, was = -1, breath = 0;
+  const say = ([at, dur]: number[], rate: number, gain: number) => {
+    const src = ctx!.createBufferSource(), g = ctx!.createGain();
+    src.buffer = spoken; src.playbackRate.value = rate; g.gain.value = gain;
+    src.connect(g).connect(out); src.start(t, at - .012, dur + .03);
+    return dur / rate;
+  };
+  if (o.feeling && me[o.feeling]) t += say(me[o.feeling]!, pitch * (.97 + Math.random() * .06), 1.05) * .92;
+  for (let i = 0; i < n; i++) {
+    let k = Math.floor(Math.random() * me.syl.length);
+    if (k === was) k = (k + 1) % me.syl.length;
+    was = k;
+    const end = n - 1 - i, arc = Math.sin((i / Math.max(1, n - 1)) * Math.PI) * wander * .6, tail = end === 0 ? (o.asks ? .3 : -.16) : end === 1 && o.asks ? .1 : 0;
+    // The machines sing the same four notes at everybody
+    const melody = who === 'model' ? [0, 4, 7, 11][i % 4] / 12 * .8 : who === 'agent' ? (i % 3 === 2 ? 5 / 12 : 0) : arc + tail + (Math.random() - .5) * wander;
+    say(me.syl[k], pitch * 2 ** melody, .75 + Math.random() * .35);
+    t += (1 / pace) * (.82 + Math.random() * .36) * (end === 1 ? 1.2 : 1);
+    if (++breath > 3 && Math.random() < .3 && end > 1) { t += .16 + Math.random() * .12; breath = 0; }
+  }
+  const now = ctx.currentTime;
+  musicBus.gain.setTargetAtTime(level.music * .72, now, .08); musicBus.gain.setTargetAtTime(level.music, t, .5);
+}
 
 export const sfx = {
   lean: () => play([[300, 0, 0.035, 0.035, 'triangle']]),
@@ -131,14 +186,7 @@ export const sfx = {
   print: () => play([[240, 0, 0.02, 0.05, 'square']], [{ dur: 0.045, gain: 0.12, from: 2600, type: 'bandpass' }]),
   fire: () => play([], [{ dur: 0.7, gain: 0.3, from: 300, to: 1400 }]),
   end: () => play([[392, 0, 0.9, 0.08], [311, 0.45, 0.9, 0.08], [196, 0.9, 2, 0.1, 'sine']], [], 1),
-  /** Speaks a line of roughly this many words */
-  voice: (who: CastId, words: number) => {
-    const [f, wave, gap, wander] = VOICE[who], n = Math.min(20, Math.max(3, Math.round(words * 0.9)));
-    const loud = wave === 'square' || wave === 'sawtooth' ? 0.02 : 0.06;
-    play(Array.from({ length: n }, (_, i): Note => {
-      const lift = who === 'model' ? [0, 4, 7, 11][i % 4] / 12 : (Math.random() - 0.4) * wander + (i === n - 1 ? -wander * 0.6 : 0);
-      return [f * 2 ** lift, i * gap + Math.random() * gap * 0.3, gap * 1.5, loud * (0.7 + Math.random() * 0.5), wave];
-    }), [], 0.15);
-  },
+  /** Mumbles a line of roughly this many words */
+  voice: mumble,
 };
 export type SfxName = Exclude<keyof typeof sfx, 'voice'>;

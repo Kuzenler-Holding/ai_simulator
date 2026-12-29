@@ -18,14 +18,14 @@ interface Props {
   layout?: 'split' | 'over';
   /** Through your own eyes. near: leaning into the screen. far: leaning back, because somebody is there */
   pov?: 'near' | 'far';
-  typing?: boolean;
+  typing?: boolean; /** One hand on the keys, the other on the mouse */ reading?: boolean;
   /** Changes with every new screen. A thumb still tapping the last one must not answer this one */
   screen?: string;
   children: ReactNode;
 }
 
 /** The set. It never leaves the screen: every moment of the game is a different shot of the same room. */
-export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', pov, typing = false, screen = '', children }: Props) {
+export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', pov, typing = false, reading = false, screen = '', children }: Props) {
   useLayoutEffect(() => { document.documentElement.dataset.era = eraOf(s.qi); }, [s.qi]);
   const guests = useMemo(() => E.guests(s), [s]);
   const view = useView(s, guests, look, shot === 'feed');
@@ -55,7 +55,7 @@ export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'spli
       {pov && <div className="monitor" aria-hidden="true"><i /></div>}
       {hud && <div className="hud">{hud}</div>}
       {layout === 'split' ? <main ref={main} className="side" onScroll={keep}>{children}</main> : <main ref={main} className="relative z-[4] min-h-dvh">{children}</main>}
-      {pov && s.classId && <Desk who={s.classId} things={view.things} gpus={s.gpus} typing={typing} office={view.place !== 'home'} />}
+      {pov && s.classId && <Desk who={s.classId} things={view.things} gpus={s.gpus} pose={reading ? 'read' : typing ? 'type' : 'rest'} office={view.place !== 'home'} />}
     </div>
   );
 }

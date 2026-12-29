@@ -144,6 +144,7 @@ function beginQuarter(s: GameState) {
   s.phase = 'QUARTER_INTRO';
   s.resolved = null;
   s.summary = null;
+  if (Object.keys(s.actions).length) s.lastPlan = s.actions;
   s.actions = {};
   s.earnedThisQuarter = 0;
   s.pendingMinigame = null;
@@ -423,7 +424,7 @@ export function hustleBlock(s: GameState, h: Hustle): string | null {
   if (s.hustles.some((a) => a.id === h.id)) return 'Already running';
   if (h.requirements) for (const k of Object.keys(h.requirements) as StatKey[]) if (s.stats[k] < h.requirements[k]!) return `Needs ${STAT_NAME[k]} ${h.requirements[k]}`;
   if (s.stats.cash < h.setupCost) return 'Not enough cash to start';
-  if (s.time < 2) return 'Takes 2 time';
+  if (s.time < 2) return 'Needs two free evenings';
   return null;
 }
 
@@ -475,6 +476,15 @@ export function quickAction(s: GameState, id: string) {
   if ((d.cash ?? 0) > 0) s.earnedThisQuarter += d.cash!;
   checkSanity(s);
 }
+
+/** Spend the evenings the way you did last time, as far as that still works. */
+export function repeatPlan(s: GameState) {
+  for (const [id, n] of Object.entries(s.lastPlan ?? {})) for (let i = 0; i < n && !s.endingId; i++) {
+    if (id.startsWith('run:')) { if (s.hustles.some((a) => `run:${a.id}` === id) && !s.actions[id]) runHustle(s, id.slice(4) as ActiveHustle['id']); }
+    else if (QUICK_ACTIONS.some((a) => a.id === id)) quickAction(s, id);
+  }
+}
+export const canRepeat = (s: GameState) => Object.keys(s.lastPlan ?? {}).some((id) => (id.startsWith('run:') ? s.hustles.some((a) => `run:${a.id}` === id) : QUICK_ACTIONS.some((a) => a.id === id)));
 
 /** Everybody you have dealt with so far and could ring. Best friends first. */
 export const callable = (s: GameState): CastId[] =>

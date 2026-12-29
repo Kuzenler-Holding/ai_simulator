@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nameOf } from '../data/cast';
 import { LAST_QI, quarterLabel } from '../data/market';
 import { sfx } from '../lib/audio';
+import { foley } from '../lib/foley';
 import * as E from '../store/engine';
 import type { GameState } from '../types/game';
 import { Timeline } from './Timeline';
@@ -15,7 +16,7 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
   const total = sum.lines.reduce((n, l) => n + (l.amount ?? 0), 0);
   useEffect(() => {
     if (at && at <= lines) sfx.print();
-    if (at === lines + 1) (total >= 0 ? sfx.cash : sfx.drop)();
+    if (at === lines + 1) { foley.stamp(); (total >= 0 ? sfx.cash : sfx.drop)(); }
     if (at > lines + 1) (sum.alerts[at - lines - 2].tone === 'bad' ? sfx.slam : sfx.good)();
     if (paused || at >= last) return;
     const t = setTimeout(() => setAt((a) => a + 1), at < lines ? 130 : at === lines ? 380 : 750);
@@ -45,7 +46,6 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
         </div>
       </div>
       <div className="mt-4 grid gap-2">
-        {at > lines && !sum.alerts.length && !saved && !s.endingId && <p className="text-[18px] text-(--soft)">{total >= 0 ? 'Nobody fired you, exposed you or optimized you. Enjoy it.' : 'Nobody fired you, exposed you or optimized you. It just costs money to be here.'}</p>}
         {at >= last && s.endingId?.startsWith('bankrupt') && <p className="text-[21px] font-semibold" style={{ animation: 'said .4s backwards' }}>You listen for footsteps on the stairs. It's the elevator, and it's going down.</p>}
         {sum.alerts.slice(0, Math.max(0, at - lines - 1)).map((a) => (
           <div key={a.title} className="rounded-(--corner) p-4" style={{ animation: 'said .4s backwards', ...(a.tone === 'bad' ? { background: 'var(--spot)', color: '#1a0c07' } : { background: 'var(--glow)', color: 'var(--on-glow)' }) }}>
@@ -53,7 +53,7 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
           </div>
         ))}
       </div>
-      <div className="mt-6 flex-1"><Timeline qi={s.qi} trail={s.trail} variant="full" /></div>
+      <div className="mt-6 flex-1">{s.qi % 4 === 0 && <Timeline qi={s.qi} trail={s.trail} variant="full" />}</div>
       <div className="sticky bottom-0 -mx-4 bg-(--panel) px-4 py-3 md:mx-0 md:px-0 md:py-5">
         <button className="btn btn-main w-full text-[20px]" onClick={go}>{broke ? 'Sit in the dark' : s.endingId ? 'See what became of you' : s.qi >= LAST_QI ? 'Go up to the roof' : `On to ${quarterLabel(s.qi + 1)}`}</button>
       </div>

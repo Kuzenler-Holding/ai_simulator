@@ -266,6 +266,8 @@ export interface GameState {
   ultimatums: number;
   earnedThisQuarter: number;
   actions: Record<string, number>;
+  /** What you did with your time a quarter ago */
+  lastPlan?: Record<string, number>;
   pendingMinigame: MiniGameId | null;
   minigameResults: Partial<Record<MiniGameId, string>>;
   summary: QuarterSummary | null;

@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { nameOf } from '../data/cast';
 import { hustleById } from '../data/hustles';
 import { MARKET, quarterLabel } from '../data/market';
 import { FEED } from '../data/socialFeed';
 import { sfx, type SfxName } from '../lib/audio';
+import { foley } from '../lib/foley';
 import * as E from '../store/engine';
 import type { GameState, StatDelta, SubTier } from '../types/game';
-import { Portrait } from './Cast';
-import { money, signed, STATS, statColor, StatIcon, WindowBar } from './ui';
+import { money, signed, STATS, statColor, StatIcon } from './ui';
+import { Visit } from './Visit';
 
 export type Act = (fn: (s: GameState) => void, sound?: SfxName) => void;
 
@@ -33,52 +33,58 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
   const [tab, setTab] = useState<(typeof TABS)[number]>('Your time'), [ringing, setRinging] = useState(false);
   const spent = Object.entries(s.actions).filter(([k]) => k !== 'nvda').reduce((n, [, v]) => n + v, 0), total = s.time + spent;
   const people = E.callable(s);
-  const tile = 'btn flex min-h-[104px] w-full flex-col items-start justify-between gap-2 !p-3.5 text-left md:!p-4';
+  const jobs = s.hustles.map((a) => ({ a, h: hustleById(a.id, s.classId) }));
+  // What already went into this quarter, in the order of the list
+  const used = [...jobs.flatMap(({ a, h }) => (s.actions[`run:${a.id}`] ? [h.name] : [])), ...E.QUICK_ACTIONS.flatMap((q) => Array(s.actions[q.id] ?? 0).fill(q.label) as string[]), ...(s.actions.visit ? ['Company'] : [])];
+  while (used.length < spent) used.push('Setting up');
   return (
-    <section className="win wide flex flex-1 flex-col px-4 pt-4 md:px-[30px] md:pt-[26px]" aria-label="Your own time">
-      <WindowBar title="Planner" icon="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4" />
-      <h2 className="text-[34px] md:text-[clamp(34px,3vw,46px)]">The rest of {quarterLabel(s.qi)} is yours</h2>
-      <div role="tablist" className="mt-4 grid grid-cols-3 gap-1.5">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} className={`btn !px-1 text-[16px] md:text-[18px] ${t === tab ? 'btn-main' : 'btn-dim'}`} onClick={() => { sfx.swipe(); setTab(t); }}>{t}</button>)}
-      </div>
+    <section className="win wide plan" aria-label="Your own time">
+      <header><h2>The rest of {quarterLabel(s.qi)} is yours</h2>
+        <div role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => { foley.tab(); setTab(t); }}>{t}</button>)}</div>
+      </header>
       <div className="flex-1 py-4" role="tabpanel" aria-label={tab}>
         {tab === 'Your time' && (
-          <>
-            <ul className="grid grid-cols-2 gap-2">
-              {s.hustles.map((a) => {
-                const h = hustleById(a.id, s.classId), on = !!s.actions[`run:${a.id}`];
-                return <li key={a.id} className="col-span-2"><button className={`${tile} !min-h-[84px]`} style={on ? { boxShadow: 'inset 0 0 0 3px var(--glow)' } : undefined} aria-pressed={on} aria-disabled={(!on && s.time < 1) || undefined} onClick={() => (on || s.time ? act((g) => E.runHustle(g, a.id), on ? 'tap' : 'up') : sfx.error())}>
-                  <span className="text-[18px] font-bold leading-tight">{on ? `Working on ${h.name}` : `Work on ${h.name}`}</span><Gains d={{ cash: E.hustleNet(s, h, a.startQi) }} /></button></li>;
-              })}
-              {E.QUICK_ACTIONS.map((q) => {
-                const n = s.actions[q.id] ?? 0, off = s.time < 1 || n >= q.max;
-                return <li key={q.id}><button className={tile} aria-disabled={off || undefined} onClick={() => (off ? sfx.error() : act((g) => E.quickAction(g, q.id), q.id === 'gig' ? 'cash' : 'up'))}>
-                  <span className="text-[18px] font-bold leading-tight">{q.label}{n > 0 && <span className="num text-(--glow)"> {n} of {q.max}</span>}</span><Gains d={E.shown(s, q.effect(s))} /></button></li>;
-              })}
-              {people.length > 0 && (
-                <li><button className={tile} aria-expanded={ringing} aria-disabled={s.time < 1 || !!s.actions.visit || undefined} onClick={() => (s.time < 1 || s.actions.visit ? sfx.error() : (sfx.ping(), setRinging(!ringing)))}>
-                  <span className="text-[18px] font-bold leading-tight">{s.actions.visit ? 'Somebody came over' : 'Have someone over'}</span><span className="flex flex-wrap gap-x-3 text-[16px] font-bold text-(--glow)"><Gains d={E.shown(s, { sanity: E.TUNING.visit.sanity })} />Trust +1</span></button></li>
-              )}
-              {ringing && !s.actions.visit && (
-                <li className="sheet col-span-2 p-3.5"><p className="font-bold">Who do you call?</p>
-                  <ul className="mt-2 grid grid-cols-4 gap-2">{people.slice(0, 8).map((id) => <li key={id}><button className="w-full text-[15px] font-semibold leading-tight" onClick={() => { act((g) => E.haveOver(g, id), 'trust'); setRinging(false); }}><span className="mb-1 block aspect-[320/340] overflow-hidden rounded-(--corner)"><Portrait id={id} /></span>{nameOf(id)}</button></li>)}</ul></li>
-              )}
-            </ul>
-          </>
+          <ul className="todo">
+            {jobs.map(({ a, h }) => {
+              const on = !!s.actions[`run:${a.id}`], off = !on && s.time < 1;
+              return <li key={a.id}><button className="slip" data-on={on || undefined} aria-pressed={on} aria-disabled={off || undefined} onClick={() => { if (off) return sfx.error(); foley.spend('gig', s.classId!); act((g) => E.runHustle(g, a.id), 'lean'); }}>
+                <Doodle id="job" /><span><b>{h.name}</b><Gains d={{ cash: E.hustleNet(s, h, a.startQi) }} /></span></button></li>;
+            })}
+            {E.QUICK_ACTIONS.map((q) => {
+              const n = s.actions[q.id] ?? 0, off = s.time < 1 || n >= q.max;
+              return <li key={q.id}><button className="slip" data-on={n > 0 || undefined} aria-disabled={off || undefined} onClick={() => { if (off) return sfx.error(); foley.spend(q.id, s.classId!); act((g) => E.quickAction(g, q.id), q.id === 'gig' ? 'cash' : 'lean'); }}>
+                <Doodle id={q.id} /><span><b>{q.label}{n > 0 && q.max > 1 && <i className="num"> {n} of {q.max}</i>}</b><Gains d={E.shown(s, q.effect(s))} /></span></button></li>;
+            })}
+            {people.length > 0 && (
+              <li><button className="slip" data-on={!!s.actions.visit || undefined} aria-disabled={s.time < 1 || !!s.actions.visit || undefined} onClick={() => (s.time < 1 || s.actions.visit ? sfx.error() : setRinging(true))}>
+                <Doodle id="visit" /><span><b>{s.actions.visit ? 'Somebody came over' : 'Have someone over'}</b><Gains d={E.shown(s, { sanity: E.TUNING.visit.sanity })} /></span></button></li>
+            )}
+          </ul>
         )}
         {tab === 'Side jobs' && <Jobs s={s} act={act} />}
         {tab === 'Your money' && <Money s={s} act={act} />}
       </div>
-      <div className="sticky bottom-0 -mx-4 flex items-center gap-3 bg-(--panel) px-4 py-3 md:mx-0 md:px-0 md:py-5">
-        <p className="flex flex-1 flex-wrap items-center gap-1.5" aria-label={`Time left: ${s.time}`}>
-          {Array.from({ length: total }, (_, i) => <span key={i} className="h-7 w-3.5 rounded-[2px] transition-colors" style={{ background: i < s.time ? 'var(--glow)' : 'var(--field-2)' }} />)}
-          <span className="num ml-1 font-bold">Time left: {s.time}</span>
-        </p>
-        <button className={`btn px-6 text-[18px] md:px-10 md:text-[20px] ${s.time ? '' : 'btn-main'}`} onClick={onDone}>End the quarter</button>
-      </div>
+      <footer>
+        <ol aria-label={`Time left: ${s.time}`}>{Array.from({ length: total }, (_, i) => <li key={`${i}${used[i] ?? ''}`} data-used={i < used.length || undefined}>{used[i] ?? 'Free'}</li>)}</ol>
+        {!spent && E.canRepeat(s) && <button className="btn" onClick={() => { foley.spend('gig', s.classId!); act(E.repeatPlan, 'lean'); }}>Same as last time</button>}
+        <button className={`btn ${s.time ? '' : 'btn-main'}`} onClick={onDone}>End the quarter</button>
+      </footer>
+      {ringing && <Visit s={s} people={people} onAsk={(id) => act((g) => E.haveOver(g, id), 'lean')} onClose={() => setRinging(false)} />}
     </section>
   );
 }
+
+/** Drawn like everything else that stands in your room */
+const D = '#1c272e', DOODLE: Record<string, ReactNode> = {
+  learn: <><path fill="#4d7780" d="M6 14q14-6 26 2 12-8 26-2v36q-14-6-26 2-12-8-26-2Z" /><path fill="#e9e4d8" d="M10 16q11-4 21 2v31q-10-6-21-3ZM54 16q-11-4-21 2v31q10-6 21-3Z" /><path fill="none" stroke={D} strokeWidth="2" d="M14 24h12M14 30h12M14 36h9M38 24h12M38 30h8" /></>,
+  grass: <><path fill="#6fb074" d="M4 56q2-22-4-34 10 8 12 24 0-22 8-36 2 20-2 38 6-20 16-28-6 16-6 30 6-14 18-20-8 12-10 26Z" transform="translate(6)" /><path fill="#4e8a55" d="M2 54h60v6H2Z" /><circle cx="50" cy="16" r="8" fill="#e2b04a" /></>,
+  human: <><path fill="#e9e4d8" d="M8 8h36v50H8Z" /><path fill="none" stroke="#5f727c" strokeWidth="2" d="M14 20h22M14 28h24M14 36h16" /><path fill="#e2b04a" d="M56 12l6 6-28 28-8 2 2-8Z" /><path fill={D} d="M28 40l6 6-8 2Z" /></>,
+  posting: <><path fill="#c43d2b" d="M8 26h12l28-16v44L20 38H8Z" /><path fill="#8e2a1e" d="M8 32h40v22L20 38H8Z" /><path fill={D} d="M16 38h10l4 18H20Z" /><path fill="none" stroke="#c98d4c" strokeWidth="3" d="M54 24q6 8 0 16M59 18q9 14 0 28" /></>,
+  gig: <><path fill="#44693f" d="M6 22h48v26H6Z" /><path fill="#8dbb7c" d="M10 18h48v26H10Z" /><circle cx="34" cy="31" r="8" fill="#44693f" /><path fill="#44693f" d="M14 22h6v3h-6ZM48 37h6v3h-6Z" /></>,
+  job: <><path fill="#8a6040" d="M6 22h52v32H6Z" /><path fill="none" stroke="#5f4029" strokeWidth="4" d="M22 21v-8h20v8" /><path fill="#5f4029" d="M6 34h52v4H6Z" /><path fill="#e2b04a" d="M28 32h8v8h-8Z" /></>,
+  visit: <><path fill="#b5643c" d="M8 10h14v24H8ZM42 10h14v24H42Z" /><path fill="#8a4a2b" d="M6 34h18v5H6ZM40 34h18v5H40ZM7 39h3v18H7ZM20 39h3v18h-3ZM41 39h3v18h-3ZM54 39h3v18h-3Z" /><path fill="#e9e4d8" d="M27 26h10v9H27Z" /><path fill="none" stroke="#9fb0b7" strokeWidth="2" d="M30 22q3-4 0-8M35 22q3-4 0-8" /></>,
+};
+const Doodle = ({ id }: { id: string }) => <svg className="doodle" viewBox="0 0 64 64" aria-hidden="true">{DOODLE[id]}</svg>;
 
 function Jobs({ s, act }: { s: GameState; act: Act }) {
   const open = E.availableHustles(s).filter((h) => !s.hustles.some((a) => a.id === h.id) && E.saturation(h, s.qi) > 0.25).sort((a, b) => E.hustleAge(a, s.qi) - E.hustleAge(b, s.qi)).slice(0, 5);
@@ -90,7 +96,7 @@ function Jobs({ s, act }: { s: GameState; act: Act }) {
       })}
       {open.map((h) => {
         const why = E.hustleBlock(s, h), sat = E.saturation(h, s.qi);
-        return <Row key={h.id} title={h.name} note={<>{h.description} <span className="font-semibold text-(--ink)">Brings about {money(E.hustleNet(s, h, s.qi))} a quarter if you work on it.</span> <b className="font-bold text-(--glow)">{sat > 1 ? 'Nobody else is doing it yet.' : sat < 0.6 ? 'Everybody is already doing it.' : 'Still some room.'}</b>{why && <span className="block text-(--spot)">{why}</span>}</>}><Do off={!!why} onClick={() => act((g) => E.openHustle(g, h.id), 'commit')}>Start: {h.setupCost ? money(h.setupCost) : 'free'}, 2 time</Do></Row>;
+        return <Row key={h.id} title={h.name} note={<>{h.description} <span className="font-semibold text-(--ink)">Brings about {money(E.hustleNet(s, h, s.qi))} a quarter if you work on it.</span> <b className="font-bold text-(--glow)">{sat > 1 ? 'Nobody else is doing it yet.' : sat < 0.6 ? 'Everybody is already doing it.' : 'Still some room.'}</b>{why && <span className="block text-(--spot)">{why}</span>}</>}><Do off={!!why} onClick={() => act((g) => E.openHustle(g, h.id), 'commit')}>Start: {h.setupCost ? money(h.setupCost) : 'free'}, 2 evenings</Do></Row>;
       })}
     </ul>
   );

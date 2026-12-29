@@ -22,7 +22,7 @@ Saves are kept in the browser. Keyboard: 1 to 4 to answer, arrows to move, Enter
 
 ## Sound
 
-Everything is synthesized in the browser; there are no audio files. A slow, futuristic thriller score tightens every year, softens for a life lived by hand, gets busier for a life of trading, and drops out while you hear what you just said. Big headlines interrupt it with a news jingle. Music and effects have their own sliders in the menu.
+Everybody mumbles in a voice of their own (`art/sound/README.md`). Those voices are the only recordings, everything else is synthesized in the browser: keys, the mouse, whoever is at the door, the odd sad trombone. A slow, futuristic thriller score tightens every year, softens for a life lived by hand, gets busier for a life of trading, and drops out while you hear what you just said. Big headlines interrupt it with a news jingle. Music and effects have their own sliders in the menu.
 
 ## Run it
 

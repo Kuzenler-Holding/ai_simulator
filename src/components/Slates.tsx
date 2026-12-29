@@ -3,6 +3,7 @@ import { nameOf, type CastId } from '../data/cast';
 import { LAST_QI, MARKET, quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
 import { sfx } from '../lib/audio';
+import { foley } from '../lib/foley';
 import type { GameState } from '../types/game';
 import { Actor, calm, money, useOnward } from './ui';
 
@@ -23,7 +24,7 @@ function useTimed(ms: number, done: () => void) {
 /** Black. Then the year. A new act gets its name as well. */
 export function QuarterSlate({ qi, onDone }: { qi: number; onDone(): void }) {
   const m = MARKET[qi], act = m.quarter === 1 || qi === 0;
-  useEffect(() => { (act ? sfx.slam : sfx.commit)(); }, [act]);
+  useEffect(() => { (act ? sfx.slam : sfx.commit)(); foley.clock(); }, [act]);
   const end = useTimed(act ? 2000 : 900, onDone);
   return (
     <div className="slate" onClick={end}>
@@ -40,11 +41,11 @@ export function Flashback({ qi, label, who, onDone }: { qi: number; label: strin
     <div className="slate !place-content-stretch !p-0" onClick={end} role="status">
       <div className="past absolute inset-0 overflow-hidden">
         <div className="absolute bottom-0 right-[4vw] h-[88dvh] max-md:right-1/2 max-md:h-[60dvh] max-md:translate-x-1/2" style={{ aspectRatio: '320/340', animation: 'zoomface 2.4s ease-out' }}><Actor who={who} className="h-full" /></div>
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#000_20%,#0006_70%)] max-md:bg-[linear-gradient(180deg,#000_30%,#0000_60%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#000_18%,#0000_55%)] max-md:bg-[linear-gradient(180deg,#000_30%,#0000_55%)]" />
       </div>
       <div className="absolute left-[max(5vw,20px)] top-[12dvh] max-w-[min(88vw,13em)] text-[clamp(36px,5.6vw,84px)] md:top-1/2 md:-translate-y-1/2">
         <p className="cond num !m-0 !text-[.5em] text-[#b9beb9]">{MARKET[qi].year}, {qi ? MONTH[MARKET[qi].quarter - 1] : 'December'}</p>
-        <h2 className="mt-3" style={{ animation: 'rise .5s .2s backwards' }}>{label}</h2>
+        <h2 className="mt-4 -rotate-1 rounded-[12px] bg-[#e9dfc4] px-[.4em] py-[.28em] !text-[.72em] text-[#1d1a12]" style={{ animation: 'rise .5s .2s backwards' }}>{label}</h2>
       </div>
     </div>
   );
@@ -59,7 +60,7 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
     const t = [setTimeout(() => setStep(1), calm() ? 0 : 2100), setTimeout(() => { setStep(2); sfx.trust(); }, calm() ? 0 : 3300)];
     return () => t.forEach(clearTimeout);
   }, []);
-  useEffect(() => { if (step === 2) { sfx.voice(who, 12); go.current?.focus({ preventScroll: true }); } }, [step, who]);
+  useEffect(() => { if (step === 2) { sfx.voice(who, 12, { feeling: 'happy' }); go.current?.focus({ preventScroll: true }); } }, [step, who]);
   return (
     <div ref={box} tabIndex={-1} className="after outline-none" onClick={() => setStep(2)} style={{ background: '#000', cursor: step < 2 ? 'pointer' : 'default' }} role="dialog" aria-modal="true" aria-label="Somebody comes up the stairs">
       {step >= 1 && <div className="actor" style={{ animation: 'zoomface 1.2s ease-out' }}><Actor who={who} mood={step === 2 ? 'pleased' : 'neutral'} className="h-full" /></div>}

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { sfx } from '../lib/audio';
-import type { LifeStep } from '../data/path';
+import { foley } from '../lib/foley';
 import type { Buzz, CharacterClassId, GameEvent, Resolved, StatKey } from '../types/game';
 import { Avatar } from './Feed';
 import { Portrait, type Mood } from './Cast';
 import { portraitOn, type CastId } from '../data/cast';
+import { Picture, SAFE } from './Picture';
 import { ThingIcon } from './Things';
 import { Actor, calm, signed, STATS, statColor, StatIcon } from './ui';
 
@@ -22,51 +23,32 @@ export function sentences(text: string): string[] {
 }
 
 const KNOWN: Record<string, CastId | CharacterClassId> = { 'Your granddaughter': 'student', 'The model': 'model', Dad: 'dad', Mom: 'mom', Raj: 'raj', June: 'granny', Rosa: 'rosa', Trent: 'trent', 'Your friend': 'friend', 'Your uncle': 'uncle', Uncle: 'uncle', 'Your barber': 'barber', 'The professor': 'professor', Professor: 'professor', Render: 'cat', 'The Model': 'model', 'Raj, IT': 'raj', 'Trent, 10x': 'trent', 'The CEO': 'boss', 'Your boss': 'boss', 'The director': 'director', 'June, 81': 'granny' };
-/** Everything that reaches you looks like this: a picture, who or what, and one thing said. */
-function Note({ pic, title, side, children, delay = 0, className = '' }: { pic: ReactNode; title: ReactNode; side?: ReactNode; children?: ReactNode; delay?: number; className?: string }) {
+/** Said out loud: a balloon, with whoever said it next to it. */
+function Balloon({ b, known }: { b: Buzz; known?: CastId | CharacterClassId }) {
   return (
-    <div className={`note toast ${className}`} style={{ animationDelay: `${delay}ms` }}>
-      <span className="pic">{pic}</span>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-baseline justify-between gap-3 leading-tight"><b className="font-extrabold">{title}</b>{side && <span className="num shrink-0 text-[#5a666b]">{side}</span>}</p>
-        {children}
-      </div>
+    <div className="balloon">
+      <span className="who">{known ? <Portrait id={known} /> : <Avatar of={b.from} size={64} />}</span>
+      <div><p className="at">{b.at}</p><p className="quote">"{b.text}"</p>{b.shown && <p className="held"><b>{b.shown.from}</b> {b.shown.text}</p>}</div>
+    </div>
+  );
+}
+/** On the phone: black glass, small, and it buzzes. */
+function Ping({ b, known }: { b: Buzz; known?: CastId | CharacterClassId }) {
+  return (
+    <div className="ping">
+      {b.kind === 'push' || !known ? b.kind === 'push' ? <span className="app">{b.from.replace(/^(Your|The) /, '')[0].toUpperCase()}</span> : <Avatar of={b.from} size={38} /> : <span className="app"><Portrait id={known} /></span>}
+      <div><p className="from"><b>{b.from}</b><span className="num">{b.kind === 'dm' ? 'Message' : b.kind === 'post' ? `${b.likes} likes` : 'Now'}</span></p><p>{b.text}</p></div>
     </div>
   );
 }
 
-/** Somebody who came over to say it. */
-function SayNote({ b, known }: { b: Buzz; known?: CastId | CharacterClassId }) {
-  return (
-    <Note pic={known ? <Portrait id={known} /> : <Avatar of={b.from} size={48} />} title={b.at} className={known ? 'said' : ''}>
-      <p className="mt-1 text-pretty text-[17px] font-medium leading-[1.3] md:text-[21px]">"{b.text}"</p>
-      {b.shown && <p className="mt-2 rounded-[8px] bg-[#dfe2dc] px-2.5 py-2 text-[16px] font-medium leading-[1.3]"><b className="font-extrabold">{b.shown.from}</b> {b.shown.text}</p>}
-    </Note>
-  );
-}
-
-/** The phone on the table. */
-export function BuzzNote({ b, delay = 0, known = KNOWN[b.from] }: { b: Buzz; delay?: number; known?: CastId | CharacterClassId }) {
-  if (b.kind === 'say') return <SayNote b={b} known={known} />;
-  const app = b.kind === 'dm' ? 'Message' : b.kind === 'post' ? `${b.likes} likes` : 'Now';
-  return (
-    <div className="toast !relative flex w-full items-start gap-3 rounded-[14px] bg-[#f2f3f0] p-3 text-left text-[#12181b] shadow-[0_14px_40px_#000a]" style={{ animationDelay: `${delay}ms` }}>
-      {b.kind === 'push' ? <span className="grid size-[42px] shrink-0 place-items-center rounded-[10px] bg-[#12181b] text-[22px] font-extrabold text-[#f2f3f0] [font-stretch:75%]">{b.from.replace(/^(Your|The) /, '')[0].toUpperCase()}</span> : known ? <span className="size-[42px] shrink-0 overflow-hidden rounded-full"><Portrait id={known} /></span> : <Avatar of={b.from} size={42} />}
-      <div className="flex-1">
-        <p className="flex justify-between gap-3 text-[15px] leading-tight"><b className="truncate font-extrabold">{b.from}</b><span className="num shrink-0 text-[#5a666b]">{app}</span></p>
-        <p className="mt-0.5 text-[17px] font-medium leading-[1.3] md:text-[18px]">{b.text}</p>
-      </div>
-    </div>
-  );
-}
-
-interface Props { event: GameEvent; r: Resolved; /** Whose life it is */ me: CharacterClassId; name: string; before: Record<StatKey, number>; /** Cards answered so far */ seen: number; onBeat(shot: 'hold' | 'good' | 'bad'): void; onDone(): void }
+interface Props { event: GameEvent; r: Resolved; /** Whose life it is */ me: CharacterClassId; /** Behind them, on a picture */ room: string; name: string; before: Record<StatKey, number>; /** Cards answered so far */ seen: number; onBeat(shot: 'hold' | 'good' | 'bad'): void; onDone(): void }
 
 /**
  * What an answer does to somebody. Your words first, alone, on black. Then their face, before they
  * have decided how to take it. Then how they take it, one line at a time, and what it cost.
  */
-export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: Props) {
+export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDone }: Props) {
   const choice = event.choices.find((c) => c.id === r.choiceId)!;
   const lines = useMemo(() => sentences(choice.outcomeText), [choice]);
   const feel = r.bond !== 0 ? r.bond : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) > 3 ? 1 : (r.applied.sanity ?? 0) + (r.applied.authenticity ?? 0) < -3 ? -1 : 0;
@@ -84,10 +66,12 @@ export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: 
   useEffect(() => {
     onBeat(beat < 1 ? 'hold' : feel < 0 ? 'bad' : 'good');
     if (beat >= 1 && !struck.current) { struck.current = true; (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)(); }
-    if (beat >= 1 && beat <= lines.length) sfx.voice(r.who, lines[beat - 1].split(' ').length * 0.55);
+    if (beat >= 1 && beat <= lines.length) sfx.voice(portraitOn(event, me), lines[beat - 1].split(' ').length * (beat === 1 ? .4 : .5), beat === 1 ? { feeling: feel > 0 ? 'happy' : feel < 0 ? 'cross' : r.big ? 'huh' : undefined } : {});
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
     if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
-    if (beat === lines.length + 2 && r.buzz.length) { const b = r.buzz[0], who = b.from === name ? r.who : b.who ?? (KNOWN[b.from] as CastId | undefined); if (b.kind === 'say') { sfx.lean(); sfx.voice(who ?? 'client', b.text.split(' ').length * 0.5); } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)(); }
+    if (beat === last) foley.verdict(feel, r.big, r.applied.cash ?? 0, seen);
+    if (beat === 1 && r.big) foley.gasp();
+    if (beat === lines.length + 2 && r.buzz.length) { const b = r.buzz.find((x) => x.kind === 'say') ?? r.buzz[0], who = b.from === name ? r.who : b.who ?? (KNOWN[b.from] as CastId | undefined); if (b.kind === 'say') { sfx.lean(); sfx.voice(who ?? 'client', b.text.split(' ').length * 0.5); } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)(); }
     if (beat >= last) return;
     const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
     const t = setTimeout(() => setBeat((b) => b + 1), wait);
@@ -111,8 +95,17 @@ export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: 
   const script = useRef<HTMLDivElement>(null);
   useEffect(() => { script.current?.scrollTo({ top: script.current.scrollHeight }); }, [beat]);
 
-  const trustLine = r.bond > 0 ? `${name.split(",")[0]} trusts you more` : r.bond < 0 ? `${name.split(",")[0]} trusts you less` : null;
-  const face = r.buzz[0]?.kind === 'say', costs = beat > lines.length, phone = beat >= lines.length + 2, notes = r.buzz.map((b, i) => <div key={i} className={i ? 'max-md:hidden' : ''}><BuzzNote b={b} delay={i * 420} known={b.from === name ? portraitOn(event, me) : b.who ?? KNOWN[b.from]} /></div>);
+  // One reaction at a time, and whoever bothered to come over goes first
+  const b = r.buzz.find((x) => x.kind === 'say') ?? r.buzz[0], known = b && (b.from === name ? portraitOn(event, me) : b.who ?? KNOWN[b.from]);
+  const costs = beat > lines.length, heard = !!b && beat >= lines.length + 2, small = name.split(',')[0], life = r.life, thing = life?.thing;
+  const asides = [
+    ...(life?.job ? [{ pic: <Portrait id={me} />, text: `New job: ${life.job[1]}` }] : life?.self ? [{ pic: <Portrait id={me} />, text: `You are now: ${life.self[1]}` }] : []),
+    ...(thing ? [{ pic: <ThingIcon id={thing.id} size={34} />, text: `New in your room: ${thing.name}` }] : []),
+    ...(r.bond ? [{ pic: <Portrait id={portraitOn(event, me)} />, text: `${small} trusts you ${r.bond > 0 ? 'more' : 'less'}` }] : []),
+    ...(r.remembered ? [{ pic: null, text: 'This will come back' }] : []), ...r.notes.map((text) => ({ pic: null, text })),
+  ].slice(0, 3);
+  const reaction = heard && b && (b.kind === 'say' ? <Balloon b={b} known={known} /> : <Ping b={b} known={known} />);
+  const [pic, setPic] = useState(false), safe = SAFE(`${event.title} ${choice.label} ${choice.outcomeText}`);
   return (
     <div ref={root} tabIndex={-1} className={`after fallout outline-none ${beat === 1 && r.big && feel < 0 ? 'shake' : ''}`} onClick={tap} role="group" aria-label="What happened">
       <div className="shade" />
@@ -120,55 +113,40 @@ export function Aftermath({ event, r, me, name, before, seen, onBeat, onDone }: 
       {beat >= 0 && (
         <div ref={script} className="script" aria-live="polite">
           {beat >= 1 && (
-            <Note pic={<Portrait id={me} />} title={choice.label} className="lead">
-              {lines.slice(0, beat).map((l, i) => <p key={i} className="line">{l}</p>)}
-            </Note>
+            <div className="note toast">
+              <div className="flex items-start gap-3.5">
+                <span className="pic"><Portrait id={me} /></span>
+                <div className="min-w-0 flex-1"><p className="did">{choice.label}</p>{lines.slice(0, beat).map((l, i) => <p key={i} className="line">{l}</p>)}</div>
+              </div>
+              {costs && changes.length > 0 && (
+                <ul className="costs" style={{ '--n': changes.length } as CSSProperties}>
+                  {changes.map(({ key, label }, i) => {
+                    const v = r.applied[key]!, tint = `color-mix(in srgb, ${statColor(key)} 82%, #12181b)`;
+                    return (
+                      <li key={key} style={{ animationDelay: `${i * 90}ms` }}>
+                        <StatIcon k={key} size={22} style={{ fill: `color-mix(in srgb, ${statColor(key)} 58%, #12181b)` }} /><span className="name">{label}</span><b className="num" style={{ color: v > 0 ? '#1f6e35' : '#b02a18' }}>{signed(key, v)}</b>
+                        {key !== 'cash' && <span className="meter"><Slide from={before[key]} to={before[key] + v} color={tint} /></span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           )}
-          {costs && changes.length > 0 && (
-            <ul className="costs">
-              {changes.map(({ key, label }, i) => {
-                const v = r.applied[key]!, up = v > 0;
-                return (
-                  <li key={key} className="note toast" style={{ animationDelay: `${i * 90}ms` }}>
-                    <span className="pic icon" style={{ background: `color-mix(in srgb, ${statColor(key)} 82%, #12181b)` }}><StatIcon k={key} size={24} style={{ fill: '#12181b' }} /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-baseline justify-between gap-2 leading-tight"><span className="font-semibold">{label}</span><b className="num text-[22px] font-extrabold leading-none" style={{ color: up ? '#1f6e35' : '#b02a18' }}>{signed(key, v)}</b></p>
-                      {key !== 'cash' && <div className="relative mt-2 h-2 overflow-hidden rounded-[2px] bg-[#12181b26]"><Slide from={before[key]} to={before[key] + v} color={`color-mix(in srgb, ${statColor(key)} 82%, #12181b)`} /></div>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {costs && r.life && <Life step={r.life} me={me} />}
-          {costs && (trustLine || r.remembered || r.notes.length > 0) && (
-            <Note pic={trustLine ? <Portrait id={portraitOn(event, me)} /> : <Portrait id={me} />} title={trustLine ?? (r.remembered ? 'This will come back' : 'By the way')} delay={260}>
-              {(r.notes.length > 0 || (trustLine && r.remembered)) && <p className="body">{trustLine && r.remembered && 'This will come back. '}{r.notes.join(' ')}</p>}
-            </Note>
-          )}
-          {phone && <div className="grid gap-2 md:hidden" style={{ animation: face ? undefined : 'ring .42s linear' }}>{notes}</div>}
-          <button className="go btn" style={{ visibility: beat >= last ? 'visible' : 'hidden' }} onClick={(e) => { e.stopPropagation(); tap(); }}>Continue</button>
+          {costs && asides.length > 0 && <ul className="asides">{asides.map((a, i) => <li key={a.text} style={{ animationDelay: `${220 + i * 120}ms` }}>{a.pic && <span>{a.pic}</span>}{a.text}</li>)}</ul>}
+          {reaction && <div className="heard md:hidden">{reaction}</div>}
+          <div className="onward" style={{ visibility: beat >= last ? 'visible' : 'hidden' }}>
+            <button className="go btn" onClick={(e) => { e.stopPropagation(); tap(); }}>Continue</button>
+            {safe && <button className="snap" aria-label="Make a picture of this" title="Make a picture of this" onClick={(e) => { e.stopPropagation(); setPic(true); }}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z" /><circle cx="12" cy="13" r="4" /></svg></button>}
+          </div>
         </div>
       )}
-      {/* Whoever came over stands at the bottom, the phone buzzes at the top, and the face in between stays free */}
-      {phone && face && <div className="absolute bottom-[9dvh] right-[4vw] z-[6] w-[470px] max-md:hidden">{notes[0]}</div>}
-      {phone && notes.length > +face && <div className="absolute right-[4vw] top-[9dvh] z-[6] grid w-[400px] gap-2 max-md:hidden" style={{ animation: 'ring .42s linear' }}>{notes.slice(+face)}</div>}
+      {/* On a desk there is room beside the face, on a phone it is one more line */}
+      {reaction && <div className={`heard max-md:hidden ${b!.kind === 'say' ? 'aloud' : 'onphone'}`}>{reaction}</div>}
+      {pic && <div onClick={(e) => e.stopPropagation()}><Picture shot={{ me, small: event.title, lead: choice.label, face: portraitOn(event, me), mood, room, text: choice.outcomeText }} onClose={() => setPic(false)} /></div>}
       {seen <= 5 && beat < last && <p className="absolute inset-x-0 bottom-0 z-[7] grid h-[6.5dvh] place-items-center text-[16px] font-semibold text-(--soft)">Tap to skip ahead</p>}
       {beat === -1 && <div className="mine"><h2>{choice.label}</h2></div>}
     </div>
-  );
-}
-
-/** What it did to your life: a job, a new name for yourself, something in your room. Or only a small habit. */
-function Life({ step, me }: { step: LifeStep; me: CharacterClassId }) {
-  const { job, self, thing, drift } = step;
-  if (!job && !self && !thing) return drift ? <Note pic={<Portrait id={me} />} title="Lately" delay={220}><p className="body">{drift}</p></Note> : null;
-  return (
-    <>
-      {job && <Note pic={<Portrait id={me} />} title={job[1]} side="New job" delay={220}><p className="body">Before: {job[0]}</p></Note>}
-      {self && <Note pic={<Portrait id={me} />} title={`You are now: ${self[1]}`} delay={220}>{self[0] && <p className="body">Before: {self[0]}</p>}</Note>}
-      {thing && <Note pic={<ThingIcon id={thing.id} size={40} />} title="New in your room" delay={300} className="thing"><p className="body">{thing.name[0].toUpperCase() + thing.name.slice(1)}</p></Note>}
-    </>
   );
 }
 

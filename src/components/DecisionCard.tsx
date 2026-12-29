@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { portraitOn, type CastId } from '../data/cast';
 import { quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
-import { newsflash, sfx } from '../lib/audio';
+import { hush, newsflash, sfx } from '../lib/audio';
 import type { CharacterClassId, GameEvent } from '../types/game';
 import type { Incoming } from '../data/screen';
+import { foley } from '../lib/foley';
 import { faceOf } from '../data/faces';
 import { Portrait } from './Cast';
 import { calm, money, Say, WindowBar } from './ui';
@@ -52,9 +53,11 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
   const pick = useCallback((i: number) => {
     const c = choices[i];
     if (picked || !live || !c || locks[c.id]) { if (c && locks[c.id]) sfx.error(); return; }
-    setPicked(c.id); sfx.commit();
+    setPicked(c.id); hush();
+    if (stake || !sat) sfx.commit();
+    if (via?.via === 'call') foley.hangup(); else if (sat && !via) foley.scratch(); else if (via) foley.type(me!, Math.min(8, Math.max(4, Math.round(c.label.length / 4))));
     setTimeout(() => onChoose(c.id), calm() ? 240 : 620);
-  }, [choices, live, locks, onChoose, picked]);
+  }, [choices, live, locks, me, onChoose, picked, sat, stake, via]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -73,7 +76,7 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
     if (!live) return;
     if (news) { newsflash(); return; }
     if (via) { const t = setTimeout(via.via === 'call' ? sfx.buzz : sfx.ping, 200); return () => clearTimeout(t); }
-    if (last || stake) { const t = setTimeout(sfx.remember, 350); return () => clearTimeout(t); }
+    if (last || stake) { const t = setTimeout(stake ? () => foley.heartbeat(2) : sfx.remember, 350); return () => clearTimeout(t); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
 
@@ -97,7 +100,7 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
       {because && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">Because in {quarterLabel(because.qi)} you chose: {because.label}</p>}
       {!because && last && <p className="mt-2 text-[16px] font-semibold leading-snug text-(--glow) md:text-[18px]">{last.tone === 'bad' ? 'Has not forgotten' : 'Still remembers'} {quarterLabel(last.qi)}, when you chose: {last.label}</p>}
       {tip && <p className="mt-2 text-[16px] font-semibold text-(--glow)">{tip}</p>}
-      <p className="told mt-3 text-pretty text-[17px] leading-[1.42] md:mt-5 md:text-[21px] short:md:mt-3 short:md:text-[19px]">{live ? <Say text={event.description} who={speaker} delay={news ? 900 : 160} /> : event.description}</p>
+      <p className="told mt-3 text-pretty text-[17px] leading-[1.42] md:mt-5 md:text-[21px] short:md:mt-3 short:md:text-[19px]">{live ? <Say text={event.description} who={portraitOn(event, me)} phone={via?.via === 'call'} short={!!via && via.via !== 'call'} delay={news ? 900 : 160} wait={via?.via === 'call' ? 520 : via ? 260 : 480} /> : event.description}</p>
       </div>
       <div className={`min-h-3 flex-1 md:max-h-9 md:min-h-5 ${sat && !via ? 'md:hidden' : ''}`} />
       <div className="replies" data-app={app}>

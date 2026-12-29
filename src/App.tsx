@@ -22,7 +22,9 @@ import { jobOf, selfOf } from './data/path';
 import { faceOf } from './data/faces';
 import { MOMENT, sceneOf } from './data/places';
 import { incoming } from './data/screen';
-import { setLevels, setMood, sfx, wake } from './lib/audio';
+import { hush, setLevels, setMood, sfx, wake } from './lib/audio';
+import { foley } from './lib/foley';
+import { roomUrl } from './lib/art';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
 import { useGame } from './store/gameStore';
@@ -61,12 +63,29 @@ export function App() {
   }, []);
   useEffect(() => { window.scrollTo(0, 0); document.querySelector('.side')?.scrollTo(0, 0); }, [s.phase, s.qi, s.deckPos]);
 
+  // Every press is a mouse, and the world outside makes a noise now and then
+  useEffect(() => {
+    const on = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.('button, [role=button], input')) (e.type === 'pointerdown' ? foley.down : foley.up)(); };
+    window.addEventListener('pointerdown', on); window.addEventListener('pointerup', on);
+    let t = 0;
+    const later = () => { t = window.setTimeout(() => { if (!document.hidden) foley.outside(); later(); }, 24000 + Math.random() * 32000); };
+    later();
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', on); window.removeEventListener('pointerup', on); };
+  }, []);
+  // Out of a new year and into a screen
+  const reading = s.phase === 'QUARTER_INTRO' && !slate;
+  useEffect(() => { if (reading) foley.boot(s.classId!); }, [reading, s.classId]);
+  // You hear whoever is at the door first. And when it is close, you hear yourself
+  const door = event && !flash && !s.resolved && !incoming(event.id) ? event.id : null, close2 = s.phase === 'EVENT_DECK' && !s.resolved && s.qi > 0 && (s.stats.sanity <= 18 || s.stats.cash < 150);
+  useEffect(() => { if (door) foley.comesIn(portraitOn(eventById(door), s.classId)); }, [door, s.classId]);
+  useEffect(() => { if (close2) { const t = setTimeout(() => foley.heartbeat(3), 1400); return () => clearTimeout(t); } }, [close2, s.deckPos]);
+
   // One low thud when a bar runs dry, once per way down
   const dry = STATS.filter(({ key }) => key !== 'cash' && s.stats[key] <= 15).length, wasDry = useRef(dry);
   useEffect(() => { if (dry > wasDry.current && s.qi > 0) sfx.drop(); wasDry.current = dry; }, [dry, s.qi]);
 
   const act: Act = useCallback((fn, sound = 'tap') => { (sfx[sound] as () => void)(); run(fn); }, [run]);
-  const next = useCallback(() => { setTold(false); setLean(null); sfx.paper(); run(E.advance); }, [run]);
+  const next = useCallback(() => { setTold(false); setLean(null); hush(); (useGame.getState().game.phase === 'QUARTER_INTRO' ? foley.shut : useGame.getState().game.resolved ? foley.whoosh : sfx.paper)(); run(E.advance); }, [run]);
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
   const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
 
@@ -106,7 +125,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} reading={s.phase === 'QUARTER_INTRO'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : meters}
         visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={portraitOn(event, s.classId)} mood={faceOf(event, isGuest(event) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
@@ -122,7 +141,7 @@ export function App() {
       </Stage>
 
       {over && corner}
-      {event && after && <Aftermath me={s.classId!} key={event.id} event={event} r={s.resolved!} name={senderOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
+      {event && after && <Aftermath room={roomUrl(spot.place === 'home' ? s.classId! : spot.place)} me={s.classId!} key={event.id} event={event} r={s.resolved!} name={senderOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
       {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
       {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
       {rescue && <Rescue s={s} onDone={rescued} />}

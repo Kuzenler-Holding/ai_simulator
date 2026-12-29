@@ -3,9 +3,9 @@ import type { StatKey } from '../types/game';
 import { StatIcon, STATS } from './ui';
 
 const STEPS = [
-  ['Answer whoever turns up', 'Every three months the news changes and four people come to you with a problem. Pick one answer. There is no right one, and people remember it.'],
-  ['Then pay the bills', 'After that you get a little time to earn money, learn something or lie down. Then the rent is due.'],
-  ['Don\'t run out', 'No money or no sanity, and it\'s over. Too much of anything is trouble too.'],
+  ['People turn up with problems', 'Pick one answer. They will remember it.'],
+  ['Then the rent is due', 'Earn some money, or lie down for a bit.'],
+  ['Don\'t run out', 'No money or no sanity, and it\'s over.'],
 ] as const;
 
 /** What each bar does, in as few words as possible. The surprises stay surprises. */
@@ -21,7 +21,7 @@ export function Brief({ onDone }: { onDone(): void }) {
     <div className="grid min-h-dvh place-items-center bg-[#0b1013e8] px-5 py-14 short:max-md:py-6" role="dialog" aria-modal="true" aria-label="How to play">
       <div className="w-full max-w-[760px]">
         <h1 className="text-[clamp(42px,11vw,84px)] !leading-[.92]">Make it to 2027</h1>
-        <p className="mt-3 text-pretty text-[18px] leading-[1.4] md:mt-5 md:text-[23px]">AI is about to change everybody's job, including yours. Most of the headlines in this game really happened. How you get through them is up to you.</p>
+        <p className="mt-3 text-pretty text-[18px] leading-[1.4] md:mt-5 md:text-[23px]">AI is about to change everybody's job, including yours. The headlines really happened. The rest is up to you.</p>
         <ol className="mt-6 grid gap-4 md:mt-9 md:gap-6">
           {STEPS.map(([title, text], i) => (
             <li key={title} className="grid grid-cols-[34px_1fr] md:grid-cols-[52px_1fr]" style={{ animation: `rise .4s ${120 + i * 120}ms backwards` }}>

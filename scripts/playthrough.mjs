@@ -51,7 +51,7 @@ async function play(cls, width, height, tag) {
     } else if (s.phase === 'ACTION_MARKET') {
       const grass = page.getByRole('button', { name: 'Touch grass' });
       await grass.click(); if (s.stats.sanity < 60) await grass.click();
-      if (s.qi % 2 && s.time > 2) { const v = page.getByRole('button', { name: 'Have someone over' }); if (await v.count() && (await v.getAttribute('aria-disabled')) !== 'true') { await v.click(); await shot('visit'); await page.locator('.sheet button').first().click(); } }
+      if (s.qi % 2 && s.time > 2) { const v = page.getByRole('button', { name: 'Have someone over' }); if (await v.count() && (await v.getAttribute('aria-disabled')) !== 'true') { await v.click(); await shot('visit'); await page.locator('.visit li button').first().click(); await page.waitForTimeout(500); await shot('guest'); await page.getByRole('button', { name: 'See them to the door' }).click(); } }
       if ([0, 7].includes(s.qi)) await shot(`time${s.qi}`);
       await page.getByRole('tab', { name: 'Side jobs' }).click();
       if (s.qi === 7) await shot('jobs');

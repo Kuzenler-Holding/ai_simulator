@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MARKET } from '../data/market';
 import { sfx } from '../lib/audio';
+import { foley } from '../lib/foley';
 import * as E from '../store/engine';
 import type { GameState, SocialPost } from '../types/game';
 import { Portrait } from './Cast';
@@ -86,6 +87,8 @@ export function PostCard({ post, live = false, actions, children }: CardProps) {
 /** No real site is named or drawn here. Every post is made up, and so is everybody who writes one. */
 const PAPER = 'M4 4h13v16H4zM17 9h3v9a2 2 0 0 1-3 2M7 8h7M7 12h7M7 16h4', TALK = 'M3 5h18v12H11l-5 4v-4H3z', LOCK = 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3';
 type Tab = 'news' | 'social';
+/** Enough to know what people think. The rest is for whoever wants it */
+const SOME = 4;
 
 interface Props { s: GameState; paused: boolean; act(fn: (g: GameState) => void): void; onNext(): void }
 /** A browser with two tabs: the news, and everybody talking about it. One page at a time. */
@@ -95,8 +98,8 @@ export function Feed({ s, paused, act, onNext }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const posts = useMemo(() => E.timeline(s).sort((a, b) => +!!b.post.mine - +!!a.post.mine), [s.qi]);
   const hasBot = posts.some((x) => x.i >= 0 && x.post.bot), mine = posts.filter((x) => x.post.mine).length;
-  const page = useRef<HTMLDivElement>(null), [tab, setTab] = useState<Tab>('news'), [been, setBeen] = useState(false);
-  const open = useCallback((id: Tab) => { setTab(id); if (id === 'social') setBeen(true); sfx.tap(); page.current?.scrollTo(0, 0); }, []);
+  const page = useRef<HTMLDivElement>(null), [tab, setTab] = useState<Tab>('news'), [been, setBeen] = useState(false), [all, setAll] = useState(false);
+  const open = useCallback((id: Tab) => { setTab(id); if (id === 'social') setBeen(true); foley.tab(); page.current?.scrollTo(0, 0); }, []);
   // Left and right change tabs, up and down read on
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -126,7 +129,7 @@ export function Feed({ s, paused, act, onNext }: Props) {
       <div className="tabs" role="tablist" aria-label="Browser tabs">
         {TABS.map(([id, label, icon]) => (
           <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="page" onClick={() => open(id)}>
-            <G d={icon} />{label}{id === 'social' && !been && <span className="badge num" aria-label={`${posts.length} new`}>{posts.length}</span>}
+            <G d={icon} />{label}{id === 'social' && !been && <span className="badge num" aria-label={`${Math.min(SOME, posts.length)} new`}>{Math.min(SOME, posts.length)}</span>}
           </button>
         ))}
       </div>
@@ -138,20 +141,20 @@ export function Feed({ s, paused, act, onNext }: Props) {
             <p className="flex justify-between gap-3 border-b-2 border-current pb-2 text-[16px] font-bold"><span>The news</span><span className="num">{m.year}, quarter {m.quarter}</span></p>
             <div className="md:grid md:grid-cols-[1.25fr_1fr] md:gap-x-12">
               <div>
-                <h1 className={`mt-3 text-balance !leading-[.95] md:mt-6 ${m.headline.length > 40 ? 'text-[36px] md:text-[clamp(44px,4.6vw,72px)]' : 'text-[42px] md:text-[clamp(50px,5.4vw,84px)]'}`}>{m.headline}</h1>
-                <p className="mt-2.5 text-pretty text-[17px] leading-[1.38] md:mt-5 md:text-[21px]">{m.subheadline}</p>
+                <h1 className={`mt-3 text-balance !leading-[.95] md:mt-6 ${m.headline.length > 40 ? 'text-[36px] md:text-[clamp(44px,5.4vw,96px)]' : 'text-[42px] md:text-[clamp(50px,6.6vw,118px)]'}`}>{m.headline}</h1>
+                <p className="mt-2.5 text-pretty text-[17px] leading-[1.38] md:mt-6 md:text-[clamp(20px,1.7vw,28px)]">{m.subheadline}</p>
               </div>
               <div>
                 <h2 className="mt-5 text-[22px] md:mt-7">{m.year > 2026 ? 'This has not happened yet' : 'This really happened'}</h2>
-                <ul className="mt-2 text-[16px] leading-[1.36] md:text-[18px]">{m.facts.map((f) => <li key={f} className="border-t border-[#12181b55] py-2 md:py-3">{f}</li>)}</ul>
+                <ul className="mt-2 text-[16px] leading-[1.36] md:text-[clamp(17px,1.35vw,22px)]">{m.facts.map((f) => <li key={f} className="border-t border-[#12181b55] py-2 md:py-3">{f}</li>)}</ul>
                 <p className="num border-t-2 border-current pt-2.5 text-[16px] font-bold">Nvidia ${m.nvdaPrice.toFixed(2)}. A used RTX 4090 {money(m.gpuPrice)}.</p>
               </div>
             </div>
             <button className="goto" onClick={() => open('social')}><G d={TALK} /><span>{mine ? 'People are talking about this, and about you' : 'See what people are saying'}</span></button>
           </article>
         ) : (
-          <div className="posts">
-              {posts.map(({ post, i }) => (
+          <><div className="posts">
+              {posts.slice(0, all ? undefined : SOME).map(({ post, i }) => (
                 <article key={post.author + post.content} className={`post ${post.mine ? 'about-you' : ''}`}>
                   <PostCard post={post} live actions={actions(post, i)}>
                     {use.bot?.i === i && i >= 0 && <p className="mt-3 rounded-[6px] p-3 text-[16px] font-semibold leading-snug" style={{ background: use.bot.right ? 'var(--s-authenticity)' : 'var(--spot)', color: '#14100a' }}>{use.bot.right ? `Yes, a bot. ${post.tell ?? ''} Authenticity +${E.TUNING.feed.rightAuth}.` : `"I am a person," they reply. 400 people agree. Hype \u2212${-E.TUNING.feed.wrongHype}.`}</p>}
@@ -161,6 +164,7 @@ export function Feed({ s, paused, act, onNext }: Props) {
                 </article>
               ))}
           </div>
+          {!all && posts.length > SOME && <button className="goto" onClick={() => setAll(true)}><span>Keep scrolling</span></button>}</>
         )}
       </div>
       <div className="foot">
