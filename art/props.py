@@ -75,19 +75,19 @@ def beard(col,L=.25,n=9000,lo=0,stache=True,only=False,point=0,r=.0004,curl=3,si
     if stache:
         k=max(n//3,3500);p,d,q=sample(st,k,seed+1);strands(p,d*.7+np.c_[np.sign(p[:,0])*1.1,np.full(k,-.55),np.full(k,.1)]+q.normal(0,.15,d.shape),(L if stache is True else stache)*q.uniform(.7,1.1,k),col,r,curl=curl*.5,seed=seed+1)
 def glasses(col=(.02,.02,.02),R=.21,r=.0022,shape='round',lens=None,drop=0,fwd=.26,metal=0,push=0):
-    F=frame();m=flat('gl',col,.25,metal=metal);g=F['gap']/2;y=F['eye'][1]-drop+push;z=F['eye'][2]+fwd-(push*.35 if push else 0)
+    F=frame();R*=1.22;fwd+=0 if push else .08;m=flat('gl',col,.25,metal=metal);g=F['gap']/2;y=F['eye'][1]-drop+push;z=F['eye'][2]+fwd-(push*.35 if push else 0)
     lm=flat('lens',lens or (.6,.8,.9),.06,alpha=1 if lens else .035)
     for s in(-1,1):
         x=s*g*1.02;sc=(1.12,.86,1) if shape!='round' else (1,1,1)
         if shape=='round': torus((x,y,z),R*.1,r,m,(90+0,0,s*8))
         else:
             k=R*1.1;h=R*.78;pts=[(x+a*k,y+b*h,z-abs(a)*.02) for a,b in((-1,.2),(-1,.95),(-.6,1),(.6,1),(1,.95),(1,.2),(.85,-.9),(.4,-1),(-.4,-1),(-.85,-.9))];tube(pts,r,m,cyc=True)
-        bpy.ops.mesh.primitive_cylinder_add(radius=R*.1*(.97 if shape=='round' else 1.02),depth=.0006,location=pt((x,y,z)),rotation=(math.radians(90),0,math.radians(s*8 if shape=='round' else 0)));o=bpy.context.object;o.scale=(1,.8 if shape!='round' else 1,1);o.data.materials.append(lm);follow(o)
+        if lens: bpy.ops.mesh.primitive_cylinder_add(radius=R*.1*(.97 if shape=='round' else 1.02),depth=.0006,location=pt((x,y,z)),rotation=(math.radians(90),0,math.radians(s*8 if shape=='round' else 0)));o=bpy.context.object;o.scale=(1,.8 if shape!='round' else 1,1);o.data.materials.append(lm);follow(o)
         tube([(x+s*R*(1 if shape=='round' else 1.08),y+.06,z),(s*(F['w']*.93),y+.1,z-.25),(s*(F['w']*.93),y+.08,z-1.0),(s*(F['w']*.9),y-.1,z-1.35)],r*.9,m)
     tube([(-g+R*.95,y+.05,z),(0,y+.12,z+.05),(g-R*.95,y+.05,z)],r,m)
-def headset(col=(.03,.035,.04),ac=(.25,.7,.65),mic=True,big=1,cups=True):
-    F=frame();m=flat('hs',col,.4);a=flat('ac',ac,.4,em=.6);w=F['w']*1.06;c=np.array([0,F['eye'][1],F['eye'][2]-.95]);t=F['top']+.32
-    tube([(-w,c[1],c[2]),(-w*1.04,c[1]+.6,c[2]),(-w*.75,t-.1,c[2]),(0,t+.1,c[2]),(w*.75,t-.1,c[2]),(w*1.04,c[1]+.6,c[2]),(w,c[1],c[2])],.0065*big if cups else .0035,m)
+def headset(col=(.03,.035,.04),ac=(.25,.7,.65),mic=True,big=1,cups=True,band=True):
+    F=frame();m=flat('hs',col,.4);a=flat('ac',ac,.4,em=.6);w=F['w']*1.06;c=np.array([0,F['eye'][1],F['eye'][2]-.95]);t=F['top']+(.32 if cups else .14)
+    if band: tube([(-w,c[1],c[2]),(-w*1.04,c[1]+.6,c[2]),(-w*.75,t-.1,c[2]),(0,t+.1,c[2]),(w*.75,t-.1,c[2]),(w*1.04,c[1]+.6,c[2]),(w,c[1],c[2])],.0065*big if cups else .0035,m)
     for s in(-1,1):
         if cups or s<0: ball((s*w*1.02,c[1]-.05,c[2]),.036*big if cups else .016,m,(.5,1,1.2))
         if cups: torus((s*(w*1.02+.17*big),c[1]-.05,c[2]),.024*big,.0022,a,(0,90,0),(1,1,1))

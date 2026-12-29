@@ -9,7 +9,7 @@ python3.13 -m venv .art/venv && .art/venv/bin/pip install bpy numpy pillow     #
 mkdir -p .art/data && npm pack ara3d-data@1.4.0 --pack-destination .art && tar xzf .art/ara3d-data-*.tgz -C .art/data
 
 mkdir -p .art/out/final .art/out/rooms .art/out/desk
-.art/venv/bin/python art/crew.py 512 544 48 "$PWD/.art/out/final" boss:neutral granny:pleased   # width height samples folder who:mood
+.art/venv/bin/python art/crew.py 1024 1088 24 "$PWD/.art/out/final" boss:neutral granny:pleased   # width height samples folder who:mood
 .art/venv/bin/python art/rooms.py 1600 40 "$PWD/.art/out/rooms" neet cafe
 .art/venv/bin/python art/hands.py 40 "$PWD/.art/out/desk" bro:keys bro:arm
 .art/venv/bin/python art/extra.py 40 "$PWD/.art/out/desk" neet:beside bro:back

@@ -4,7 +4,7 @@ D='src/assets/';O='.art/out/';t=0
 def save(im,p,q,aq=70):
     global t
     im.save(p,quality=q,alpha_quality=aq,method=6);t+=os.path.getsize(p)
-for f in glob.glob(O+'final/*.png'): save(Image.open(f).convert('RGBA'),D+'cast/'+os.path.basename(f)[:-3]+'webp',72)
+for f in glob.glob(O+'final/*.png'): save(Image.open(f).convert('RGBA'),D+'cast/'+os.path.basename(f)[:-3]+'webp',80)
 for f in glob.glob(O+'rooms/*.png'):
     im=Image.open(f).convert('RGBA')
     if f.endswith('office.png'):  # two paper notes that lie exactly on each other come out black
