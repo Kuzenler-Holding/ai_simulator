@@ -2,3 +2,4 @@ node_modules
 dist
 shots
 .art
+__pycache__
