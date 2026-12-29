@@ -35,11 +35,11 @@ export const StatIcon = ({ k, size = 18, style }: { k: StatKey; size?: number; s
 );
 
 /** Text that arrives at the speed somebody says it. All of it is in the page from the start. */
-export function Say({ text, who, pace = 30, delay = 0, wait = 0, phone, short }: { text: string; who?: CastId | CharacterClassId; pace?: number; delay?: number; /** Until they open their mouth */ wait?: number; phone?: boolean; /** Written, not said: you only hear them clear their throat */ short?: boolean }) {
+export function Say({ text, who, pace = 48, delay = 0, wait = 0, phone, short }: { text: string; who?: CastId | CharacterClassId; pace?: number; delay?: number; /** Until they open their mouth */ wait?: number; phone?: boolean; /** Written, not said: you only hear the first few keys */ short?: boolean }) {
   const words = text.split(' ');
   useEffect(() => {
     if (!who) return;
-    const t = setTimeout(() => sfx.voice(who, short ? 4 : words.length * 0.5, { phone, asks: /\?["\u201d]?\s*$/.test(text), feeling: !short && words.length % 3 === 0 ? 'huh' : undefined }), delay + wait);
+    const t = setTimeout(() => sfx.voice(who, short ? 4 : words.length * 0.5, { phone, asks: /\?["\u201d]?\s*$/.test(text) }), delay + wait);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);

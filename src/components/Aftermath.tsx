@@ -66,7 +66,7 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
   useEffect(() => {
     onBeat(beat < 1 ? 'hold' : feel < 0 ? 'bad' : 'good');
     if (beat >= 1 && !struck.current) { struck.current = true; (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)(); }
-    if (beat >= 1 && beat <= lines.length) sfx.voice(portraitOn(event, me), lines[beat - 1].split(' ').length * (beat === 1 ? .4 : .5), beat === 1 ? { feeling: feel > 0 ? 'happy' : feel < 0 ? 'cross' : r.big ? 'huh' : undefined } : {});
+    if (beat >= 1 && beat <= lines.length) sfx.voice(portraitOn(event, me), lines[beat - 1].split(' ').length * (beat === 1 ? .4 : .5), beat === 1 && feel < 0 ? { feeling: 'cross' } : {});
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
     if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
     if (beat === last) foley.verdict(feel, r.big, r.applied.cash ?? 0, seen);

@@ -18,7 +18,7 @@ export function ClassSelect({ onPick }: { onPick(id: CharacterClassId): void }) 
       </div>
       <ul className="relative mt-auto grid grid-cols-3 md:grid-cols-6 pt-6 md:px-[4vw]">
         {CLASSES.map((x) => (
-          <li key={x.id}><button className="pickme" data-on={x.id === id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { if (x.id !== id) { foley.comesIn(x.id); sfx.voice(x.id, 5, { feeling: 'happy' }); } setId(x.id); }}>
+          <li key={x.id}><button className="pickme" data-on={x.id === id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { if (x.id !== id) { foley.comesIn(x.id); sfx.voice(x.id, 5); } setId(x.id); }}>
             <span className="bust"><Portrait id={x.id} mood={x.id === id ? 'pleased' : 'neutral'} bust /></span>
             <span className="name">{x.name}</span>
           </button></li>
