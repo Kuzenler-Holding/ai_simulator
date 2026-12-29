@@ -122,7 +122,7 @@ export function App() {
       </Stage>
 
       {over && corner}
-      {event && after && <Aftermath key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
+      {event && after && <Aftermath me={s.classId!} key={event.id} event={event} r={s.resolved!} name={nameOn(event)} before={before!} seen={s.seen.length} onBeat={setBeat} onDone={() => { if (s.rescue && !s.rescue.shown) setTold(true); else next(); }} />}
       {slate && <QuarterSlate key={s.qi} qi={s.qi} onDone={() => setSlated(s.qi)} />}
       {flash && <Flashback key={event!.id} {...because!} onDone={() => setFlashed(event!.id)} />}
       {rescue && <Rescue s={s} onDone={rescued} />}
