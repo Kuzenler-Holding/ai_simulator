@@ -327,8 +327,10 @@
   .answer[data-picked] .go { background: #12181b; color: #fff; }
   .answer[data-picked] { background: var(--glow) !important; color: var(--on-glow) !important; --soft: var(--on-glow); }
   /* Messages: your side of the chat. The one you tap is the one you send */
-  .replies[data-app="chat"] li { display: flex; justify-content: flex-end; }
-  .replies[data-app="chat"] .answer { width: fit-content; max-width: 94%; border-radius: 20px 20px 5px 20px; padding-inline: 18px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow) 60%, transparent); }
+  /* Your four answers are the same size, whatever they say */
+  .replies[data-app="chat"] ol { width: 94%; margin-left: auto; }
+  @media (min-width: 1024px) { .replies[data-app="chat"] ol { width: 80%; } }
+  .replies[data-app="chat"] .answer { border-radius: 20px 20px 5px 20px; padding-inline: 18px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow) 60%, transparent); }
   .replies[data-app="call"] .answer { border-radius: 99px; padding-inline: 20px; }
   /* Somebody is standing there, so it goes on your list: tick a box */
   .replies[data-app="note"] { border-radius: 10px; background: #dcddd2; color: #12181b; padding: 10px 12px 12px; --soft: #4b5a61; --ink: #12181b; }
