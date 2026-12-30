@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MARKET_TWISTS, quarterLabel } from '../data/market';
+import { quarterLabel } from '../data/market';
 import { ROUTES } from '../data/routes';
 import * as E from '../store/engine';
 import type { CharacterClassId, GameState, StatKey } from '../types/game';
@@ -54,7 +54,6 @@ function classPressureCard(s: GameState): { label: string; value: string; pct?: 
 export function Meters({ s, qi, life, stats, muted, onToggleSound, onFeed, onMenu, onBars }: Props) {
   const worth = E.netWorth(s), assets = E.portfolioValue(s) + s.gpus * E.gpuSellPrice(s);
   const pressure = classPressureCard(s);
-  const modeLabel = s.mode === 'daily' ? 'Daily' : s.mode === 'whatif' ? (MARKET_TWISTS[s.marketTwist ?? 'historic']?.name ?? 'What If?') : 'Classic';
   const streak = s.botStreak ?? 0;
 
   return (
@@ -94,7 +93,7 @@ export function Meters({ s, qi, life, stats, muted, onToggleSound, onFeed, onMen
         <div className="rounded-[10px] border border-[#ffffff18] bg-[#0b1115b8] px-3 py-2.5 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-2 text-[12px] font-bold uppercase tracking-wider text-(--soft)">
             <span className="num">Q{qi + 1} / 18</span>
-            <span className="rounded-full bg-[#ffffff14] px-2 py-0.5 text-[11px] font-semibold text-(--glow)">{modeLabel}</span>
+            <span className="num text-[11px] font-semibold text-(--glow)">{Math.round(((qi + 1) / 18) * 100)}%</span>
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#ffffff18]">
             <div className="h-full rounded-full bg-(--glow) transition-[width] duration-500" style={{ width: `${Math.min(100, ((qi + 1) / 18) * 100)}%` }} />

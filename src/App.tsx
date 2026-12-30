@@ -28,7 +28,7 @@ import { foley } from './lib/foley';
 import { roomUrl } from './lib/art';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
-import { useGame, type StartOpts } from './store/gameStore';
+import { useGame } from './store/gameStore';
 import type { CharacterClassId, StatKey } from './types/game';
 
 /** Nobody advertises over your mother */
@@ -37,7 +37,7 @@ const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa',
 export function App() {
   const { game: s, codex, lastRunNew, muted, music, fx, voices, briefed, streamerMode, pollTimer, start, act: run, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
-  const [brief, setBrief] = useState<{ who: CharacterClassId; opts: StartOpts } | 'again' | null>(null);
+  const [brief, setBrief] = useState<CharacterClassId | 'again' | null>(null);
   const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | 'codex' | null>(null);
   // What this visit has already been shown. A reload simply plays the last title card again.
   const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false), [billed, setBilled] = useState(-1);
@@ -116,13 +116,13 @@ export function App() {
           set={set}
           onClose={close}
           onCodex={() => setPanel('codex')}
-          onHelp={() => { setPanel(null); setBrief(s.classId ? { who: s.classId, opts: { mode: s.mode, twist: s.marketTwist } } : 'again'); }}
+          onHelp={() => { setPanel(null); setBrief(s.classId ?? 'again'); }}
           onAgain={again}
         />
       )}
     </>
   );
-  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief.who, brief.opts); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={() => setPanel('codex')} onPick={(id, opts) => { sfx.slam(); if (briefed) start(id, opts); else setBrief({ who: id, opts }); }} />
+  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={() => setPanel('codex')} onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
     : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} onCodex={() => setPanel('codex')} onAgain={again} /> : null;
   if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
 

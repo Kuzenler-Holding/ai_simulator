@@ -3,7 +3,7 @@ import { nameOf, proseName } from '../data/cast';
 import { CLASSES } from '../data/classes';
 import { endingById } from '../data/endings';
 import { describeLife } from '../data/lives';
-import { LAST_QI, MARKET_TWISTS, quarterLabel } from '../data/market';
+import { LAST_QI, quarterLabel } from '../data/market';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { sfx } from '../lib/audio';
 import * as E from '../store/engine';
@@ -47,12 +47,12 @@ function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: Retu
   }, []);
   const when = lost ? `Lasted until ${quarterLabel(s.qi)}` : 'Survived all 18 quarters', job = CLASSES.find((c) => c.id === s.classId)!.name;
   const biggest = [...s.decisions].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))[0], line = life.moments[0] ?? (biggest ? `${biggest.title}: ${biggest.label}` : 'Nothing anybody can prove.');
-  const modeLabel = s.mode === 'daily' ? `Daily · ${s.dailyKey ?? ''}` : s.mode === 'whatif' ? (MARKET_TWISTS[s.marketTwist ?? 'historic']?.name ?? 'What If?') : 'Classic';
   const [pic, setPic] = useState(false);
-  const text = `Survive the AI Age (${modeLabel})\n${life.name}\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}\n${line}${gameAddress() ? `\nhttps://${gameAddress()}` : ''}`;
+  const text = `Survive the AI Age\n${life.name}\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}\n${line}${gameAddress() ? `\nhttps://${gameAddress()}` : ''}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied('yes'); sfx.good(); } catch { setCopied('no'); } };
   const turning = s.decisions.filter((d) => d.weight).sort((a, b) => b.weight! - a.weight!).slice(0, 5).sort((a, b) => a.qi - b.qi);
   const item = 'border-t border-(--field-2) py-3 text-pretty';
+  const hasBadges = isNew?.ending || isNew?.title || (s.botsCaught ?? 0) >= 2;
   return (
     <div className="min-h-dvh overflow-x-clip bg-[color-mix(in_srgb,var(--panel)_90%,transparent)]">
       <div className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-16 md:px-8 md:pt-20">
@@ -75,12 +75,13 @@ function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: Retu
             </div>
           </article>
           <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#ffffff18] px-3 py-1 text-[12px] font-bold uppercase tracking-wider text-(--soft)">{modeLabel}</span>
-              {isNew?.ending && <span className="rounded-full bg-(--glow) px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-(--on-glow)">New ending!</span>}
-              {isNew?.title && <span className="rounded-full bg-[#8fd46a] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#12181b]">New title!</span>}
-              {(s.botsCaught ?? 0) >= 2 && <span className="rounded-full bg-[#62d9f0] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#081519]">Bot hunter ({s.botsCaught})</span>}
-            </div>
+            {hasBadges && (
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {isNew?.ending && <span className="rounded-full bg-(--glow) px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-(--on-glow)">New ending!</span>}
+                {isNew?.title && <span className="rounded-full bg-[#8fd46a] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#12181b]">New title!</span>}
+                {(s.botsCaught ?? 0) >= 2 && <span className="rounded-full bg-[#62d9f0] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#081519]">Bot hunter ({s.botsCaught})</span>}
+              </div>
+            )}
             <h2 className="text-[30px] text-(--glow)">{e.title}</h2>
             <p className="mt-4 text-pretty text-[20px] leading-[1.45]">{e.text}</p>
             <p className="mt-3 text-pretty text-[20px] leading-[1.45]">{e.epilogue}</p>
@@ -104,7 +105,6 @@ function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: Retu
                   crew: guests,
                   endingTitle: e.title,
                   worth: money(worth),
-                  mode: modeLabel,
                   trail: s.trail,
                 }}
                 onClose={() => setPic(false)}
