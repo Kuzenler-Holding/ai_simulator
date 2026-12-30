@@ -6,12 +6,17 @@
 import type { CastId } from '../data/cast';
 import type { CharacterClassId } from '../types/game';
 import TAPE from '../assets/sound/recorded.json';
-import tapeUrl from '../assets/sound/recorded.mp3?inline';
+import tapeUrl from '../assets/sound/recorded.mp3';
 import { Music, type Mood } from './music';
 
 let ctx: AudioContext | null = null;
 let master: GainNode, fxBus: GainNode, musicBus: GainNode, dipBus: GainNode, hall: ConvolverNode;
 let music: Music | null = null, tape: AudioBuffer | null = null, speech: GainNode | null = null;
+let tapeBytes: Promise<ArrayBuffer> | null = null;
+const loadTape = () => (tapeBytes ??= fetch(tapeUrl).then((r) => {
+  if (!r.ok) throw new Error(String(r.status));
+  return r.arrayBuffer();
+}));
 let mood: Mood = { era: 0, shot: 'menu', calm: 0.5, sanity: 70, route: null };
 const level = { muted: false, music: 0.8, fx: 0.9, voices: true };
 
@@ -55,8 +60,9 @@ export function wake() {
       hall.buffer = ir;
       const wet = ctx.createGain(); wet.gain.value = 0.35;
       hall.connect(wet).connect(fxBus);
-      const bytes = Uint8Array.from(atob(tapeUrl.slice(tapeUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-      ctx.decodeAudioData(bytes.buffer).then((b) => { tape = b; }, () => { /* then only the score plays */ });
+      loadTape()
+        .then((buf) => ctx!.decodeAudioData(buf.slice(0)))
+        .then((b) => { tape = b; }, () => { /* then only the score plays */ });
       music = new Music(ctx, musicBus);
       music.set(mood);
       setInterval(() => { if (ctx!.state === 'running') music!.run(ctx!.currentTime + 0.3); }, 70);

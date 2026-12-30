@@ -9,8 +9,6 @@
     "simulate": "tsx scripts/simulate.ts"
   },
   "dependencies": {
-    "framer-motion": "^15.0.3",
-    "lucide-react": "^1.96.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^5.1.1"
@@ -24,8 +22,7 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite": "^8.4.6"
   },
   "private": true,
   "type": "module"

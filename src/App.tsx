@@ -1,21 +1,24 @@
-import { MotionConfig } from 'framer-motion';
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, useRef } from 'react';
 import { AdBanner } from './components/AdBanner';
-import { Aftermath } from './components/Aftermath';
-import { Brief } from './components/Brief';
 import { ClassSelect } from './components/ClassSelect';
-import { CodexDrawer, type CodexTab } from './components/Codex';
+import type { CodexTab } from './components/Codex';
 import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
-import { EndingScreen } from './components/EndingScreen';
-import { Feed, PostCard } from './components/Feed';
-import { HustleMarket, type Act } from './components/HustleMarket';
+import type { Act } from './components/HustleMarket';
 import { Corner, Meters } from './components/Meters';
 import { Bars, Menu } from './components/Menu';
-import { MiniGameModal } from './components/MiniGameModal';
-import { QuarterSummary } from './components/QuarterSummary';
 import { Flashback, QuarterSlate, Rescue } from './components/Slates';
 import { Stage } from './components/Stage';
+
+const Aftermath = lazy(() => import('./components/Aftermath').then((m) => ({ default: m.Aftermath })));
+const Brief = lazy(() => import('./components/Brief').then((m) => ({ default: m.Brief })));
+const CodexDrawer = lazy(() => import('./components/Codex').then((m) => ({ default: m.CodexDrawer })));
+const EndingScreen = lazy(() => import('./components/EndingScreen').then((m) => ({ default: m.EndingScreen })));
+const Feed = lazy(() => import('./components/Feed').then((m) => ({ default: m.Feed })));
+const PostCard = lazy(() => import('./components/Feed').then((m) => ({ default: m.PostCard })));
+const HustleMarket = lazy(() => import('./components/HustleMarket').then((m) => ({ default: m.HustleMarket })));
+const MiniGameModal = lazy(() => import('./components/MiniGameModal').then((m) => ({ default: m.MiniGameModal })));
+const QuarterSummary = lazy(() => import('./components/QuarterSummary').then((m) => ({ default: m.QuarterSummary })));
 import { Actor, eraIndex, STATS } from './components/ui';
 import { isGuest, nameOn, portraitOn, senderOn, speakerOf, type CastId } from './data/cast';
 import { eventById, isNews } from './data/events';
@@ -131,7 +134,7 @@ export function App() {
   );
   const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={openCodex} onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
     : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} playerName={playerName} runId={activeRun?.id} submitted={activeRun?.submitted} onSubmitted={markRunSubmitted} onCodex={openCodex} onAgain={again} /> : null;
-  if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
+  if (outside) return <Suspense fallback={null}><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</Suspense>;
 
   const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
   const who = event && speakerOf(event), via = event ? incoming(event.id) : undefined;
@@ -145,7 +148,7 @@ export function App() {
   const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <Suspense fallback={null}>
       <Stage s={s} fallout={after} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} reading={s.phase === 'QUARTER_INTRO'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : meters}
         visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={portraitOn(event, s.classId)} mood={faceOf(event, isGuest(event) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
@@ -171,6 +174,6 @@ export function App() {
 
       {brief && <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0b1013]"><Brief onDone={() => setBrief(null)} /></div>}
       {drawers}
-    </MotionConfig>
+    </Suspense>
   );
 }
