@@ -130,8 +130,8 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
             {!phone && (classId !== 'retiree' || notes > 0) && <g opacity={0.35}><Shelves notes={notes} /></g>}
             {standing.filter(([, p]) => p.kind !== 'floor' && p.kind !== 'desk' && !(day && p.at[0] > 400)).map(([x, p]) => <Placed key={x} id={x} at={p.at} />)}
             <Line photos={photos} hype={hype} />
-            {standing.filter(([, p]) => p.kind === 'floor').map(([x, p]) => <Placed key={x} id={x} at={p.at} size={sizeOf(x)} />)}
             <Mess sanity={sanity} cash={cash} />
+            {standing.filter(([, p]) => p.kind === 'floor').map(([x, p]) => <Placed key={x} id={x} at={p.at} size={sizeOf(x)} />)}
             {!day && aiSkill >= 45 && <Helper x={456} y={516} />}
             {!day && aiSkill >= 70 && <Helper x={262} y={500} late />}
           </g>
