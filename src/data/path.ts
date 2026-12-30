@@ -1,21 +1,20 @@
 export { SAME_PERSON } from './cast';
 import type { GameState, RouteId } from '../types/game';
+import { fxText, ownedBy, RUNGS, type ThingId } from './things';
+export type { ThingId } from './things';
 
 /**
  * What your answers turn you into. Every answer leans on one of five ways to live; at each rung the
  * name for you changes and something new stands in your room. Shown after an answer, never before.
  */
-export type ThingId =
-  | 'screen' | 'server' | 'arm' | 'printer' | 'ringlight' | 'mic' | 'neon' | 'plaque' | 'plant' | 'mug' | 'letters' | 'guitar'
-  | 'chart' | 'dollar' | 'wall' | 'safe' | 'books' | 'radio' | 'bike' | 'telescope';
-interface Rung { at: number; you: string; id: ThingId; thing: string }
-const rungs = (...r: [string, ThingId, string][]): Rung[] => r.map(([you, id, thing], i) => ({ at: [1, 5, 11, 20][i], you, id, thing }));
+interface Rung { at: number; you: string }
+const rungs = (...you: string[]): Rung[] => you.map((y, i) => ({ at: RUNGS[i], you: y }));
 export const PATHS: Record<RouteId, Rung[]> = {
-  builder: rungs(['Tinkerer', 'screen', 'a second screen'], ['Tool builder', 'server', 'a server that hums at night'], ['Indie developer', 'arm', 'a robot arm that waves'], ['Inventor', 'printer', 'a 3D printer, mid-dragon']),
-  hustler: rungs(['Occasional poster', 'ringlight', 'a ring light'], ['Growing account', 'mic', 'a microphone on a spring'], ['Content creator', 'neon', 'a neon sign that says LIVE'], ['Personal brand', 'plaque', 'a gold plaque from a platform']),
-  human: rungs(['Good neighbor', 'plant', 'a plant on the windowsill'], ['Maker of things', 'mug', 'a mug that leans to the left'], ['Craftsperson', 'letters', 'letters pinned to the wall'], ['Go-to person', 'guitar', 'a guitar somebody left for you']),
-  trader: rungs(['Small investor', 'chart', 'a chart you check at night'], ['Stock picker', 'dollar', 'your first dollar, framed'], ['Day trader', 'wall', 'a ticker over the window'], ['Professional gambler', 'safe', 'a safe']),
-  offline: rungs(['Bystander', 'books', 'a stack of paper books'], ['Hard to reach', 'radio', 'a radio with a dial'], ['Off the grid', 'bike', 'a bicycle'], ['Free person', 'telescope', 'a telescope']),
+  builder: rungs('Tinkerer', 'Tool builder', 'Indie developer', 'Inventor'),
+  hustler: rungs('Occasional poster', 'Growing account', 'Content creator', 'Personal brand'),
+  human: rungs('Good neighbor', 'Maker of things', 'Craftsperson', 'Go-to person'),
+  trader: rungs('Small investor', 'Stock picker', 'Day trader', 'Professional gambler'),
+  offline: rungs('Bystander', 'Hard to reach', 'Off the grid', 'Free person'),
 };
 /** The small print of a life, when nothing big changed. Cycled per path. */
 const DRIFT: Record<RouteId, string[]> = {
@@ -27,8 +26,7 @@ const DRIFT: Record<RouteId, string[]> = {
 };
 
 export const rungOf = (points: number, r: RouteId): Rung | undefined => PATHS[r].filter((x) => points >= x.at).pop();
-export const thingsOf = (s: GameState): ThingId[] =>
-  (Object.keys(PATHS) as RouteId[]).flatMap((r) => PATHS[r].filter((x) => s.routePoints[r] >= x.at).map((x) => x.id));
+export const thingsOf = (s: GameState): ThingId[] => ownedBy(s).map((x) => x.id);
 
 /** The path you have answered for most often. Null before the first answer. */
 export function selfOf(s: GameState): string | null {
@@ -48,14 +46,14 @@ export function jobOf(s: GameState): string {
 }
 
 /** How one answer moved your life. */
-export interface LifeStep { job?: [string, string]; self?: [string | null, string]; thing?: { id: ThingId; name: string }; drift?: string }
+export interface LifeStep { job?: [string, string]; self?: [string | null, string]; thing?: { id: ThingId; name: string; does?: string }; drift?: string }
 export function lifeStep(was: { job: string; self: string | null; things: ThingId[] }, s: GameState, route?: RouteId): LifeStep {
   const job = jobOf(s), self = selfOf(s), out: LifeStep = {};
   if (job !== was.job) out.job = [was.job, job];
   if (self && self !== was.self) out.self = [was.self, self];
-  const id = thingsOf(s).find((t) => !was.things.includes(t));
-  if (id) out.thing = { id, name: Object.values(PATHS).flat().find((x) => x.id === id)!.thing };
-  if (!id && !out.job && !out.self && route) out.drift = DRIFT[route][Math.floor(s.routePoints[route]) % DRIFT[route].length];
+  const got = ownedBy(s).find((t) => !was.things.includes(t.id));
+  if (got) out.thing = { id: got.id, name: got.name, does: fxText(got.fx) };
+  if (!got && !out.job && !out.self && route) out.drift = DRIFT[route][Math.floor(s.routePoints[route]) % DRIFT[route].length];
   return out;
 }
 export const lifeNow = (s: GameState) => ({ job: jobOf(s), self: selfOf(s), things: thingsOf(s) });

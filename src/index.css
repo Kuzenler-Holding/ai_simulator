@@ -386,6 +386,7 @@
   .asides { display: grid; gap: 8px; padding-left: 6px; }
   .asides li { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; color: #f1f3ee; text-shadow: 0 1px 6px #000; animation: rise .35s backwards; }
   .asides li > span { flex: none; display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; }
+  .asides small { display: block; font-size: 16px; font-weight: 700; color: var(--glow); }
   /* Out loud */
   .heard.aloud { position: fixed; z-index: 6; right: 4vw; bottom: 9dvh; width: min(38vw, 520px); animation: said .4s cubic-bezier(.2, 1.2, .4, 1) backwards; }
   .balloon { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 22px; color: #12181b; }

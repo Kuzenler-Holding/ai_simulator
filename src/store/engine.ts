@@ -8,6 +8,7 @@ import { HUSTLES, hustleById } from '../data/hustles';
 import { dailyDateKey, LAST_QI, marketAt, quarterIndex, seedFromString, WHATIF_TWISTS } from '../data/market';
 import { LIKES } from '../data/people';
 import { lifeNow, lifeStep, SAME_PERSON } from '../data/path';
+import { fxText, ownedBy, roomFx } from '../data/things';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { FEED } from '../data/socialFeed';
 import type {
@@ -37,7 +38,7 @@ export const TUNING = {
   /** Life gets more expensive once there is money: share of everything above the threshold, per quarter */
   lifestyle: { above: 5000, rate: 0.1 },
   /** Every January the rent goes up for good, and last year's side income is taxed */
-  rentStep: { white_collar: 340, student: 310, neet: 280, bro: 300, artist: 320, retiree: 300 },
+  rentStep: { white_collar: 400, student: 370, neet: 320, bro: 360, artist: 380, retiree: 360 },
   taxRate: 0.2,
   hustleIncome: 0.8,
   hustleDrain: 0.5,
@@ -700,6 +701,13 @@ export function settleQuarter(s: GameState) {
   if (heavy) { drain += 3; sum.lines.push({ label: 'Checking the chart', note: 'Most of your money is in one stock: sanity −3', tone: 'bad' }); }
   if (m.year === 2026 && s.sub !== 200) { drain += 3; sum.lines.push({ label: 'Ads everywhere', note: 'No ad-free plan: sanity −3', tone: 'bad' }); }
   if (hasFlag(s, 'real_cat')) { drain -= 3; sum.lines.push({ label: 'Render slept on your lap', note: 'Cat: sanity +3', tone: 'good' }); }
+  const room = roomFx(s), here = ownedBy(s).length;
+  if (here) {
+    const { cash = 0, ...rest } = room, note = fxText(rest);
+    s.stats.cash += cash;
+    applyDelta(s, rest);
+    if (cash || note) sum.lines.push({ label: here > 1 ? `The ${here} things in your room` : 'The thing in your room', note: note || undefined, ...(cash ? { amount: cash } : {}), tone: 'good' });
+  }
   const near = Math.min(TUNING.bond.guestMax, guests(s).length) * TUNING.bond.guestSanity;
   if (near) { drain -= near; sum.lines.push({ label: 'People close to you', note: `They trust you: sanity +${near}`, tone: 'good' }); }
   if (s.route === 'human') { drain -= 2; applyDelta(s, { authenticity: 2 }); }

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { classById } from '../data/classes';
 import { jobOf, selfOf } from '../data/path';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
+import { fxText, ownedBy, roomFx } from '../data/things';
 import { sfx } from '../lib/audio';
 import type { GameState, StatKey } from '../types/game';
 import { LEGAL } from './Brief';
 import { Portrait } from './Cast';
 import { Drawer } from './Drawer';
 import { dayOf, HELP } from './Meters';
+import { ThingIcon } from './Things';
 import { StatIcon, statColor, STATS } from './ui';
 
 /** The two that end the game */
@@ -32,6 +34,25 @@ export function Bars({ s }: { s: GameState }) {
         );
       })}
     </ul>
+  );
+}
+
+/** What your answers brought home, and what each thing does while it stands there */
+function RoomList({ s }: { s: GameState }) {
+  const all = ownedBy(s);
+  if (!all.length) return <p className="text-[16px] leading-snug text-(--soft)">Nothing yet. How you live brings things home, and each of them helps a little every quarter.</p>;
+  return (
+    <>
+      <p className="mb-2.5 text-[16px] leading-snug text-(--soft)">Your answers brought these home. Together, every quarter: <b className="text-(--ink)">{fxText(roomFx(s)) || 'nothing, it evens out'}</b></p>
+      <ul className="overflow-hidden rounded-[14px] bg-(--field)">
+        {all.map((t) => (
+          <li key={t.id} className="flex items-center gap-3.5 border-t border-(--field-2) px-4 py-2.5 first:border-t-0">
+            <ThingIcon id={t.id} size={40} />
+            <p className="text-[16px] font-bold leading-snug">{t.name[0].toUpperCase() + t.name.slice(1)}<span className="block font-semibold text-(--soft)">{fxText(t.fx)}</span></p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -75,6 +96,8 @@ export function Menu({ s, music, fx, voices, streamerMode, pollTimer, set, onClo
           </div>
           <Title>What you live on</Title>
           <Bars s={s} />
+          <Title>In your room</Title>
+          <RoomList s={s} />
           <Title>You are the one who...</Title>
           <ul className="flex flex-wrap gap-2">
             {ROUTE_IDS.map((r) => (

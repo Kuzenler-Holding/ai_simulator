@@ -1,13 +1,15 @@
 import { memo, useMemo } from 'react';
 import type { CastId } from '../data/cast';
-import type { GameState } from '../types/game';
+import { CLASSES } from '../data/classes';
+import { roomOf } from '../data/things';
+import type { CharacterClassId, GameState } from '../types/game';
 import { deskUrl, roomUrl } from '../lib/art';
 import { thingsOf, type ThingId } from '../data/path';
 import { sceneOf, type Hour, type MomentId, type PlaceId } from '../data/places';
 import { Portrait } from './Cast';
 import { MOMENTS } from './Moments';
 import { Mess, Sky } from './Places';
-import { Thing } from './Things';
+import { kindOf, sizeOf, Thing, type Kind } from './Things';
 
 /**
  * Your room, and the city outside its window. Everything in it is game state: the lamp is your sanity,
@@ -57,7 +59,7 @@ function City({ list, base, fill, pane, dim, t }: { list: Tower[]; base: number;
 
 /** The view for one screen shape. On a phone the Model stands right in your window. */
 const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean }) {
-  const { qi, classId, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, pov, place, hour, wet, moment } = v, mirage = authenticity < 25;
+  const { qi, classId, sanity, cash, hype, authenticity, aiSkill, roof, things, cat, guests, photos, look = 0, phoneOut, pov, place, hour, wet, moment } = v, mirage = authenticity < 25, standing = things.flatMap((x) => { const p = ROOM[classId ?? 'white_collar'][x]; return p ? [[x, p] as const] : []; });
   const day = moment && !roof ? MOMENTS[moment] : null, Behind = day?.sky, Whole = day?.room, Front = day?.front;
   const t = qi / 17, ex = phone ? 574 : 640, r = (118 + t * 150) * (phone ? 0.72 : 1), ey = phone ? 470 - t * 20 : 470 - t * 150, dawn = qi >= 17;
   const heat = 0.32 + (Math.max(0, Math.min(100, sanity)) / 100) * 0.92;
@@ -126,9 +128,9 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           {/* What your answers brought into the room, out of the light */}
           <g className="mine-things">
             {!phone && (classId !== 'retiree' || notes > 0) && <g opacity={0.35}><Shelves notes={notes} /></g>}
-            {things.filter((x) => WHERE[x][2] === 0 && !(day && WHERE[x][0] > 400)).map((x) => <Placed key={x} id={x} />)}
+            {standing.filter(([, p]) => p.kind !== 'floor' && p.kind !== 'desk' && !(day && p.at[0] > 400)).map(([x, p]) => <Placed key={x} id={x} at={p.at} />)}
             <Line photos={photos} hype={hype} />
-            {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}
+            {standing.filter(([, p]) => p.kind === 'floor').map(([x, p]) => <Placed key={x} id={x} at={p.at} size={sizeOf(x)} />)}
             <Mess sanity={sanity} cash={cash} />
             {!day && aiSkill >= 45 && <Helper x={456} y={516} />}
             {!day && aiSkill >= 70 && <Helper x={262} y={500} late />}
@@ -146,13 +148,20 @@ export function Scene(v: View) {
   return <><Picture v={v} phone={false} /><Picture v={v} phone />{v.roof && <div className="weather" aria-hidden="true" />}</>;
 }
 
-/** Where each thing stands: x, y of its foot, and whether it is on the wall (0), on the floor behind you (1) or on the desk (2). */
-const WHERE: Record<ThingId, [number, number, 0 | 1 | 2]> = {
-  books: [176, 620, 0], plaque: [222, 620, 0], radio: [180, 552, 0], printer: [232, 552, 0], chart: [290, 552, 0], neon: [446, 600, 0], dollar: [268, 504, 0], letters: [346, 606, 0], plant: [668, 626, 0], wall: [604, 388, 0],
-  server: [716, GROUND, 1], ringlight: [682, GROUND, 1], safe: [776, GROUND, 1], bike: [860, GROUND, 1], telescope: [756, GROUND, 1], guitar: [318, GROUND, 1],
-  screen: [606, 680, 2], arm: [648, 680, 2], mic: [540, 680, 2], mug: [518, 680, 2],
+/** Where things can stand: x, y of the foot. Everybody owns things that fit, so each one has its own spot. */
+const SPOTS: Record<Kind, [number, number][]> = {
+  shelf: [[232, 552], [222, 620], [290, 552], [176, 620], [180, 552], [668, 626]], sill: [[668, 626]],
+  wall: [[446, 600], [346, 606], [268, 504]], over: [[604, 388]],
+  floor: [[1010, GROUND + 62], [690, GROUND + 58], [330, GROUND + 62], [842, GROUND + 66], [1165, GROUND + 70], [500, GROUND + 70]],
+  desk: [[606, 680], [648, 680], [540, 680], [518, 680]],
 };
-const Placed = ({ id }: { id: ThingId }) => <g transform={`translate(${WHERE[id][0]} ${WHERE[id][1]})`}><g className="arrive"><Thing id={id} /></g></g>;
+type Spot = { at: [number, number]; kind: Kind };
+const ROOM = Object.fromEntries(CLASSES.map(({ id }) => {
+  const used: Partial<Record<Kind, number>> = {};
+  return [id, Object.fromEntries(roomOf(id).map(({ id: x }) => { const kind = kindOf(x), n = used[kind] ?? 0; used[kind] = n + 1; return [x, { kind, at: SPOTS[kind][n] }]; }))];
+})) as Record<CharacterClassId, Partial<Record<ThingId, Spot>>>;
+/** Things on the floor stand closer to you than things on the wall */
+const Placed = ({ id, at, size = 1 }: { id: ThingId; at: [number, number]; size?: number }) => <g transform={`translate(${at[0]} ${at[1]}) scale(${size})`}><g className="arrive"><Thing id={id} /></g></g>;
 
 /** The room, rendered with a hole where the window is, so the city keeps moving behind it. */
 const Backdrop = ({ id, hour }: { id: Parameters<typeof roomUrl>[0]; hour: Hour }) => <image className="backdrop" data-hour={hour} href={roomUrl(id)} width="1600" height="900" />;

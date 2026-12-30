@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx } from '../lib/audio';
 import { foley } from '../lib/foley';
 import type { Buzz, CharacterClassId, GameEvent, Resolved, StatKey } from '../types/game';
@@ -111,9 +111,9 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
   // One reaction at a time, and whoever bothered to come over goes first
   const b = r.buzz.find((x) => x.kind === 'say') ?? r.buzz[0], known = b && (b.from === name ? portraitOn(event, me) : b.who ?? KNOWN[b.from]);
   const costs = beat > lines.length, heard = !!b && beat >= lines.length + 2, small = name.split(',')[0], life = r.life, thing = life?.thing;
-  const asides = [
+  const asides: { pic: ReactNode; text: string; does?: string }[] = [
     ...(life?.job ? [{ pic: <Portrait id={me} />, text: `New job: ${life.job[1]}` }] : life?.self ? [{ pic: <Portrait id={me} />, text: `You are now: ${life.self[1]}` }] : []),
-    ...(thing ? [{ pic: <ThingIcon id={thing.id} size={34} />, text: `New in your room: ${thing.name}` }] : []),
+    ...(thing ? [{ pic: <ThingIcon id={thing.id} size={34} />, text: `New in your room: ${thing.name}`, does: thing.does }] : []),
     ...(r.bond ? [{ pic: <Portrait id={portraitOn(event, me)} />, text: `${small} trusts you ${r.bond > 0 ? 'more' : 'less'}` }] : []),
     ...(r.remembered ? [{ pic: null, text: 'This will come back' }] : []), ...r.notes.map((text) => ({ pic: null, text })),
   ].slice(0, 3);
@@ -146,7 +146,7 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
               )}
             </div>
           )}
-          {costs && asides.length > 0 && <ul className="asides">{asides.map((a, i) => <li key={a.text} style={{ animationDelay: `${220 + i * 120}ms` }}>{a.pic && <span>{a.pic}</span>}{a.text}</li>)}</ul>}
+          {costs && asides.length > 0 && <ul className="asides">{asides.map((a, i) => <li key={a.text} style={{ animationDelay: `${220 + i * 120}ms` }}>{a.pic && <span>{a.pic}</span>}<p>{a.text}{a.does && <small>Every quarter: {a.does}</small>}</p></li>)}</ul>}
           {reaction && <div className="heard md:hidden">{reaction}</div>}
           <div className="onward" style={{ visibility: beat >= last ? 'visible' : 'hidden' }}>
             <button className="go btn" onClick={(e) => { e.stopPropagation(); tap(); }}>Continue</button>
