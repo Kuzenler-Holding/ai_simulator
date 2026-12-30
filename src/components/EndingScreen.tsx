@@ -6,11 +6,13 @@ import { describeLife } from '../data/lives';
 import { LAST_QI, quarterLabel } from '../data/market';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { sfx } from '../lib/audio';
+import { computeSurvivalScore, leaderboard, runToLeaderboardEntry } from '../lib/leaderboard';
 import * as E from '../store/engine';
 import { roomUrl } from '../lib/art';
 import { gameAddress } from '../lib/shareCard';
 import type { GameState, RouteId } from '../types/game';
 import { Portrait } from './Cast';
+import type { CodexTab } from './Codex';
 import { Picture } from './Picture';
 import { Blackout } from './Fire';
 import { LastNight } from './Slates';
@@ -19,18 +21,35 @@ import { money, statColor, STATS } from './ui';
 
 const SQUARE: Record<RouteId | 'none', string> = { builder: '🟦', hustler: '🟥', trader: '🟩', human: '🟨', offline: '⬜', none: '⬛' };
 
+interface EndingProps {
+  s: GameState;
+  isNew?: { ending: boolean; title: boolean };
+  playerName: string;
+  runId?: string;
+  submitted?: boolean;
+  onSubmitted(runId: string, handle: string): void;
+  onCodex(tab?: CodexTab): void;
+  onAgain(): void;
+}
+
 /** The last night, or the night the fire went out. Then a cover made to be screenshotted, and the longer story under it. */
-export function EndingScreen({ s, isNew, onCodex, onAgain }: { s: GameState; isNew?: { ending: boolean; title: boolean }; onCodex(): void; onAgain(): void }) {
+export function EndingScreen({ s, isNew, playerName, runId, submitted, onSubmitted, onCodex, onAgain }: EndingProps) {
   const e = endingById(s.endingId!), lost = s.phase === 'GAME_OVER' || s.qi < LAST_QI || s.endingId === 'aegean_tomato', [told, setTold] = useState(false);
   if (!told) return lost
     ? <Blackout why={`${quarterLabel(s.qi)}. ${s.endingId === 'family_eviction' ? 'You carry the boxes down past the living room. The TV is on, and nobody is watching it.' : s.phase === 'GAME_OVER' ? 'There is no money left to burn.' : 'You put your phone down, and then you put everything else down.'}`} onDone={() => setTold(true)} />
     : <LastNight who={E.guests(s)} onDone={() => setTold(true)} />;
-  return <Report {...{ s, e, lost, isNew, onCodex, onAgain }} />;
+  return <Report {...{ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, onCodex, onAgain }} />;
 }
 
-function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: ReturnType<typeof endingById>; lost: boolean; isNew?: { ending: boolean; title: boolean }; onCodex(): void; onAgain(): void }) {
+function Report({ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, onCodex, onAgain }: EndingProps & { e: ReturnType<typeof endingById>; lost: boolean }) {
   const worth = E.netWorth(s), life = describeLife(s, worth), guests = E.guests(s);
+  const scored = computeSurvivalScore(s, worth, guests.length);
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
+  const [handle, setHandle] = useState(playerName);
+  const [posting, setPosting] = useState(false);
+  const [postedInfo, setPostedInfo] = useState<{ handle: string; rank: number; total: number } | null>(null);
+
+  useEffect(() => { if (!handle && playerName) setHandle(playerName); }, [playerName, handle]);
   useEffect(() => {
     if (lost) {
       sfx.fail();
@@ -45,14 +64,48 @@ function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: Retu
     return () => { if (t) clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   const when = lost ? `Lasted until ${quarterLabel(s.qi)}` : 'Survived all 18 quarters', job = CLASSES.find((c) => c.id === s.classId)!.name;
   const biggest = [...s.decisions].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))[0], line = life.moments[0] ?? (biggest ? `${biggest.title}: ${biggest.label}` : 'Nothing anybody can prove.');
   const [pic, setPic] = useState(false);
-  const text = `Survive the AI Age\n${life.name}\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}\n${line}${gameAddress() ? `\nhttps://${gameAddress()}` : ''}`;
+  const text = `Survive the AI Age\n${life.name} · Score ${scored.total}/1000 (${scored.grade})\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}\n${line}${gameAddress() ? `\nhttps://${gameAddress()}` : ''}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied('yes'); sfx.good(); } catch { setCopied('no'); } };
   const turning = s.decisions.filter((d) => d.weight).sort((a, b) => b.weight! - a.weight!).slice(0, 5).sort((a, b) => a.qi - b.qi);
   const item = 'border-t border-(--field-2) py-3 text-pretty';
-  const hasBadges = isNew?.ending || isNew?.title || (s.botsCaught ?? 0) >= 2;
+  const effectiveRunId = runId ?? `ending_${s.classId}_${s.endingId}_${s.qi}`;
+
+  const submitScore = async () => {
+    if (posting) return;
+    setPosting(true);
+    try {
+      const cleanName = (handle || playerName || 'Anonymous').trim().slice(0, 20) || 'Anonymous';
+      const entry = runToLeaderboardEntry({
+        id: effectiveRunId,
+        date: new Date().toISOString(),
+        classId: s.classId!,
+        endingId: s.endingId!,
+        endingTitle: e.title,
+        lifeName: life.name,
+        survived: !lost,
+        quarters: Math.min(18, s.qi + 1),
+        score: scored.total,
+        grade: scored.grade,
+        worth: Math.round(worth),
+        sanity: Math.round(s.stats.sanity),
+        authenticity: Math.round(s.stats.authenticity),
+        guests: guests.length,
+        botsCaught: s.botsCaught ?? 0,
+        route: s.route,
+      }, cleanName);
+      const res = await leaderboard.submit(entry);
+      sfx.win();
+      setPostedInfo({ handle: res.entry.playerName, rank: res.rank, total: res.total });
+      onSubmitted(effectiveRunId, res.entry.playerName);
+    } finally {
+      setPosting(false);
+    }
+  };
+
   return (
     <div className="min-h-dvh overflow-x-clip bg-[color-mix(in_srgb,var(--panel)_90%,transparent)]">
       <div className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-16 md:px-8 md:pt-20">
@@ -75,13 +128,14 @@ function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: Retu
             </div>
           </article>
           <div>
-            {hasBadges && (
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                {isNew?.ending && <span className="rounded-full bg-(--glow) px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-(--on-glow)">New ending!</span>}
-                {isNew?.title && <span className="rounded-full bg-[#8fd46a] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#12181b]">New title!</span>}
-                {(s.botsCaught ?? 0) >= 2 && <span className="rounded-full bg-[#62d9f0] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#081519]">Bot hunter ({s.botsCaught})</span>}
-              </div>
-            )}
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="num rounded-full bg-[#ffd447] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#17110a]">
+                Score {scored.total} · {scored.grade}
+              </span>
+              {isNew?.ending && <span className="rounded-full bg-(--glow) px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-(--on-glow)">New ending!</span>}
+              {isNew?.title && <span className="rounded-full bg-[#8fd46a] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#12181b]">New title!</span>}
+              {(s.botsCaught ?? 0) >= 2 && <span className="rounded-full bg-[#62d9f0] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#081519]">Bot hunter ({s.botsCaught})</span>}
+            </div>
             <h2 className="text-[30px] text-(--glow)">{e.title}</h2>
             <p className="mt-4 text-pretty text-[20px] leading-[1.45]">{e.text}</p>
             <p className="mt-3 text-pretty text-[20px] leading-[1.45]">{e.epilogue}</p>
@@ -89,9 +143,47 @@ function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: Retu
             <div className="mt-6 flex flex-wrap gap-3">
               <button className="btn btn-main px-8 text-[20px]" onClick={() => setPic(true)}>Get the picture</button>
               <button className="btn" onClick={onAgain}>Live another life</button>
-              <button className="btn" onClick={onCodex}>Lives lived</button>
+              <button className="btn" onClick={() => onCodex('history')}>Lives lived</button>
               <button className="btn" onClick={copy}>{copied === 'yes' ? 'Copied' : 'Copy as text'}</button>
             </div>
+
+            <div className="mt-5 rounded-[12px] border border-[#ffffff1c] bg-(--field) p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[14px] font-extrabold uppercase tracking-wider text-(--glow)">Post to Leaderboard</p>
+                <span className="num text-[12px] font-semibold text-(--soft)">
+                  {scored.breakdown.survival} surv · {scored.breakdown.mind} mind · {scored.breakdown.humanity} hum · {scored.breakdown.wealth} wealth · {scored.breakdown.bonds} bonds
+                </span>
+              </div>
+              {postedInfo || submitted ? (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-[15px] font-semibold text-[#8fd46a]">
+                    {postedInfo
+                      ? `Posted as ${postedInfo.handle} — Ranked #${postedInfo.rank} of ${postedInfo.total}`
+                      : `Posted to leaderboard as ${playerName || 'Anonymous'}`}
+                  </p>
+                  <button className="btn btn-main !min-h-[40px] !px-4 text-[15px]" onClick={() => onCodex('leaderboard')}>
+                    View Leaderboard
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input
+                    type="text"
+                    maxLength={20}
+                    value={handle}
+                    onChange={(ev) => setHandle(ev.target.value)}
+                    onKeyDown={(ev) => { if (ev.key === 'Enter') void submitScore(); }}
+                    placeholder="Your name or @handle"
+                    aria-label="Your name or handle for the leaderboard"
+                    className="min-h-[44px] flex-1 basis-[180px] rounded-[8px] border border-[#ffffff26] bg-[#0b1115] px-3 text-[16px] font-semibold text-(--ink) outline-none focus:border-(--glow)"
+                  />
+                  <button className="btn btn-main !min-h-[44px] px-5 text-[16px]" disabled={posting} onClick={() => void submitScore()}>
+                    Post score
+                  </button>
+                </div>
+              )}
+            </div>
+
             {pic && (
               <Picture
                 shot={{

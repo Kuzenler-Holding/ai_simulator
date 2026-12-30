@@ -4,7 +4,7 @@ import { AdBanner } from './components/AdBanner';
 import { Aftermath } from './components/Aftermath';
 import { Brief } from './components/Brief';
 import { ClassSelect } from './components/ClassSelect';
-import { CodexDrawer } from './components/Codex';
+import { CodexDrawer, type CodexTab } from './components/Codex';
 import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
 import { EndingScreen } from './components/EndingScreen';
@@ -35,14 +35,16 @@ import type { CharacterClassId, StatKey } from './types/game';
 const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa', 'uncle', 'professor', 'cat', 'barber']);
 
 export function App() {
-  const { game: s, codex, lastRunNew, muted, music, fx, voices, briefed, streamerMode, pollTimer, start, act: run, restart, set } = useGame();
+  const { game: s, codex, lastRunNew, lastRunId, playerName, muted, music, fx, voices, briefed, streamerMode, pollTimer, start, act: run, markRunSubmitted, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
   const [brief, setBrief] = useState<CharacterClassId | 'again' | null>(null);
   const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | 'codex' | null>(null);
+  const [codexTab, setCodexTab] = useState<CodexTab>('leaderboard');
   // What this visit has already been shown. A reload simply plays the last title card again.
   const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false), [billed, setBilled] = useState(-1);
   const [beat, setBeat] = useState<'hold' | 'good' | 'bad'>('hold');
   const close = useCallback(() => setPanel(null), []);
+  const openCodex = useCallback((tab: CodexTab = 'leaderboard') => { setCodexTab(tab); setPanel('codex'); }, []);
 
   const slate = s.phase === 'QUARTER_INTRO' && slated !== s.qi;
   const event = s.phase === 'EVENT_DECK' ? eventById(s.deck[s.deckPos]) : null;
@@ -90,6 +92,11 @@ export function App() {
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
   const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
 
+  const activeRun = (s.phase === 'ENDING' || s.phase === 'GAME_OVER')
+    ? (codex.history?.find((r) => r.id === lastRunId)
+      ?? (codex.history?.[0]?.endingId === s.endingId && codex.history?.[0]?.classId === s.classId ? codex.history[0] : undefined))
+    : undefined;
+
   const corner = <Corner bare={s.phase === 'CLASS_SELECT'} feed={s.phase === 'QUARTER_INTRO'} who={s.classId} muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
   const drawers = (
     <>
@@ -104,7 +111,7 @@ export function App() {
           <p className="mt-6 font-semibold">Too much of one thing is trouble too.</p>
         </Drawer>
       )}
-      {panel === 'codex' && <CodexDrawer codex={codex} onClose={close} />}
+      {panel === 'codex' && <CodexDrawer codex={codex} playerName={playerName} initialTab={codexTab} onSubmitted={markRunSubmitted} onClose={close} />}
       {panel === 'menu' && (
         <Menu
           s={s}
@@ -115,15 +122,15 @@ export function App() {
           pollTimer={pollTimer}
           set={set}
           onClose={close}
-          onCodex={() => setPanel('codex')}
+          onCodex={() => openCodex('leaderboard')}
           onHelp={() => { setPanel(null); setBrief(s.classId ?? 'again'); }}
           onAgain={again}
         />
       )}
     </>
   );
-  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={() => setPanel('codex')} onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
-    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} onCodex={() => setPanel('codex')} onAgain={again} /> : null;
+  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={openCodex} onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
+    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} playerName={playerName} runId={activeRun?.id} submitted={activeRun?.submitted} onSubmitted={markRunSubmitted} onCodex={openCodex} onAgain={again} /> : null;
   if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
 
   const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
