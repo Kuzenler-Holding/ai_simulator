@@ -237,7 +237,7 @@ export const ECHO_EVENTS: GameEvent[] = [
       ch('G', 'Announce that Render is on sabbatical', fx(0, -4, -11, 0, 10), 'It was reshared 9,000 times. "We should all be more like Render." HR has asked for the policy.'),
       ch('B', 'Generate Render for Family Day', fx(0, -6, -13, 8, 7), 'She appeared on the big screen with five legs. "She\'s leaping," you said.'),
       ch('O', 'Say she passed away', fx(0, -7, -9, 0, -4), 'There was a minute\'s silence. HR sent flowers and a lint roller. You feel you owe someone a cat.'),
-    ], echo('fake_cat', 5)),
+    ], echo('fake_cat', 5, { excludedFlag: 'laid_off' })),
   ev('e_guru2', 0, 1, 'Echo', 'The Friends of the Deep Breath',
     'The students you refunded still meet online. They\'ve pooled their skills, which turned out to be real. They need a tie-breaking vote on a business name. The options are "Exhale" and "Exhale Ltd."', [
       ch('H', 'Vote, and join them for the launch', fx(700, 6, 9, 3, 5), 'Exhale Ltd. won by one vote. They gave you a mug that says "50 Secret Friends." 34 of them are the same joke.'),

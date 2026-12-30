@@ -45,6 +45,7 @@ export function playCasual(cls: CharacterClassId, persona: Persona, seed: number
       const d = dice();
       const id = s.pendingMinigame!;
       E.finishMinigame(s, id, id === 'vibe_fix' ? (d < 0.3 ? { cash: 700 } : d < 0.7 ? { cash: 200, authenticity: -3 } : { authenticity: -10, sanity: -4 })
+        : id === 'ram_haggle' ? (d < 0.35 ? { cash: 550, hype: 3 } : d < 0.75 ? { cash: 260 } : { cash: 90, sanity: -3 })
         : d < 0.2 ? { authenticity: 12, cash: 250 } : d < 0.75 ? { authenticity: 4 } : { authenticity: -7, sanity: -6 }, 'casual');
     } else { if (s.phase === 'QUARTER_SUMMARY') watch?.(s); E.advance(s); }
   }

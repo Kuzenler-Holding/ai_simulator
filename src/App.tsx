@@ -4,6 +4,7 @@ import { AdBanner } from './components/AdBanner';
 import { Aftermath } from './components/Aftermath';
 import { Brief } from './components/Brief';
 import { ClassSelect } from './components/ClassSelect';
+import { CodexDrawer } from './components/Codex';
 import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
 import { EndingScreen } from './components/EndingScreen';
@@ -27,17 +28,17 @@ import { foley } from './lib/foley';
 import { roomUrl } from './lib/art';
 import type { Shot as Score } from './lib/music';
 import * as E from './store/engine';
-import { useGame } from './store/gameStore';
+import { useGame, type StartOpts } from './store/gameStore';
 import type { CharacterClassId, StatKey } from './types/game';
 
 /** Nobody advertises over your mother */
 const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa', 'uncle', 'professor', 'cat', 'barber']);
 
 export function App() {
-  const { game: s, muted, music, fx, briefed, start, act: run, restart, set } = useGame();
+  const { game: s, codex, lastRunNew, muted, music, fx, briefed, streamerMode, pollTimer, start, act: run, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
-  const [brief, setBrief] = useState<CharacterClassId | 'again' | null>(null);
-  const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | null>(null);
+  const [brief, setBrief] = useState<{ who: CharacterClassId; opts: StartOpts } | 'again' | null>(null);
+  const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | 'codex' | null>(null);
   // What this visit has already been shown. A reload simply plays the last title card again.
   const [slated, setSlated] = useState(-1), [flashed, setFlashed] = useState(''), [told, setTold] = useState(false), [billed, setBilled] = useState(-1);
   const [beat, setBeat] = useState<'hold' | 'good' | 'bad'>('hold');
@@ -89,7 +90,7 @@ export function App() {
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
   const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
 
-  const corner = <Corner bare={s.phase === 'CLASS_SELECT'} muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
+  const corner = <Corner bare={s.phase === 'CLASS_SELECT'} feed={s.phase === 'QUARTER_INTRO'} who={s.classId} muted={muted} onToggleSound={() => set({ muted: !muted })} onMenu={() => setPanel('menu')} />;
   const drawers = (
     <>
       {panel === 'feed' && (
@@ -103,13 +104,25 @@ export function App() {
           <p className="mt-6 font-semibold">Too much of one thing is trouble too.</p>
         </Drawer>
       )}
+      {panel === 'codex' && <CodexDrawer codex={codex} onClose={close} />}
       {panel === 'menu' && (
-        <Menu s={s} music={music} fx={fx} set={set} onClose={close} onHelp={() => { setPanel(null); setBrief(s.classId ?? 'again'); }} onAgain={again} />
+        <Menu
+          s={s}
+          music={music}
+          fx={fx}
+          streamerMode={streamerMode}
+          pollTimer={pollTimer}
+          set={set}
+          onClose={close}
+          onCodex={() => setPanel('codex')}
+          onHelp={() => { setPanel(null); setBrief(s.classId ? { who: s.classId, opts: { mode: s.mode, twist: s.marketTwist } } : 'again'); }}
+          onAgain={again}
+        />
       )}
     </>
   );
-  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
-    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} onAgain={again} /> : null;
+  const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief.who, brief.opts); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={() => setPanel('codex')} onPick={(id, opts) => { sfx.slam(); if (briefed) start(id, opts); else setBrief({ who: id, opts }); }} />
+    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} onCodex={() => setPanel('codex')} onAgain={again} /> : null;
   if (outside) return <><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</>;
 
   const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
@@ -118,25 +131,26 @@ export function App() {
   const spot = sceneOf(s), away = !!event && !via && ((spot.place !== 'home' && spot.place !== 'office') || (!!spot.moment));
   // Until the footsteps, the counter does not know about the money either
   const shown = s.rescue?.kind === 'cash' && !s.rescue.shown ? { ...s.stats, cash: s.stats.cash - s.rescue.amount } : s.stats;
-  const meters = <Meters qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} onBars={() => setPanel('bars')} />;
+  const meters = <Meters s={s} qi={s.qi} life={[jobOf(s), selfOf(s)].filter(Boolean).join(' · ')} stats={shown} muted={muted} onToggleSound={() => set({ muted: !muted })} onFeed={() => setPanel('feed')} onMenu={() => setPanel('menu')} onBars={() => setPanel('bars')} />;
   const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
   const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
   const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage s={s} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} reading={s.phase === 'QUARTER_INTRO'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
+      <Stage s={s} fallout={after} screen={`${s.phase}${s.qi}.${s.deckPos}${slate}${after}${flash}${rescue}`} look={leanAt < 0 ? 0 : leanAt / 3 - 0.5} layout={over ? 'over' : 'split'} pov={away ? undefined : event && !via ? 'far' : 'near'} typing={!!choice || s.phase === 'ACTION_MARKET'} reading={s.phase === 'QUARTER_INTRO'} shot={s.phase === 'QUARTER_INTRO' ? 'feed' : after ? 'close' : event ? (choice ? 'lean' : 'talk') : 'work'}
         hud={over ? undefined : meters}
         visitor={event && who && !flash && !via && !after && <div key={event.id} className="visitor" data-moment={event.id in MOMENT} style={{ animation: `enter .55s cubic-bezier(.2,.9,.2,1) ${MOMENT[event.id] ? '1.9s' : '0s'} backwards` }}><Actor who={portraitOn(event, s.classId)} mood={faceOf(event, isGuest(event) ? 0 : E.trust(s, who))} lean={!!choice} className="h-full" /></div>}>
         {s.phase === 'QUARTER_INTRO' && !slate && <Feed key={s.qi} s={s} paused={!!panel} act={run} onNext={next} />}
         {event && who && !s.resolved && (
           <DecisionCard me={s.classId} key={event.id} sat={!away} via={via} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
+            streamerMode={streamerMode} pollTimer={pollTimer}
             tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Be yourself.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
             locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
         )}
         {s.phase === 'ACTION_MARKET' && <HustleMarket s={s} act={act} onDone={() => act(E.endActions, 'commit')} />}
-        {s.phase === 'MINIGAME' && <MiniGameModal id={s.pendingMinigame!} cash={s.stats.cash} onFinish={(reward, result) => run((g) => E.finishMinigame(g, g.pendingMinigame!, reward, result))} />}
+        {s.phase === 'MINIGAME' && <MiniGameModal id={s.pendingMinigame!} cash={s.stats.cash} rngSeed={(s.rng ^ ((s.qi + 1) * 97)) | 0} onFinish={(reward, result) => run((g) => E.finishMinigame(g, g.pendingMinigame!, reward, result))} />}
         {s.phase === 'QUARTER_SUMMARY' && <QuarterSummary s={s} paused={rescue || !!panel} onNext={() => { if (s.rescue && !s.rescue.shown) setBilled(s.qi); else next(); }} />}
       </Stage>
 

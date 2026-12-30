@@ -45,7 +45,27 @@ export function Visit({ s, people, onAsk, onClose }: { s: GameState; people: Cas
       ) : (
         <div className="book">
           <h2>Who do you call?</h2>
-          <ul>{people.slice(0, 8).map((id, i) => <li key={id} style={{ animationDelay: `${i * 45}ms` }}><button onPointerEnter={(e) => e.pointerType === 'mouse' && sfx.lean()} onClick={() => ask(id)}><span><Portrait id={id} /></span>{nameOf(id)}</button></li>)}</ul>
+          <ul>{people.slice(0, 8).map((id, i) => {
+            const t = E.trust(s, id);
+            const badge = t >= E.TUNING.bond.rescue ? 'Rescue ready' : t > 0 ? `Trust +${t}` : t < 0 ? `Cold ${t}` : 'Neutral';
+            const style = t >= E.TUNING.bond.rescue
+              ? { background: '#ffd447', color: '#17110a' }
+              : t > 0
+                ? { background: '#8fd46a', color: '#12181b' }
+                : t < 0
+                  ? { background: '#ff6a4d', color: '#1a0c07' }
+                  : { background: '#ffffff24', color: '#f4f5f1' };
+            return (
+              <li key={id} style={{ animationDelay: `${i * 45}ms` }}>
+                <button onPointerEnter={(e) => e.pointerType === 'mouse' && sfx.lean()} onClick={() => ask(id)}>
+                  <span className="relative"><Portrait id={id} />
+                    <em className="num absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold not-italic shadow" style={style}>{badge}</em>
+                  </span>
+                  {nameOf(id)}
+                </button>
+              </li>
+            );
+          })}</ul>
           <button className="btn" onClick={onClose}>Nobody, actually</button>
         </div>
       )}

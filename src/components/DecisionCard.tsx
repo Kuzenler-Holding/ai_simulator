@@ -38,15 +38,45 @@ interface Props {
   locks: Record<string, string | null>;
   /** False while a flashback is still on screen */
   live: boolean;
+  /** Larger keycaps, Copy Poll button, and optional chat countdown */
+  streamerMode?: boolean;
+  pollTimer?: boolean;
   onLean(choiceId: string | null): void;
   onChoose(choiceId: string): void;
 }
 
 /** Someone turns up with a problem, at your door or on your screen. Four ways to deal with it. */
-export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust, because, last, stake, news, tip, locks, live, onLean, onChoose }: Props) {
+export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust, because, last, stake, news, tip, locks, live, streamerMode = false, pollTimer = true, onLean, onChoose }: Props) {
   const { choices } = event;
   const [at, setAt] = useState(-1), [picked, setPicked] = useState<string | null>(null);
+  const [pollCopied, setPollCopied] = useState(false);
+  const [pollLeft, setPollLeft] = useState(30);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (!streamerMode || !pollTimer || !live || picked) return;
+    setPollLeft(30);
+    const start = performance.now();
+    const id = window.setInterval(() => {
+      const rem = Math.max(0, 30 - (performance.now() - start) / 1000);
+      setPollLeft(rem);
+      if (rem === 0) clearInterval(id);
+    }, 200);
+    return () => clearInterval(id);
+  }, [event.id, streamerMode, pollTimer, live, picked]);
+
+  const copyPoll = async () => {
+    const lines = choices.map((c, i) => `${i + 1}) ${c.label}${locks[c.id] ? ' [locked]' : ''}`).join('\n');
+    const txt = `${event.title}\n${lines}`;
+    try {
+      await navigator.clipboard.writeText(txt);
+      setPollCopied(true);
+      sfx.good();
+      setTimeout(() => setPollCopied(false), 1800);
+    } catch {
+      sfx.error();
+    }
+  };
 
   const point = useCallback((i: number) => { setAt(i); onLean(i < 0 ? null : choices[i].id); }, [choices, onLean]);
   // The answer you gave stays, the others go. Only then does the picture cut.
@@ -104,7 +134,31 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
       </div>
       <div className={`min-h-3 flex-1 md:max-h-9 md:min-h-5 ${sat && !via ? 'md:hidden' : ''}`} />
       <div className="replies" data-app={app}>
-      <p className="ask"><b>{way.ask}</b>{stake && <span>Your answer here will come up again.</span>}</p>
+      <p className="ask">
+        <span className="flex flex-wrap items-center gap-2">
+          <b>{way.ask}</b>
+          {streamerMode && (
+            <button
+              type="button"
+              onClick={copyPoll}
+              className="rounded-full bg-(--field-2) px-2.5 py-0.5 text-[12px] font-bold text-(--ink) hover:bg-(--glow) hover:text-(--on-glow)"
+            >
+              {pollCopied ? 'Poll copied!' : 'Copy poll'}
+            </button>
+          )}
+        </span>
+        <span className="flex items-center gap-2">
+          {streamerMode && pollTimer && (
+            <span className="num text-[12px] font-bold text-(--glow)">{pollLeft > 0 ? `Chat poll ${Math.ceil(pollLeft)}s` : 'Time!'}</span>
+          )}
+          {stake && <span>Your answer here will come up again.</span>}
+        </span>
+      </p>
+      {streamerMode && pollTimer && (
+        <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-(--field-2)" aria-hidden="true">
+          <div className="h-full bg-(--glow) transition-[width] duration-200" style={{ width: `${(pollLeft / 30) * 100}%` }} />
+        </div>
+      )}
       <ol>
         {choices.map((c, i) => {
           const lock = locks[c.id], note = lock ?? c.subtext;
@@ -116,6 +170,12 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
               <button ref={(el) => { buttons.current[i] = el; }} aria-disabled={!!lock || undefined} aria-keyshortcuts={`${i + 1}`} style={{ animationDelay: `${260 + i * 75}ms` }} data-picked={picked === c.id || undefined}
                 onClick={() => pick(i)} onFocus={() => point(i)} onBlur={() => point(-1)} onPointerEnter={(e) => e.pointerType === 'mouse' && point(i)} onPointerLeave={(e) => e.pointerType === 'mouse' && point(-1)}
                 className={`answer btn ${lock ? 'locked' : ''}`}>
+                <span
+                  aria-hidden="true"
+                  className={`num grid shrink-0 place-items-center rounded-[5px] font-bold transition-colors ${streamerMode ? 'size-7 bg-(--glow) text-[14px] text-(--on-glow)' : 'hidden md:grid size-6 bg-[#0001] text-[12px] text-(--soft) ring-1 ring-inset ring-current/25'}`}
+                >
+                  {i + 1}
+                </span>
                 {app === 'note' ? <span className="box" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="4"><path d="M4 13l6 6L21 4" /></svg></span> : way.icon && <svg className="shrink-0 opacity-70" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d={way.icon} /></svg>}
                 <span className="flex-1"><span className={lock ? 'line-through' : ''}>{c.label}</span>{note && <span className="sub block text-[15px] font-[450] leading-snug text-(--soft) md:text-[16px]">{note}</span>}</span>
                 {!lock && price >= 100 && <span className="num shrink-0 text-[17px] font-bold text-(--soft)" aria-label={`Costs ${money(price)}`}>{money(price)}</span>}

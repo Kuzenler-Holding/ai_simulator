@@ -5,13 +5,13 @@ import { AWAITED, buzzOf, eventById, EVENTS, suits } from '../data/events';
 import { repliesTo } from '../data/replies';
 import { barCard } from '../data/eventsBars';
 import { HUSTLES, hustleById } from '../data/hustles';
-import { LAST_QI, MARKET, quarterIndex } from '../data/market';
+import { dailyDateKey, LAST_QI, marketAt, quarterIndex, seedFromString, WHATIF_TWISTS } from '../data/market';
 import { LIKES } from '../data/people';
 import { lifeNow, lifeStep, SAME_PERSON } from '../data/path';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { FEED } from '../data/socialFeed';
 import type {
-  ActiveHustle, CharacterClassId, EventChoice, GameEvent, GameState, Hustle, MiniGameId, QuarterSummary, RouteId, SocialPost, StatDelta, StatKey, SubTier,
+  ActiveHustle, CharacterClassId, EventChoice, GameEvent, GameMode, GameState, Hustle, MarketTwistId, MiniGameId, QuarterSummary, RouteId, SocialPost, StatDelta, StatKey, SubTier,
 } from '../types/game';
 
 /**
@@ -29,7 +29,7 @@ export const TUNING = {
   loanMax: 3000,
   loanInterest: 0.1,
   fireSale: 0.85,
-  baseSanityDrain: [2, 3, 3, 4, 4, 3], // 2022 .. 2027
+  baseSanityDrain: [2, 2, 3, 3, 3, 2], // 2022 .. 2027
   exposedAt: 20,
   /** What a new account may put into one stock per quarter, and how many cards fit in the room */
   nvdaPerQuarter: 1000,
@@ -37,13 +37,13 @@ export const TUNING = {
   /** Life gets more expensive once there is money: share of everything above the threshold, per quarter */
   lifestyle: { above: 5000, rate: 0.1 },
   /** Every January the rent goes up for good, and last year's side income is taxed */
-  rentStep: { white_collar: 320, student: 280, neet: 260, bro: 290, artist: 310, retiree: 250 },
+  rentStep: { white_collar: 340, student: 310, neet: 280, bro: 300, artist: 320, retiree: 300 },
   taxRate: 0.2,
   hustleIncome: 0.8,
-  hustleDrain: 0.65,
+  hustleDrain: 0.5,
   /** Card effects are written as jokes first; these keep big paydays and bad moods in proportion */
   cardCash: { above: 300, share: 0.55 },
-  cardStress: 0.9,
+  cardStress: 0.78,
   /** The last points are the hardest: above this, gains in a stat shrink towards zero at 100 */
   softTop: 50,
   /**
@@ -61,7 +61,7 @@ export const TUNING = {
   routeWork: 0.25,
   routeMemory: 0.9,
   /** Trust: who counts as a friend, who gets up at night for you, and what they can do */
-  bond: { guest: 2, rescue: 3, max: 5, /** In the first year Dad comes up, trust or no trust */ mercyUntil: 4, sanityBack: 28, guestSanity: 1, guestMax: 3 },
+  bond: { guest: 2, rescue: 3, max: 5, /** In the first year Dad (or June) comes up, trust or no trust */ mercyUntil: 4, sanityBack: 28, guestSanity: 1, guestMax: 3 },
   /** Having somebody over, once a quarter */
   visit: { trust: 1, sanity: 6 },
   /** The feed: one repost, one accusation, one saved tip per quarter */
@@ -71,6 +71,7 @@ export const TUNING = {
 export function initialState(): GameState {
   return {
     phase: 'CLASS_SELECT', classId: null, qi: 0,
+    mode: 'classic', marketTwist: 'historic', marketSeed: 1, botsCaught: 0, botStreak: 0,
     stats: { cash: 0, sanity: 70, authenticity: 60, aiSkill: 20, hype: 20 },
     flags: [], origins: {}, routePoints: { builder: 0, hustler: 0, human: 0, trader: 0, offline: 0 }, pull: { builder: 0, hustler: 0, human: 0, trader: 0, offline: 0 }, yearEarned: 0, route: null, trail: [], deck: [], deckPos: 0, resolved: null, seen: [],
     nvdaShares: 0, nvdaBasis: 0, gpus: 0, gpuBasis: 0, gpusSold: 0, gpuProfit: 0, stockProfit: 0,
@@ -78,6 +79,18 @@ export function initialState(): GameState {
     earnedThisQuarter: 0, actions: {}, pendingMinigame: null, minigameResults: {}, summary: null,
     bonds: {}, feedUse: {}, rescue: null,
     feed: [], history: [], decisions: [], scandals: 0, endingId: null, rng: 1,
+  };
+}
+
+/** Pure deterministic RNG helper for mini-games and seeded previews. */
+export function makeRng(seed: number): () => number {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
@@ -90,13 +103,13 @@ export function rand(s: GameState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-export const market = (s: GameState) => MARKET[s.qi];
+export const market = (s: GameState) => marketAt(s.qi, s.marketTwist ?? 'historic', s.marketSeed ?? 1);
 export const hasFlag = (s: GameState, f: string) => s.flags.includes(f);
 const addFlag = (s: GameState, f: string) => { if (!hasFlag(s, f)) s.flags.push(f); };
 /** Systems arrive one at a time so the first quarters stay simple. */
 export const unlocked = { nvda: (qi: number) => qi >= 1, loan: (qi: number) => qi >= 1, gpu: (qi: number) => qi >= 3 };
-export const gpuSellPrice = (s: GameState) => Math.round(market(s).gpuPrice * (1 - TUNING.gpuSpread) * (market(s).gpuPremium ?? 1));
-export const gpuBuyPrice = (s: GameState) => market(s).gpuPrice;
+export const gpuBuyPrice = (s: GameState) => Math.round(market(s).gpuPrice * (market(s).gpuPremium ?? 1));
+export const gpuSellPrice = (s: GameState) => Math.round(gpuBuyPrice(s) * (1 - TUNING.gpuSpread));
 export const portfolioValue = (s: GameState) => s.nvdaShares * market(s).nvdaPrice;
 export const netWorth = (s: GameState) => s.stats.cash + portfolioValue(s) + s.gpus * gpuSellPrice(s) - s.debt;
 
@@ -126,15 +139,31 @@ export function shown(s: GameState, d: StatDelta): StatDelta {
 }
 
 // ------------------------------------------------------------------ setup
-export function startGame(classId: CharacterClassId, seed: number): GameState {
+export function startGame(classId: CharacterClassId, seed: number, opts?: { mode?: GameMode; twist?: MarketTwistId; dailyKey?: string }): GameState {
   const c = classById(classId);
   const s = initialState();
+  const mode: GameMode = opts?.mode ?? 'classic';
+  s.mode = mode;
+  if (mode === 'daily') {
+    const dk = opts?.dailyKey ?? dailyDateKey();
+    s.dailyKey = dk;
+    s.marketSeed = seedFromString(dk);
+    s.marketTwist = WHATIF_TWISTS[seedFromString(`${dk}:twist`) % WHATIF_TWISTS.length];
+    s.rng = seedFromString(`${dk}:${classId}`);
+  } else if (mode === 'whatif') {
+    s.marketSeed = seed | 0;
+    s.marketTwist = opts?.twist ?? WHATIF_TWISTS[Math.abs(seed | 0) % WHATIF_TWISTS.length];
+    s.rng = seed | 0;
+  } else {
+    s.marketSeed = 1;
+    s.marketTwist = 'historic';
+    s.rng = seed | 0;
+  }
   s.classId = classId;
   s.stats = { ...c.start };
   s.salary = c.salary;
   if (classId === 'bro') s.debt = 1500;
   s.radar = classId === 'white_collar' ? 15 : 0;
-  s.rng = seed | 0;
   beginQuarter(s);
   return s;
 }
@@ -167,7 +196,7 @@ export function barKnock(s: GameState): string | null {
   const t = TUNING.ends;
   if (s.qi < t.from || s.qi >= LAST_QI || s.qi - (s.barAt ?? -99) < t.gap || s.rescue?.qi === s.qi - 1) return null;
   const KEYS = ['sanity', 'authenticity', 'hype', 'aiSkill'] as const;
-  const calls = [...KEYS.filter((k) => s.stats[k] <= t.call[k][0]).map((k) => barCard(k, 'low')), ...KEYS.filter((k) => s.stats[k] >= t.call[k][1]).map((k) => barCard(k, 'high'))];
+  const calls = [...KEYS.filter((k) => s.stats[k] <= t.call[k][0]).map((k) => barCard(k, 'low', s.classId!)), ...KEYS.filter((k) => s.stats[k] >= t.call[k][1]).map((k) => barCard(k, 'high', s.classId!))];
   return calls.find((id) => !s.seen.includes(id) && suits(id, s.classId!)) ?? null;
 }
 
@@ -251,7 +280,8 @@ function tryRescue(s: GameState, kind: 'cash' | 'sanity'): boolean {
   // A child's savings only go so far
   const who = guests(s).find((id) => trust(s, id) >= TUNING.bond.rescue && id !== 'cat' && (id !== 'kid' || kind === 'sanity' || amount <= 300));
   if (s.rescue) return false;
-  const helper = who ?? (s.qi < TUNING.bond.mercyUntil ? 'dad' : null);
+  const mercy: CastId = s.classId === 'retiree' ? 'granny' : 'dad';
+  const helper = who ?? (s.qi < TUNING.bond.mercyUntil ? mercy : null);
   if (!helper) return false;
   s.stats[kind] = kind === 'cash' ? s.stats.cash + amount : amount;
   // Whoever pays the rent also makes you lie down
@@ -280,6 +310,12 @@ export function callBot(s: GameState, i: number) {
   if (s.feedUse.bot) return;
   const right = !!FEED[s.qi][i]?.bot, f = TUNING.feed;
   s.feedUse.bot = { i, right };
+  if (right) {
+    s.botsCaught = (s.botsCaught ?? 0) + 1;
+    s.botStreak = (s.botStreak ?? 0) + 1;
+  } else {
+    s.botStreak = 0;
+  }
   applyDelta(s, right ? { authenticity: f.rightAuth, hype: f.rightHype } : { hype: f.wrongHype });
 }
 export function saveTip(s: GameState, i: number) { s.feedUse.tip = s.feedUse.tip === i ? undefined : i; }
@@ -565,6 +601,9 @@ export const expensesNow = (s: GameState) => {
 export const lifestyle = (s: GameState) => Math.round(Math.max(0, netWorth(s) - TUNING.lifestyle.above) * TUNING.lifestyle.rate);
 /** What January will take, so far. The salary is taxed before you see it. */
 export const taxNextJanuary = (s: GameState) => Math.round(s.yearEarned * TUNING.taxRate);
+export const loanInterestNow = (s: GameState) => s.debt > 0 ? Math.round(s.debt * TUNING.loanInterest * (s.route === 'trader' ? 0.5 : 1)) : 0;
+export const projectedBills = (s: GameState) =>
+  expensesNow(s) + lifestyle(s) + s.sub * 3 + loanInterestNow(s) + (market(s).quarter === 1 && s.yearEarned > 0 ? taxNextJanuary(s) : 0);
 /** The bro lives off being looked at, the artist off work that a machine does a little more of every quarter. */
 export const salaryNow = (s: GameState) => {
   if (!s.salary || hasFlag(s, 'junior_job')) return Math.round(s.salary * 1.02 ** s.qi);
@@ -573,6 +612,7 @@ export const salaryNow = (s: GameState) => {
   return Math.round(s.salary * 1.02 ** s.qi);
 };
 const SALARY_NAME: Partial<Record<CharacterClassId, string>> = { student: 'Family money', bro: 'Followers who pay', artist: 'Commissions', retiree: 'Your pension' };
+export const salaryLabel = (s: GameState) => (!hasFlag(s, 'junior_job') && SALARY_NAME[s.classId!]) || 'Salary';
 export const gpuRent = (s: GameState) => Math.round(s.gpus * (hasFlag(s, 'local_llm_nerd') ? 150 : 115));
 export const gpuPower = (s: GameState) => s.gpus * (s.classId === 'neet' ? 65 : 55);
 
@@ -580,6 +620,7 @@ export const gpuPower = (s: GameState) => s.gpus * (s.classId === 'neet' ? 65 : 
 export function endActions(s: GameState) {
   if (s.qi === 3) s.pendingMinigame = 'detector';
   if (s.qi === 11) s.pendingMinigame = 'real_or_slop';
+  if (s.qi === 12) s.pendingMinigame = 'ram_haggle';
   if (s.qi === 14 && s.hustles.some((h) => h.id === 'vibe_saas')) s.pendingMinigame = 'vibe_fix';
   if (s.pendingMinigame) s.phase = 'MINIGAME';
   else settleQuarter(s);
@@ -604,7 +645,7 @@ export function settleQuarter(s: GameState) {
 
   if (s.salary > 0) {
     const pay = salaryNow(s);
-    line((!hasFlag(s, 'junior_job') && SALARY_NAME[s.classId!]) || 'Salary', pay, s.classId === 'bro' && s.stats.hype < 25 ? 'Hardly anybody is looking' : s.classId === 'artist' && s.qi >= 6 ? 'They have found something faster' : undefined);
+    line(salaryLabel(s), pay, s.classId === 'bro' && s.stats.hype < 25 ? 'Hardly anybody is looking' : s.classId === 'artist' && s.qi >= 6 ? 'They have found something faster' : undefined);
   }
   if (hasFlag(s, 'exposed') && s.stats.authenticity < TUNING.exposedAt && s.route !== 'hustler') sum.lines.push({ label: 'Your reputation', note: 'Side hustles earn 35% less until authenticity is back above 20', tone: 'bad' });
 
@@ -623,7 +664,8 @@ export function settleQuarter(s: GameState) {
     a.earned += net;
     a.lastNet = net;
     s.earnedThisQuarter += Math.max(0, net);
-    slopDrain += h.sanityDrainPerQuarter * TUNING.hustleDrain * (ran ? 1 : 0.4);
+    const drainMult = s.route === 'builder' && h.kind === 'tech' ? 0.55 : s.route === 'hustler' && h.kind === 'content' ? 0.65 : 1;
+    slopDrain += h.sanityDrainPerQuarter * TUNING.hustleDrain * drainMult * (ran ? 1 : 0.4);
     if (ran) s.pull[h.kind === 'tech' ? 'builder' : h.kind === 'content' ? 'hustler' : 'human'] += TUNING.routeWork;
     if (h.kind !== 'human' && sat < 0.6) {
       s.stats.hype = clamp(s.stats.hype - 5);
@@ -680,7 +722,7 @@ export function settleQuarter(s: GameState) {
   if (s.stats.cash < 0 && (s.nvdaShares > 0 || s.gpus > 0)) {
     let got = 0;
     if (s.nvdaShares > 0) { got += portfolioValue(s) * TUNING.fireSale; s.nvdaShares = 0; s.nvdaBasis = 0; }
-    while (s.gpus > 0 && s.stats.cash + got < 0) { got += market(s).gpuPrice * (1 - TUNING.gpuSpread) * TUNING.fireSale; s.gpuBasis -= s.gpuBasis / s.gpus; s.gpus -= 1; }
+    while (s.gpus > 0 && s.stats.cash + got < 0) { got += gpuSellPrice(s) * TUNING.fireSale; s.gpuBasis -= s.gpuBasis / s.gpus; s.gpus -= 1; }
     line('Fire sale', got, 'You ran out of cash and sold what you had, cheap');
   }
   // Said on the bill, because it happens over New Year when nobody is looking
@@ -779,7 +821,7 @@ export function advance(s: GameState) {
   }
 }
 
-export const ENDING_RULES = { gpuProfit: 1500, gpuSold: 3, slop: 3000, slopAuth: 30, craftAuth: 70, naturalSkill: 60, silicon: 8000, dinoAuth: 40 };
+export const ENDING_RULES = { gpuProfit: 1500, gpuSold: 3, slop: 3000, slopAuth: 30, craftAuth: 70, naturalSkill: 60, silicon: 8000, dinoAuth: 35 };
 
 /** The line you followed decides which life you were heading for, the numbers whether you got there. */
 export function pickEnding(s: GameState): string {

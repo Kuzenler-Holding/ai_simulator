@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { nameOf, type CastId } from '../data/cast';
+import { nameOf, proseName, type CastId } from '../data/cast';
 import { LAST_QI, MARKET, quarterLabel } from '../data/market';
 import { VOICES } from '../data/people';
 import { sfx } from '../lib/audio';
@@ -69,7 +69,7 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
         <p className="line" style={{ fontWeight: 700 }}>{kind === 'cash' ? 'You have nothing left. They have switched off the lights.' : 'You have not slept in four days. You are not sure this is your room.'}</p>
         {step >= 1 && <p className="line">Footsteps on the stairs.</p>}
         {step >= 2 && <><p className="line text-(--glow)">{VOICES[who].rescue}</p>
-          <p className="mt-5 text-[17px] font-semibold leading-snug md:text-[20px]">{nameOf(who)} {kind === 'cash' ? `puts ${money(amount)} on the desk and doesn't mention it again` : 'stays until you sleep'}. This happens once.</p>
+          <p className="mt-5 text-[17px] font-semibold leading-snug md:text-[20px]">{proseName(who)} {kind === 'cash' ? `puts ${money(amount)} on the desk and doesn't mention it again` : 'stays until you sleep'}. This happens once.</p>
           <button ref={go} className="btn btn-main mt-6 px-10 text-[19px]" onClick={(e) => { e.stopPropagation(); onDone(); }}>Get up again</button></>}
       </div>
     </div>
@@ -92,11 +92,11 @@ export function LastNight({ who, onDone }: { who: CastId[]; onDone(): void }) {
   useOnward(next);
   return (
     <div className="after" style={{ background: 'transparent' }} onClick={next} role="group" aria-label="The last night">
-      <div className="shade" />
+      <div className="shade" style={{ background: 'linear-gradient(90deg, rgba(6,10,14,.92) 0%, rgba(6,10,14,.72) 48%, rgba(6,10,14,.18) 100%)' }} />
       {shot.who && <div key={i} className="actor" style={{ animation: 'zoomface 1s ease-out' }}><Actor who={shot.who} mood={shot.by ? 'pleased' : 'neutral'} className="h-full" /></div>}
-      <div key={`t${i}`} className="script" aria-live="polite">
+      <div key={`t${i}`} className="script" style={{ opacity: 1 }} aria-live="polite">
         {shot.by && <p className="mb-2 text-[19px] font-extrabold text-(--glow)">{shot.by}</p>}
-        <p className="line [text-shadow:0_2px_16px_#000]" style={{ fontWeight: 600 }}>{shot.text}</p>
+        <p className="line [text-shadow:0_2px_18px_#000]" style={{ fontWeight: 600, opacity: 1, animation: 'none' }}>{shot.text}</p>
         <p className="mt-5 text-[16px] font-semibold text-(--soft)">{i + 1 < shots.length ? 'Tap to go on' : 'Tap to see the rest'}</p>
       </div>
     </div>
