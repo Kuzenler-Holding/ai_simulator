@@ -21,6 +21,8 @@ export interface Shot {
   /** Optional ending metadata for end-of-run share cards */
   endingTitle?: string;
   worth?: string;
+  score?: number;
+  grade?: string;
   mode?: string;
   trail?: (RouteId | null)[];
 }
@@ -78,6 +80,17 @@ export async function drawPicture(d: Shot): Promise<Blob> {
     c.beginPath(); c.roundRect(P, P + nh + 24, mw, 50, 25); c.fill();
     c.fillStyle = '#ffd68f';
     c.fillText(d.mode.toUpperCase(), P + 22, P + nh + 57);
+  }
+
+  // Optional score medal on right under the note
+  if (d.score !== undefined && d.grade) {
+    const label = `SCORE ${d.score} · ${d.grade}`;
+    c.font = '800 26px Archivo, sans-serif';
+    const sw = c.measureText(label).width + 46;
+    c.fillStyle = '#ffd447';
+    c.beginPath(); c.roundRect(W - P - sw, P + nh + 24, sw, 52, 26); c.fill();
+    c.fillStyle = '#17110a';
+    c.fillText(label, W - P - sw + 23, P + nh + 58);
   }
 
   // The bottom dark band: Ending title + Worth + quote + route trail + footer
