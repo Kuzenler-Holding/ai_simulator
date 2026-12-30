@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { hustleById } from '../data/hustles';
-import { MARKET, quarterLabel } from '../data/market';
+import { marketAt, quarterLabel } from '../data/market';
 import { FEED } from '../data/socialFeed';
 import { sfx, type SfxName } from '../lib/audio';
 import { foley } from '../lib/foley';
@@ -53,7 +53,7 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
             {E.QUICK_ACTIONS.map((q) => {
               const n = s.actions[q.id] ?? 0, off = s.time < 1 || n >= q.max;
               return <li key={q.id}><button className="slip" data-on={n > 0 || undefined} aria-disabled={off || undefined} onClick={() => { if (off) return sfx.error(); foley.spend(q.id, s.classId!); act((g) => E.quickAction(g, q.id), q.id === 'gig' ? 'cash' : 'lean'); }}>
-                <Doodle id={q.id} /><span><b>{q.label}{n > 0 && q.max > 1 && <i className="num"> {n} of {q.max}</i>}</b><Gains d={E.shown(s, q.effect(s))} /></span></button></li>;
+                <Doodle id={q.id} /><span><b>{q.label}{n > 0 && q.max > 1 && <i className="num whitespace-nowrap"> {n} of {q.max}</i>}</b><Gains d={E.shown(s, q.effect(s))} /></span></button></li>;
             })}
             {people.length > 0 && (
               <li><button className="slip" data-on={!!s.actions.visit || undefined} aria-disabled={s.time < 1 || !!s.actions.visit || undefined} onClick={() => (s.time < 1 || s.actions.visit ? sfx.error() : setRinging(true))}>
@@ -61,7 +61,7 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
             )}
           </ul>
         )}
-        {tab === 'Side jobs' && <Jobs s={s} act={act} />}
+        {tab === 'Side jobs' && <Jobs s={s} act={act} onNeedTime={() => { foley.tab(); setTab('Your time'); }} />}
         {tab === 'Your money' && <Money s={s} act={act} />}
       </div>
       <footer>
@@ -86,17 +86,33 @@ const D = '#1c272e', DOODLE: Record<string, ReactNode> = {
 };
 const Doodle = ({ id }: { id: string }) => <svg className="doodle" viewBox="0 0 64 64" aria-hidden="true">{DOODLE[id]}</svg>;
 
-function Jobs({ s, act }: { s: GameState; act: Act }) {
+function Jobs({ s, act, onNeedTime }: { s: GameState; act: Act; onNeedTime(): void }) {
   const open = E.availableHustles(s).filter((h) => !s.hustles.some((a) => a.id === h.id) && E.saturation(h, s.qi) > 0.25).sort((a, b) => E.hustleAge(a, s.qi) - E.hustleAge(b, s.qi)).slice(0, 5);
+  const kindLabel = { tech: 'Tech', content: 'Content', human: 'Human' } as const;
   return (
-    <ul className="grid gap-2">
+    <ul className="grid gap-2 pb-10">
+      {s.time < 2 && (
+        <li className="flex flex-wrap items-center justify-between gap-2 rounded-(--corner) bg-[#e9dfc4] px-3.5 py-2.5 text-[15px] font-semibold text-[#1d1a12]">
+          <span>Starting a side job takes two free evenings.</span>
+          <button className="btn !min-h-[38px] !bg-[#1d1a12] !px-3.5 text-[14px] !text-[#f4f5f1]" onClick={onNeedTime}>Free up evenings in Your time</button>
+        </li>
+      )}
       {s.hustles.map((a) => {
         const h = hustleById(a.id, s.classId), sat = E.saturation(h, s.qi), worth = E.exitValue(s, a);
-        return <Row key={a.id} title={`Yours: ${h.name}`} note={<>{h.kind === 'human' ? 'Never goes out of fashion.' : sat < 0.6 ? 'The market is full of slop.' : E.saturation(h, s.qi + 1) < 1 ? 'Others are catching on. A good time to sell.' : 'The market is still fresh.'} Left alone it earns about a third.</>}><Do onClick={() => act((g) => E.closeHustle(g, a.id), worth ? 'cash' : 'drop')}>{worth ? `Sell for ${money(worth)}` : 'Shut it down'}</Do></Row>;
+        return <Row key={a.id} title={<span className="flex flex-wrap items-center gap-2"><span>Yours: {h.name}</span><span className="rounded-full bg-(--field-2) px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-(--soft)">{kindLabel[h.kind]}</span></span>} note={<>{h.kind === 'human' ? 'Never goes out of fashion.' : sat < 0.6 ? 'The market is full of slop.' : E.saturation(h, s.qi + 1) < 1 ? 'Others are catching on. A good time to sell.' : 'The market is still fresh.'} Left alone it earns about a third.</>}><Do onClick={() => act((g) => E.closeHustle(g, a.id), worth ? 'cash' : 'drop')}>{worth ? `Sell for ${money(worth)}` : 'Shut it down'}</Do></Row>;
       })}
       {open.map((h) => {
         const why = E.hustleBlock(s, h), sat = E.saturation(h, s.qi);
-        return <Row key={h.id} title={h.name} note={<>{h.description} <span className="font-semibold text-(--ink)">Brings about {money(E.hustleNet(s, h, s.qi))} a quarter if you work on it.</span> <b className="font-bold text-(--glow)">{sat > 1 ? 'Nobody else is doing it yet.' : sat < 0.6 ? 'Everybody is already doing it.' : 'Still some room.'}</b>{why && <span className="block text-(--spot)">{why}</span>}</>}><Do off={!!why} onClick={() => act((g) => E.openHustle(g, h.id), 'commit')}>Start: {h.setupCost ? money(h.setupCost) : 'free'}, 2 evenings</Do></Row>;
+        const satBadge = h.kind === 'human' ? 'Evergreen' : sat > 1 ? 'Fresh' : sat < 0.6 ? 'Slop' : 'Cooling';
+        return (
+          <Row
+            key={h.id}
+            title={<span className="flex flex-wrap items-center gap-2"><span>{h.name}</span><span className="rounded-full bg-(--field-2) px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-(--soft)">{kindLabel[h.kind]}</span><span className="rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide" style={{ background: sat < 0.6 ? 'var(--spot)' : 'var(--glow)', color: sat < 0.6 ? '#1a0c07' : 'var(--on-glow)' }}>{satBadge}</span></span>}
+            note={<>{h.description} <span className="font-semibold text-(--ink)">Brings about {money(E.hustleNet(s, h, s.qi))} a quarter if you work on it.</span> <b className="font-bold text-(--glow)">{sat > 1 ? 'Nobody else is doing it yet.' : sat < 0.6 ? 'Everybody is already doing it.' : 'Still some room.'}</b>{why && <span className="block text-(--spot)">{why}</span>}</>}
+          >
+            <Do off={!!why} onClick={() => act((g) => E.openHustle(g, h.id), 'commit')}>Start: {h.setupCost ? money(h.setupCost) : 'free'}, 2 evenings</Do>
+          </Row>
+        );
       })}
     </ul>
   );
@@ -106,15 +122,19 @@ function Money({ s, act }: { s: GameState; act: Act }) {
   const m = E.market(s), room = E.nvdaRoom(s), value = E.portfolioValue(s), cash = s.stats.cash;
   const tip = s.feedUse.tip === undefined ? null : FEED[s.qi][s.feedUse.tip];
   const plan: [SubTier, string][] = [[0, 'Free'], [20, '$20'], [200, '$200 Pro']];
+  const loanInt = E.loanInterestNow(s), bills = E.projectedBills(s), gpuPow = E.gpuPower(s);
   return (
-    <ul className="grid gap-2">
+    <ul className="grid gap-2 pb-12">
       {tip && <li className="rounded-(--corner) p-3.5" style={{ boxShadow: 'inset 0 0 0 2px var(--glow)' }}><p className="text-[16px] font-bold text-(--glow)">The tip you saved</p><p className="mt-1 text-pretty">{tip.content}</p><p className="text-[16px] text-(--soft)">{tip.author.split(' | ')[0]}</p></li>}
-      <Row title={`${money(cash)} in cash`} note={`Bills this quarter: about ${money(E.expensesNow(s) + E.lifestyle(s) + s.sub * 3 + (m.quarter === 1 ? E.taxNextJanuary(s) : 0))}${m.quarter === 1 && s.yearEarned ? `, ${money(E.taxNextJanuary(s))} of it tax on last year` : ''}.${s.salary ? ` Salary: ${money(E.salaryNow(s))}.` : ''}${m.quarter !== 1 && E.taxNextJanuary(s) >= 1 ? ` Tax due next January, so far: ${money(E.taxNextJanuary(s))}.` : ''}`} />
+      <Row
+        title={`${money(cash)} in cash`}
+        note={`Bills this quarter: about ${money(bills)}${m.quarter === 1 && s.yearEarned ? ` (incl. ${money(E.taxNextJanuary(s))} tax)` : ''}${loanInt ? ` (incl. ${money(loanInt)} interest)` : ''}.${s.salary ? ` ${E.salaryLabel(s)}: ${money(E.salaryNow(s))}.` : ''}${gpuPow ? ` GPU power: -${money(gpuPow)} (offset by ${money(E.gpuRent(s))} rent).` : ''}${m.quarter !== 1 && E.taxNextJanuary(s) >= 1 ? ` Tax due next January, so far: ${money(E.taxNextJanuary(s))}.` : ''}`}
+      />
       {E.unlocked.nvda(s.qi) && (
         <li className="sheet p-3.5 md:p-4">
           <p className="num text-[18px] font-bold">Nvidia, ${m.nvdaPrice.toFixed(2)}</p>
           <p className="num text-[16px] text-(--soft)">{value > 0.5 ? `You own ${money(value)}, ${value >= s.nvdaBasis ? 'up' : 'down'} ${money(Math.abs(value - s.nvdaBasis))}.` : 'They make the cards everything runs on. You own none.'}</p>
-          <Sketch qi={s.qi} />
+          <Sketch s={s} />
           <div className="mt-2 flex flex-wrap gap-2">
             <Do off={cash < 100 || room < 1} onClick={() => act((g) => E.buyNvda(g, 500), 'commit')}>{room < 1 ? 'Limit reached' : `Buy ${money(Math.min(500, room, Math.max(100, cash)))}`}</Do>
             {value > 0.5 && <><Do onClick={() => act((g) => E.sellNvda(g, 0.5), 'cash')}>Sell half</Do><Do onClick={() => act((g) => E.sellNvda(g, 1), 'cash')}>Sell all</Do></>}
@@ -122,7 +142,7 @@ function Money({ s, act }: { s: GameState; act: Act }) {
         </li>
       )}
       {E.unlocked.gpu(s.qi) && (
-        <Row title={`Graphics cards, ${money(E.gpuBuyPrice(s))} each`} note={<>{s.gpus ? `You have ${s.gpus}. Rent brings ${money(E.gpuRent(s) - E.gpuPower(s))} a quarter.` : 'Rent them out, or wait for a shortage.'}{m.gpuPremium ? ' There is a shortage: buyers pay over the odds.' : ''}</>}>
+        <Row title={`Graphics cards, ${money(E.gpuBuyPrice(s))} each`} note={<>{s.gpus ? `You have ${s.gpus}. Rent brings ${money(E.gpuRent(s) - gpuPow)} a quarter.` : 'Rent them out, or wait for a shortage.'}{m.gpuPremium ? ' Shortage premium active: buys and sells move together.' : ''}</>}>
           <Do off={cash < E.gpuBuyPrice(s) || s.gpus >= E.TUNING.maxGpus} onClick={() => act(E.buyGpu, 'commit')}>{s.gpus >= E.TUNING.maxGpus ? 'Room is full' : 'Buy one'}</Do>
           {s.gpus > 0 && <Do onClick={() => act(E.sellGpu, 'cash')}>Sell for {money(E.gpuSellPrice(s))}</Do>}
         </Row>
@@ -142,9 +162,10 @@ function Money({ s, act }: { s: GameState; act: Act }) {
   );
 }
 
-function Sketch({ qi }: { qi: number }) {
-  const p = MARKET.slice(0, qi + 1).map((m) => m.nvdaPrice), hi = Math.max(...p);
-  const pts = p.map((v, i) => `${(i / qi) * 292 + 4},${54 - (v / hi) * 46}`), [x, y] = pts[qi].split(',');
+function Sketch({ s }: { s: GameState }) {
+  const { qi } = s;
+  const p = Array.from({ length: qi + 1 }, (_, i) => marketAt(i, s.marketTwist ?? 'historic', s.marketSeed ?? 1).nvdaPrice), hi = Math.max(...p);
+  const pts = p.map((v, i) => `${(i / Math.max(1, qi)) * 292 + 4},${54 - (v / hi) * 46}`), [x, y] = pts[qi].split(',');
   return (
     <svg viewBox="0 0 300 60" className="mt-2 block w-full" role="img" aria-label={`Nvidia since late 2022, now $${p[qi].toFixed(2)}`}>
       <polyline points={pts.join(' ')} fill="none" stroke="var(--glow)" strokeWidth="3" strokeLinejoin="round" /><circle cx={x} cy={y} r="4.500" fill="var(--glow)" />

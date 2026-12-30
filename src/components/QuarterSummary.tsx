@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { nameOf } from '../data/cast';
+import { proseName } from '../data/cast';
 import { LAST_QI, quarterLabel } from '../data/market';
 import { sfx } from '../lib/audio';
 import { foley } from '../lib/foley';
@@ -42,13 +42,13 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
         <div className="border-t-2 border-[#12181b] pt-3" style={{ visibility: at > lines ? 'visible' : 'hidden', animation: at > lines ? 'said .35s backwards' : undefined }}>
           <h2 className="text-[38px] md:text-[46px]" style={{ color: total < 0 ? '#b3291a' : '#1d6b35' }}>{total >= 0 ? `${money(total)} better off` : `${money(-total)} poorer`}</h2>
           <p className="mt-1 text-[16px] font-semibold">{broke ? `${money(s.stats.cash - saved.amount)} in cash. That is less than nothing.` : `${money(s.stats.cash)} in cash, ${money(E.netWorth(s))} counting everything.`}</p>
-          {saved?.shown && <p className="mt-2 flex justify-between gap-4 border-t border-dashed border-[#12181b66] pt-2 text-[17px] font-bold text-[#1d6b35]" style={{ animation: 'said .4s backwards' }}><span>{nameOf(saved.who)}, on the desk</span><span>+{money(saved.amount)}</span></p>}
+          {saved?.shown && <p className="mt-2 flex justify-between gap-4 border-t border-dashed border-[#12181b66] pt-2 text-[17px] font-bold text-[#1d6b35]" style={{ animation: 'said .4s backwards' }}><span>{proseName(saved.who)}, on the desk</span><span>+{money(saved.amount)}</span></p>}
         </div>
       </div>
       <div className="mt-4 grid gap-2">
         {at >= last && s.endingId?.startsWith('bankrupt') && <p className="text-[21px] font-semibold" style={{ animation: 'said .4s backwards' }}>You listen for footsteps on the stairs. It's the elevator, and it's going down.</p>}
-        {sum.alerts.slice(0, Math.max(0, at - lines - 1)).map((a) => (
-          <div key={a.title} className="rounded-(--corner) p-4" style={{ animation: 'said .4s backwards', ...(a.tone === 'bad' ? { background: 'var(--spot)', color: '#1a0c07' } : { background: 'var(--glow)', color: 'var(--on-glow)' }) }}>
+        {sum.alerts.slice(0, Math.max(0, at - lines - 1)).map((a, i) => (
+          <div key={`${a.title}-${i}`} className="rounded-(--corner) p-4" style={{ animation: 'said .4s backwards', ...(a.tone === 'bad' ? { background: 'var(--spot)', color: '#1a0c07' } : { background: 'var(--glow)', color: 'var(--on-glow)' }) }}>
             <h3 className="text-[27px]">{a.title}</h3><p className="mt-1.5 text-pretty text-[17px] font-medium leading-[1.4]">{a.text}</p>
           </div>
         ))}

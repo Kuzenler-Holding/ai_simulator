@@ -47,7 +47,7 @@ export const CLASSES: CharacterClass[] = [
     strengths: ['A pension, every quarter, whatever happens', 'People open the door for you'],
     risks: ['Every scam on earth has your number', 'New software takes you twice as long'],
     difficulty: 'Medium',
-    start: { cash: 1300, sanity: 72, authenticity: 82, aiSkill: 4, hype: 8 }, salary: 1050, expenses: 900, time: 4,
+    start: { cash: 1050, sanity: 72, authenticity: 82, aiSkill: 4, hype: 8 }, salary: 960, expenses: 900, time: 4,
   },
 ];
 

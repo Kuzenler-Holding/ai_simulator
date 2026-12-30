@@ -148,7 +148,7 @@ export const EVENTS_22_23: GameEvent[] = [
   ev('q3_dumber', 2023, 3, 'Debate', '"Did ChatGPT get dumber?"',
     'Last month it did this perfectly. This month it can\'t. The forums have split: "they nerfed it" and "you got used to it." A third camp claims it gets lazy, like the rest of us.', [
       ch('B', 'Offer it a $200 tip', fx(0, 4, 0, 8, 4), 'It really did write a longer answer. It never asked for the money. But it has the air of someone who remembers.'),
-      ch('G', 'Write "my career depends on this"', fx(0, -2, 0, 7, 0), 'It worked. You used the same line on your manager once. That time it didn\'t.'),
+      ch('G', 'Write "my career depends on this"', fx(0, -2, 0, 7, 0), 'It worked. You used the same line on someone in charge once. That time it didn\'t.'),
       ch('H', 'Check whether you got dumber', fx(0, -4, 6, 5, 0), 'You did some mental math. You stopped at 7 times 8. You have decided not to pursue the topic.'),
       ch('O', 'Shrug. You never used it when it was smart', fx(0, 7, 3, -2, -3), 'People told you about its decline in detail, the way you hear about somebody else\'s ex.'),
     ]),

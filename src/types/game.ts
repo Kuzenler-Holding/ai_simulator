@@ -15,7 +15,9 @@ export type GamePhase =
   | 'ENDING';
 
 export type EraTheme = 'classic_2022' | 'hype_2023' | 'purple_2024' | 'agent_2025' | 'slop_ad_2026';
-export type MiniGameId = 'detector' | 'real_or_slop' | 'vibe_fix';
+export type MiniGameId = 'detector' | 'real_or_slop' | 'vibe_fix' | 'ram_haggle';
+export type GameMode = 'classic' | 'whatif' | 'daily';
+export type MarketTwistId = 'historic' | 'bubble_2024' | 'chip_famine' | 'no_deepseek' | 'rollercoaster';
 export type Platform = 'X' | 'LinkedIn' | 'Reddit';
 export type SubTier = 0 | 20 | 200;
 /** The five timelines a run can bend towards. */
@@ -280,4 +282,20 @@ export interface GameState {
   scandals: number;
   endingId: string | null;
   rng: number;
+  mode?: GameMode;
+  marketTwist?: MarketTwistId;
+  marketSeed?: number;
+  dailyKey?: string;
+  botsCaught?: number;
+  botStreak?: number;
+}
+
+export interface Codex {
+  endings: string[];
+  titles: string[];
+  classes: CharacterClassId[];
+  seenCards: string[];
+  bestWorth: number;
+  runs: number;
+  bestBotStreak: number;
 }

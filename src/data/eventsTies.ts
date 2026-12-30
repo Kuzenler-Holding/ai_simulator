@@ -10,7 +10,7 @@ export const TIE_EVENTS: GameEvent[] = [
       ch('B', 'Show them a tool you built instead', fx(280, -4, 2, 8, 0), 'It predicts which elevator will stop next. It was right on the way down.'),
       ch('T', 'Use the offer to get a raise', fx(420, -6, -7, 0, 3), 'Your boss matched it and asked who else knew. The elevator people sent a card anyway: "Up to you."', { radar: 6 }),
       ch('O', 'Take the stairs, think about it', fx(0, 8, 3, 0, 0), 'Nine floors. You hadn\'t decided anything by the ground floor, but your legs had an opinion.'),
-    ], { requiredFlag: 'plan_b', from: 7, speaker: 'client' }),
+    ], { requiredFlag: 'plan_b', excludedFlag: 'laid_off', from: 7, speaker: 'client' }),
   ev('t_cookies', 0, 1, 'Echo', 'Your phone class has a waiting list',
     'You started with three retirees and a plate of cookies. Now there are forty names on a sheet by the door. One of them was nearly robbed by a voice that sounded like her grandson. She wants to go first.', [
       ch('H', 'Teach them all one safe word', fx(0, -5, 14, 0, 2), 'Forty families picked a word that night. The next caller asked for money and was asked for the word. He guessed "please."'),

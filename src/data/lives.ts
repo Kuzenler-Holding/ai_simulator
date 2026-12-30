@@ -138,6 +138,10 @@ const MOMENTS: [string, string][] = [
   ['ai_committee', 'founded a committee to name a committee'],
   ['notemuse', 'made up a product that then came true'],
   ['spreadsheet_guilt', 'made a spreadsheet you still think about'],
+  ['fetch_ears', 'posted a side-by-side of two ears and moved the internet for three days'],
+  ['letter_shop', 'turned the stairwell into a letter-writing shop'],
+  ['nephew', 'taught Rosa\'s nine-year-old nephew fractions instead of taking his stock tip'],
+  ['sixth_desk', 'bought a share in a company just to keep a say about the plant'],
   ['fake_cv', 'had five years of experience in something eighteen months old'],
   ['early_copypaster', 'handed in an essay you have still not read'],
 ];

@@ -15,10 +15,11 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 - **Your room is your life.** Every answer moves your job, your name for yourself or the things around you: a second screen, a leaning mug, a neon sign.
 - **Your answers bend a line.** Builder, Grifter, Speculator, Human or Bystander: whichever leads decides which storyline and which people find you.
 - **Decisions come back.** Cards can appear because of something you did years earlier, and say so.
-- **Endings are assembled.** Eight ways to finish and six ways to go under set the frame. Your name, money, work, fame, friends and the things people still bring up are put together from the run.
+- **Endings are assembled.** Eight ways to finish (including burning out into `aegean_tomato`) and seven ways to go under set the frame. Your name, money, work, fame, friends and the things people still bring up are put together from the run.
+- **Modes, Codex & Streamer tools.** Classic historic prices, four alternate What If? market twists, a Daily seeded run, a persistent Lives Lived Codex, and Streamer Mode (big keycaps, Copy Poll button, optional 30s chat timer). Four interactive mini-games including the 2025 Q4 RAM shortage haggle.
 - **It is over** when your cash drops below zero or your sanity reaches it. Living at home, two family ultimatums also do it.
 
-Saves are kept in the browser. Keyboard: 1 to 4 to answer, arrows to move, Enter to continue.
+Saves are kept in the browser. Keyboard: 1 to 4 to answer, arrows to move (1–6 and arrows on character select), Space/Enter in mini-games and to continue.
 
 ## Sound
 
@@ -30,7 +31,7 @@ Effects are recordings of real things: keys, doors, paper, whoever is at the doo
 npm install
 npm run dev        # play while editing
 npm run build      # one self-contained file: dist/index.html
-npm run simulate   # bots play 8,400 games and print balance and ending statistics
+npm run simulate   # bots play 16,800 games and print balance and ending statistics
 npx tsx scripts/casual.ts 200   # bots that play like distracted people
 CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots   # plays whole runs in Chrome (after npm run preview)
 ```
@@ -39,7 +40,7 @@ CHROME=/path/to/chrome node scripts/playthrough.mjs http://localhost:4173 shots 
 
 | | |
 |---|---|
-| `src/data/events*.ts` | 358 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over, echoes of earlier decisions, people, everyday life |
+| `src/data/events*.ts` | 361 cards: dated news, five storylines, cards for each character, visits when a bar runs empty or over (with Retiree-specific variants), echoes of earlier decisions, people, everyday life |
 | `src/data/buzz/` | What your phone says after each answer |
 | `src/data/socialFeed.ts` | 143 posts, with their replies and their bots |
 | `src/data/people.ts` | What everybody respects, and what they say at the fire |

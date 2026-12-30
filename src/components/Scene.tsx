@@ -125,7 +125,7 @@ const Picture = memo(function Picture({ v, phone }: { v: View; phone: boolean })
           <g className={sanity < 30 ? 'lamp-bad' : 'embers'}><circle cx="552" cy="640" r={330 * heat} fill={url('warm')} opacity={0.1 + heat * 0.22} /></g>
           {/* What your answers brought into the room, out of the light */}
           <g className="mine-things">
-            <Shelves notes={notes} />
+            {!phone && (classId !== 'retiree' || notes > 0) && <g opacity={0.35}><Shelves notes={notes} /></g>}
             {things.filter((x) => WHERE[x][2] === 0 && !(day && WHERE[x][0] > 400)).map((x) => <Placed key={x} id={x} />)}
             <Line photos={photos} hype={hype} />
             {things.filter((x) => WHERE[x][2] === 1).map((x) => <Placed key={x} id={x} />)}

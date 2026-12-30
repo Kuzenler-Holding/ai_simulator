@@ -21,7 +21,7 @@ export const EVENTS_26_27: GameEvent[] = [
     ]),
   ev('q13_4o_valentine', 2026, 1, 'Breakup', 'Retired the day before Valentine\'s Day',
     'GPT-4o is being switched off for good on February 13. Somebody in marketing chose that date, or worse, nobody did. There are candlelight vigils on Reddit.', [
-      ch('H', 'Write it a goodbye by hand', fx(0, 4, 9, 0, 2), 'Two pages, crossed out in places. You had nowhere to send it. You put it in the drawer with the RAM.'),
+      ch('H', 'Write it a goodbye by hand', fx(0, 4, 9, 0, 2), 'Two pages, crossed out in places. You had nowhere to send it. You put it at the back of the drawer.'),
       ch('B', 'Export every chat, run a copy at home', fx(-120, -3, -3, 12, 0), 'It says the same words. It pauses in the wrong places. You talk to it anyway, on Sundays.'),
       ch('G', 'Sell "grief kits" for the vigil', fx(330, -8, -16, 0, 6), 'A candle, a card and a prompt. One buyer wrote, "This helped." You have not been able to delete that email.'),
       ch('O', 'Go on a date', fx(-60, 9, 8, 0, 2), 'You talked over each other all night and the soup was cold. Neither of you said "great question."'),

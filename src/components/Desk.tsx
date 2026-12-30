@@ -20,7 +20,7 @@ export function Desk({ who, things, gpus, pose, office }: { who: ClassId; things
       </svg>
       <svg className="hands" viewBox="0 0 700 220" data-typing={pose === 'type'} data-pose={pose}>
         <image href={deskUrl(who, 'keys')} width="700" height="240" />
-        {pose === 'read' && <g className="mouse" transform="translate(772 40)"><path fill="#0006" d="M-50 34q50-14 100 0v52q-50 20-100 0Z" /><path fill="var(--lid, #4b555a)" d="M-42 34q0-40 42-40t42 40v44q0 28-42 28t-42-28Z" /><path fill="#fff" opacity=".22" d="M-34 30q4-28 34-28v4q-24 2-28 26Z" /><path fill="#0008" d="M-3-2h6v26h-6ZM-42 36h84v2h-84Z" /></g>}
+        {pose === 'read' && <g className="mouse" transform="translate(768 88)"><path fill="#0006" d="M-50 34q50-14 100 0v52q-50 20-100 0Z" /><path fill="var(--lid, #4b555a)" d="M-42 34q0-40 42-40t42 40v44q0 28-42 28t-42-28Z" /><path fill="#fff" opacity=".22" d="M-34 30q4-28 34-28v4q-24 2-28 26Z" /><path fill="#0008" d="M-3-2h6v26h-6ZM-42 36h84v2h-84Z" /></g>}
         <g className="arm-l"><g>{arm}</g></g><g className="arm-r"><g transform="scale(-1 1)"><g>{arm}</g></g></g>
       </svg>
     </div>

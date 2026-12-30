@@ -81,6 +81,58 @@ export const MARKET: QuarterMarket[] = [
     facts: ['Prices this quarter are fiction. Everything before it, sadly, was not.', 'Your holdings are counted at the end of this quarter.'] },
 ];
 
+import type { MarketTwistId } from '../types/game';
+
 export const LAST_QI = MARKET.length - 1;
 export const quarterLabel = (qi: number) => `${MARKET[qi].year} Q${MARKET[qi].quarter}`;
 export const quarterIndex = (year: number, quarter: number) => (year - 2022) * 4 + quarter - 4;
+
+export const MARKET_TWISTS: Record<MarketTwistId, { id: MarketTwistId; name: string; blurb: string }> = {
+  historic: { id: 'historic', name: 'Historic (2022–2027)', blurb: 'The real quarter-end Nvidia and GPU prices.' },
+  bubble_2024: { id: 'bubble_2024', name: 'Early Pop (2024)', blurb: 'The AI bubble cracks in late 2024 before limping back.' },
+  chip_famine: { id: 'chip_famine', name: 'Chip Famine', blurb: 'GPUs stay scarce almost every year while hardware surges.' },
+  no_deepseek: { id: 'no_deepseek', name: 'No DeepSeek', blurb: 'A steeper 2025 euphoria followed by a brutal 2026 wipeout.' },
+  rollercoaster: { id: 'rollercoaster', name: 'Volatility Seed', blurb: 'Unpredictable quarterly swings so memory cannot save you.' },
+};
+export const WHATIF_TWISTS: MarketTwistId[] = ['bubble_2024', 'chip_famine', 'no_deepseek', 'rollercoaster'];
+
+const hash01 = (n: number) => {
+  let t = (n + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+export function marketAt(qi: number, twist: MarketTwistId = 'historic', seed = 1): QuarterMarket {
+  const base = MARKET[qi];
+  if (twist === 'historic') return base;
+  let nvda = base.nvdaPrice, gpu = base.gpuPrice, prem = base.gpuPremium;
+  if (twist === 'bubble_2024') {
+    const mult = [1, 1.15, 1.28, 1.2, 1.05, 1.18, 0.92, 0.56, 0.48, 0.55, 0.62, 0.72, 0.85, 0.94, 1.02, 1.08, 1.15, 1.12][qi] ?? 1;
+    nvda = base.nvdaPrice * mult;
+    gpu = Math.round(base.gpuPrice * (qi >= 7 && qi <= 11 ? 0.72 : 1.05));
+    prem = [3, 6, 14].includes(qi) ? 1.25 : undefined;
+  } else if (twist === 'chip_famine') {
+    nvda = base.nvdaPrice * (1 + qi * 0.025);
+    gpu = Math.round(base.gpuPrice * (1.06 + Math.min(0.45, qi * 0.03)));
+    prem = [4, 5, 8, 9, 12, 13, 15, 16].includes(qi) ? 1.28 : undefined;
+  } else if (twist === 'no_deepseek') {
+    const mult = [1, 1, 1.04, 1.06, 1.08, 1.12, 1.18, 1.22, 1.28, 1.55, 1.38, 1.34, 1.42, 1.38, 1.26, 0.92, 0.58, 0.62][qi] ?? 1;
+    nvda = base.nvdaPrice * mult;
+    prem = [5, 10, 14].includes(qi) ? 1.3 : undefined;
+  } else if (twist === 'rollercoaster') {
+    const wave = 0.76 + hash01((seed | 0) + qi * 997) * 0.54;
+    const gWave = 0.82 + hash01((seed | 0) + qi * 1613 + 77) * 0.42;
+    nvda = base.nvdaPrice * wave;
+    gpu = Math.round(base.gpuPrice * gWave);
+    prem = qi >= 3 && hash01((seed | 0) + qi * 409) > 0.7 ? 1.25 : undefined;
+  }
+  return { ...base, nvdaPrice: Math.max(4, Math.round(nvda * 100) / 100), gpuPrice: Math.max(700, gpu), gpuPremium: prem };
+}
+
+export const dailyDateKey = () => new Date().toISOString().slice(0, 10);
+export function seedFromString(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h | 0) || 1;
+}

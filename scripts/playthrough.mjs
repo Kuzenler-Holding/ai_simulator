@@ -65,7 +65,7 @@ async function play(cls, width, height, tag) {
       await page.getByRole('button', { name: 'Start' }).click({ timeout: 500 }).catch(() => {});
       await shot(`mini-${s.pendingMinigame}`);
       for (let k = 0; k < 14 && (await state()).phase === 'MINIGAME'; k++) {
-        const b = page.getByRole('button', { name: /^(Continue|Next|Slop|Ship it.*)$/ });
+        const b = page.getByRole('button', { name: /^(Continue|Next|Slop|Ship it.*|Next buyer|Count the cash|\[1\] Safe deal.*)$/ });
         if (await b.count()) await b.first().click(); else await page.locator('.sheet [role=button]:not([aria-disabled=true])').first().click({ timeout: 800 }).catch(() => {});
         await page.waitForTimeout(120);
       }

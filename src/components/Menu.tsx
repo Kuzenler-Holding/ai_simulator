@@ -40,13 +40,24 @@ const Title = ({ children }: { children: string }) => <h3 className="mb-2.5 mt-7
 const Volume = ({ label, value, onChange, onDone }: { label: string; value: number; onChange(v: number): void; onDone?(): void }) => (
   <label className="block rounded-[14px] bg-(--field) px-4 pb-1 pt-3 text-[16px] font-bold">
     <span className="flex justify-between">{label}<span className="num text-(--soft)">{Math.round(value * 100)}</span></span>
-    <input type="range" min="0" max="1" step="0.05" value={value} onChange={(e) => onChange(+e.target.value)} onPointerUp={onDone} />
+    <input type="range" aria-label={`${label} volume`} min="0" max="1" step="0.05" value={value} onChange={(e) => onChange(+e.target.value)} onPointerUp={onDone} />
   </label>
 );
 
-interface Props { s: GameState; music: number; fx: number; set(v: { music?: number; fx?: number; muted?: boolean }): void; onClose(): void; onHelp(): void; onAgain(): void }
+interface Props {
+  s: GameState;
+  music: number;
+  fx: number;
+  streamerMode: boolean;
+  pollTimer: boolean;
+  set(v: { music?: number; fx?: number; muted?: boolean; streamerMode?: boolean; pollTimer?: boolean }): void;
+  onClose(): void;
+  onHelp(): void;
+  onCodex(): void;
+  onAgain(): void;
+}
 
-export function Menu({ s, music, fx, set, onClose, onHelp, onAgain }: Props) {
+export function Menu({ s, music, fx, streamerMode, pollTimer, set, onClose, onHelp, onCodex, onAgain }: Props) {
   const who = s.phase === 'CLASS_SELECT' ? null : s.classId, [sure, setSure] = useState(false);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
   return (
@@ -77,7 +88,29 @@ export function Menu({ s, music, fx, set, onClose, onHelp, onAgain }: Props) {
         <Volume label="Music" value={music} onChange={(v) => set({ music: v, muted: false })} />
         <Volume label="Effects" value={fx} onChange={(v) => set({ fx: v, muted: false })} onDone={() => sfx.good()} />
       </div>
+      <Title>Streamer mode</Title>
+      <div className="grid gap-2">
+        <button
+          aria-pressed={streamerMode}
+          onClick={() => { sfx.tap(); set({ streamerMode: !streamerMode }); }}
+          className="flex min-h-[48px] items-center justify-between rounded-[14px] bg-(--field) px-4 py-2.5 text-left text-[16px] font-bold"
+        >
+          <span>Chat Poll &amp; big keycaps</span>
+          <span className="rounded-full px-2.5 py-0.5 text-[12px]" style={{ background: streamerMode ? 'var(--glow)' : 'var(--field-2)', color: streamerMode ? 'var(--on-glow)' : 'var(--soft)' }}>{streamerMode ? 'ON' : 'OFF'}</span>
+        </button>
+        {streamerMode && (
+          <button
+            aria-pressed={pollTimer}
+            onClick={() => { sfx.tap(); set({ pollTimer: !pollTimer }); }}
+            className="flex min-h-[44px] items-center justify-between rounded-[14px] bg-(--field) px-4 py-2 text-left text-[15px] font-semibold"
+          >
+            <span>30s Chat Timer bar</span>
+            <span className="rounded-full px-2.5 py-0.5 text-[12px]" style={{ background: pollTimer ? 'var(--glow)' : 'var(--field-2)', color: pollTimer ? 'var(--on-glow)' : 'var(--soft)' }}>{pollTimer ? 'ON' : 'OFF'}</span>
+          </button>
+        )}
+      </div>
       <div className="mt-7 grid gap-2.5">
+        <button className="btn justify-center !bg-(--field) text-center" onClick={onCodex}>Lives lived (Codex)</button>
         <button className="btn justify-center !bg-(--field) text-center" onClick={onHelp}>How to play</button>
         {who && <button className={`btn justify-center text-center ${sure ? "btn-main" : "!bg-(--field)"}`} onClick={() => (sure ? onAgain() : setSure(true))}>{sure ? 'Tap again to give up this life' : 'Start over'}</button>}
       </div>

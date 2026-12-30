@@ -21,14 +21,17 @@ interface Props {
   typing?: boolean; /** One hand on the keys, the other on the mouse */ reading?: boolean;
   /** Changes with every new screen. A thumb still tapping the last one must not answer this one */
   screen?: string;
+  /** True while Aftermath/fallout overlay is active so HUD/Desk/monitor hide cleanly */
+  fallout?: boolean;
   children: ReactNode;
 }
 
 /** The set. It never leaves the screen: every moment of the game is a different shot of the same room. */
-export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', pov, typing = false, reading = false, screen = '', children }: Props) {
+export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'split', pov, typing = false, reading = false, screen = '', fallout = false, children }: Props) {
   useLayoutEffect(() => { document.documentElement.dataset.era = eraOf(s.qi); }, [s.qi]);
   const guests = useMemo(() => E.guests(s), [s]);
   const view = useView(s, guests, look, shot === 'feed');
+  const stageRef = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = main.current!;
@@ -43,19 +46,34 @@ export function Stage({ s, shot = 'wide', look = 0, hud, visitor, layout = 'spli
   // On a phone the panel climbs with the text. The bars and the ads ride on its edge
   useLayoutEffect(() => {
     if (layout !== 'split') return;
-    const el = main.current!, put = () => document.documentElement.style.setProperty('--edge', `${el.offsetTop}px`);
+    const el = main.current!, root = stageRef.current;
+    const put = () => {
+      const top = Math.round(el.getBoundingClientRect().top);
+      document.documentElement.style.setProperty('--edge', `${Math.max(148, top)}px`);
+    };
     const o = new ResizeObserver(put);
-    o.observe(el); put();
-    return () => o.disconnect();
+    o.observe(el);
+    if (root) o.observe(root);
+    let alive = true;
+    window.addEventListener('resize', put);
+    window.addEventListener('scroll', put, { passive: true });
+    document.fonts?.ready.then(() => { if (alive) put(); });
+    put();
+    return () => {
+      alive = false;
+      o.disconnect();
+      window.removeEventListener('resize', put);
+      window.removeEventListener('scroll', put);
+    };
   }, [layout, screen]);
   const keep = useCallback((e: React.UIEvent) => e.stopPropagation(), []);
   return (
-    <div className={`stage ${layout}`} data-pov={pov} data-who={s.classId ?? undefined}>
+    <div ref={stageRef} className={`stage ${layout}`} data-pov={pov} data-who={s.classId ?? undefined} data-fallout={fallout || undefined} data-minigame={s.phase === 'MINIGAME' || undefined}>
       <div className="set"><div className="camera" data-shot={shot}><Scene {...view} pov={!!pov} /></div>{visitor && <div className="room absolute inset-0 md:right-[min(47vw,700px)]">{visitor}</div>}</div>
       {pov && <div className="monitor" aria-hidden="true"><i /></div>}
       {hud && <div className="hud">{hud}</div>}
       {layout === 'split' ? <main ref={main} className="side" onScroll={keep}>{children}</main> : <main ref={main} className="relative z-[4] min-h-dvh">{children}</main>}
-      {pov && s.classId && <Desk who={s.classId} things={view.things} gpus={s.gpus} pose={reading ? 'read' : typing ? 'type' : 'rest'} office={view.place !== 'home'} />}
+      {!fallout && pov && s.classId && <Desk who={s.classId} things={view.things} gpus={s.gpus} pose={reading ? 'read' : typing ? 'type' : 'rest'} office={view.place !== 'home'} />}
     </div>
   );
 }
