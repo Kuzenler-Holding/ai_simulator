@@ -16,14 +16,14 @@ A dark-comedy survival game for the browser. It starts on 30 November 2022, the 
 - **Your answers bend a line.** Builder, Grifter, Speculator, Human or Bystander: whichever leads decides which storyline and which people find you.
 - **Decisions come back.** Cards can appear because of something you did years earlier, and say so.
 - **Endings are assembled.** Eight ways to finish (including burning out into `aegean_tomato`) and seven ways to go under set the frame. Your name, money, work, fame, friends and the things people still bring up are put together from the run.
-- **Modes, Codex & Streamer tools.** Classic historic prices, four alternate What If? market twists, a Daily seeded run, a persistent Lives Lived Codex, and Streamer Mode (big keycaps, Copy Poll button, optional 30s chat timer). Four interactive mini-games including the 2025 Q4 RAM shortage haggle.
+- **Codex & Streamer tools.** A persistent Lives Lived Codex and Streamer Mode (big keycaps, Copy Poll button, optional 30s chat timer). Four interactive mini-games including the 2025 Q4 RAM shortage haggle.
 - **It is over** when your cash drops below zero or your sanity reaches it. Living at home, two family ultimatums also do it.
 
 Saves are kept in the browser. Keyboard: 1 to 4 to answer, arrows to move (1–6 and arrows on character select), Space/Enter in mini-games and to continue.
 
 ## Sound
 
-Effects are recordings of real things: keys, doors, paper, whoever is at the door (`art/sound/README.md` lists them and their licences). Nobody has a voice. What people say is typed, and everybody types like themselves. Only the score is synthesized. A slow, futuristic thriller score tightens every year, softens for a life lived by hand, gets busier for a life of trading, and drops out while you hear what you just said. Big headlines interrupt it with a news jingle. Music and effects have their own sliders in the menu.
+Effects and character dialogue voices are open-licensed real recordings (`art/sound/README.md` lists them and their licences). Characters speak short, pitched "blabla" syllables driven by their lines, with a `Character voices (blabla)` toggle in the menu. Only the score is synthesized. A slow, futuristic thriller score tightens every year, softens for a life lived by hand, gets busier for a life of trading, and drops out while you hear what you just said. Big headlines interrupt it with a news jingle. Music and effects have their own sliders in the menu.
 
 ## Run it
 
