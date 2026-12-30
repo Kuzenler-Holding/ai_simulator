@@ -147,7 +147,7 @@ export function Menu({ s, music, fx, voices, streamerMode, pollTimer, set, onClo
         )}
       </div>
       <div className="mt-7 grid gap-2.5">
-        <button className="btn justify-center !bg-(--field) text-center" onClick={onCodex}>Lives lived (Codex)</button>
+        <button className="btn justify-center !bg-(--field) text-center" onClick={onCodex}>Leaderboard &amp; Lives lived</button>
         <button className="btn justify-center !bg-(--field) text-center" onClick={onHelp}>How to play</button>
         {who && <button className={`btn justify-center text-center ${sure ? "btn-main" : "!bg-(--field)"}`} onClick={() => (sure ? onAgain() : setSure(true))}>{sure ? 'Tap again to give up this life' : 'Start over'}</button>}
       </div>

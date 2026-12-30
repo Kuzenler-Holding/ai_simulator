@@ -4,11 +4,12 @@ import { sfx } from '../lib/audio';
 import { foley } from '../lib/foley';
 import type { CharacterClassId, Codex } from '../types/game';
 import { Portrait } from './Cast';
+import type { CodexTab } from './Codex';
 import { money } from './ui';
 
 interface Props {
   codex: Codex;
-  onCodex(): void;
+  onCodex(tab: CodexTab): void;
   onPick(id: CharacterClassId): void;
 }
 
@@ -63,7 +64,13 @@ export function ClassSelect({ codex, onCodex, onPick }: Props) {
         <p className="mt-3 text-[17px] font-medium leading-snug md:mt-[min(2.6vw,2.6dvh)] short:max-md:mt-2 short:max-md:text-[15px] md:text-[23px]">It's November 2022 and ChatGPT has just come out. Make it to 2027 without losing your money or your mind. Who are you?</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
-            onClick={() => { sfx.tap(); onCodex(); }}
+            onClick={() => { sfx.tap(); onCodex('leaderboard'); }}
+            className="min-h-[40px] rounded-full bg-(--flood) px-4 text-[14px] font-extrabold text-[#17110a] hover:brightness-110"
+          >
+            Leaderboard
+          </button>
+          <button
+            onClick={() => { sfx.tap(); onCodex(codex.history?.length ? 'history' : 'collection'); }}
             className="min-h-[40px] rounded-full border border-[#ffffff2b] bg-[#0a0f13aa] px-4 text-[14px] font-bold text-[#e4e5dc] hover:bg-[#1e2a30]"
           >
             Lives lived {codex.endings.length ? `(${codex.endings.length}/15)` : ''}

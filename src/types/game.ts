@@ -290,6 +290,29 @@ export interface GameState {
   botStreak?: number;
 }
 
+export type ScoreGrade = 'S+' | 'S' | 'A' | 'B' | 'C' | 'D';
+
+export interface RunRecord {
+  id: string;
+  date: string;
+  classId: CharacterClassId;
+  endingId: string;
+  endingTitle: string;
+  lifeName: string;
+  survived: boolean;
+  quarters: number;
+  score: number;
+  grade: ScoreGrade;
+  worth: number;
+  sanity: number;
+  authenticity: number;
+  guests: number;
+  botsCaught: number;
+  route: RouteId | null;
+  playerName?: string;
+  submitted?: boolean;
+}
+
 export interface Codex {
   endings: string[];
   titles: string[];
@@ -298,4 +321,6 @@ export interface Codex {
   bestWorth: number;
   runs: number;
   bestBotStreak: number;
+  bestScore?: number;
+  history?: RunRecord[];
 }
