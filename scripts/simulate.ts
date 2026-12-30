@@ -16,7 +16,7 @@ const score = (s: GameState, c: EventChoice, bot: Bot) => {
   const e = c.effects, st = s.stats;
   const need = (v: number, target: number) => (v < target ? 2.2 : 0.7);
   let x = (e.cash ?? 0) / (st.cash < 600 ? 35 : 90)
-    + (e.sanity ?? 0) * need(st.sanity, 45) + (e.authenticity ?? 0) * need(st.authenticity, 50) * (bot === 'slop' ? -0.4 : 1)
+    + (e.sanity ?? 0) * need(st.sanity, 45) + (e.authenticity ?? 0) * (bot === 'slop' ? (st.authenticity < 22 ? 2.5 : -0.4) : need(st.authenticity, 50))
     + (e.aiSkill ?? 0) * need(st.aiSkill, 45) + (e.hype ?? 0) * 0.6 - (c.radar ?? 0) * 0.9;
   if (c.special === 'QUIT_JOB' || c.special === 'PANIC_SELL') x -= 60;
   if (c.special === 'LOAN_DIP' && bot === 'trader') x += 60;
@@ -73,7 +73,7 @@ function act(s: GameState, bot: Bot) {
   if (s.stats.cash > 7000) E.setSub(s, 200);
   if (s.stats.cash < 500) E.quickAction(s, 'gig');
   if (s.stats.aiSkill < 50) E.quickAction(s, 'learn');
-  if (bot !== 'slop' && s.stats.authenticity < 55) E.quickAction(s, 'human');
+  if (s.stats.authenticity < (bot === 'slop' ? 22 : 55)) E.quickAction(s, 'human');
   if (s.stats.hype < 45) E.quickAction(s, 'posting');
   E.quickAction(s, 'gig');
   const reserve = 700 + E.expensesNow(s) * 0.6;

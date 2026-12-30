@@ -31,7 +31,7 @@ const TABS = ['Your time', 'Side jobs', 'Your money'] as const;
 /** Between the cards and the bills: spend your time, then your money. */
 export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDone(): void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Your time'), [ringing, setRinging] = useState(false);
-  const spent = Object.entries(s.actions).filter(([k]) => k !== 'nvda').reduce((n, [, v]) => n + v, 0), total = s.time + spent;
+  const spent = Object.entries(s.actions).filter(([k]) => k !== 'nvda' && !k.startsWith('push:')).reduce((n, [, v]) => n + v, 0), total = s.time + spent;
   const people = E.callable(s);
   const jobs = s.hustles.map((a) => ({ a, h: hustleById(a.id, s.classId) }));
   // What already went into this quarter, in the order of the list
@@ -46,9 +46,44 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
         {tab === 'Your time' && (
           <ul className="todo">
             {jobs.map(({ a, h }) => {
-              const on = !!s.actions[`run:${a.id}`], off = !on && s.time < 1;
-              return <li key={a.id}><button className="slip" data-on={on || undefined} aria-pressed={on} aria-disabled={off || undefined} onClick={() => { if (off) return sfx.error(); foley.spend('gig', s.classId!); act((g) => E.runHustle(g, a.id), 'lean'); }}>
-                <Doodle id="job" /><span><b>{h.name}</b><Gains d={{ cash: E.hustleNet(s, h, a.startQi) }} /></span></button></li>;
+              const on = !!s.actions[`run:${a.id}`], pushed = !!s.actions[`push:${a.id}`], off = !on && s.time < 1;
+              const pot = Math.round(a.pot ?? 0), risk = E.hustleBustRisk(a), canLuck = h.kind !== 'human';
+              return (
+                <li key={a.id} className="grid gap-1.5">
+                  <button className="slip" data-on={on || undefined} aria-pressed={on} aria-disabled={off || undefined} onClick={() => { if (off) return sfx.error(); foley.spend('gig', s.classId!); act((g) => E.runHustle(g, a.id), 'lean'); }}>
+                    <Doodle id="job" /><span><b>{h.name}{pot > 0 && <i className="num ml-1.5 rounded bg-[#ffd447] px-1.5 py-0.5 text-[11px] font-extrabold text-[#17110a]">Pot {money(pot)}</i>}</b><Gains d={{ cash: E.hustleNet(s, h, a.startQi) }} /></span>
+                  </button>
+                  {canLuck && (
+                    <div className="flex flex-wrap gap-1.5 px-1">
+                      <button
+                        type="button"
+                        aria-pressed={pushed}
+                        aria-disabled={(!on && s.time < 1) || undefined}
+                        onClick={() => {
+                          if (!on && s.time < 1) { sfx.error(); return; }
+                          act((g) => E.togglePushHustle(g, a.id), pushed ? 'tap' : 'commit');
+                        }}
+                        className="num min-h-[34px] flex-1 rounded-[8px] px-2.5 text-[12px] font-extrabold transition-colors"
+                        style={pushed
+                          ? { background: '#ff6a4d', color: '#1a0c07' }
+                          : { background: 'var(--field)', color: 'var(--ink)', boxShadow: 'inset 0 0 0 1px #ffffff24' }}
+                        title="Double earnings into unbanked Trend Pot, or lose pot & -14 Sanity on bust"
+                      >
+                        {pushed ? `🔥 Pushing Luck (${risk}% bust)` : `🔥 Push Luck (${risk}% bust)`}
+                      </button>
+                      {pot > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => act((g) => E.bankHustle(g, a.id), 'pour')}
+                          className="num min-h-[34px] rounded-[8px] bg-[#8fd46a] px-3 text-[12px] font-extrabold text-[#12181b] hover:brightness-110"
+                        >
+                          Bank {money(pot)} now
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
             })}
             {E.QUICK_ACTIONS.map((q) => {
               const n = s.actions[q.id] ?? 0, off = s.time < 1 || n >= q.max;
@@ -99,7 +134,40 @@ function Jobs({ s, act, onNeedTime }: { s: GameState; act: Act; onNeedTime(): vo
       )}
       {s.hustles.map((a) => {
         const h = hustleById(a.id, s.classId), sat = E.saturation(h, s.qi), worth = E.exitValue(s, a);
-        return <Row key={a.id} title={<span className="flex flex-wrap items-center gap-2"><span>Yours: {h.name}</span><span className="rounded-full bg-(--field-2) px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-(--soft)">{kindLabel[h.kind]}</span></span>} note={<>{h.kind === 'human' ? 'Never goes out of fashion.' : sat < 0.6 ? 'The market is full of slop.' : E.saturation(h, s.qi + 1) < 1 ? 'Others are catching on. A good time to sell.' : 'The market is still fresh.'} Left alone it earns about a third.</>}><Do onClick={() => act((g) => E.closeHustle(g, a.id), worth ? 'cash' : 'drop')}>{worth ? `Sell for ${money(worth)}` : 'Shut it down'}</Do></Row>;
+        const pot = Math.round(a.pot ?? 0), risk = E.hustleBustRisk(a), pushed = !!s.actions[`push:${a.id}`], on = !!s.actions[`run:${a.id}`];
+        return (
+          <Row
+            key={a.id}
+            title={
+              <span className="flex flex-wrap items-center gap-2">
+                <span>Yours: {h.name}</span>
+                <span className="rounded-full bg-(--field-2) px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-(--soft)">{kindLabel[h.kind]}</span>
+                {pot > 0 && <span className="num rounded-full bg-[#ffd447] px-2 py-0.5 text-[11px] font-extrabold text-[#17110a]">Trend Pot {money(pot)}</span>}
+              </span>
+            }
+            note={
+              <>
+                {h.kind === 'human'
+                  ? 'Never goes out of fashion.'
+                  : `${sat < 0.6 ? 'The market is full of slop.' : E.saturation(h, s.qi + 1) < 1 ? 'Others are catching on. A good time to sell.' : 'The market is still fresh.'} Push Luck multiplies into an unbanked pot—bust loses the pot and hits Sanity −14.`}
+              </>
+            }
+          >
+            {h.kind !== 'human' && (
+              <Do on={pushed} off={!on && s.time < 1} onClick={() => act((g) => E.togglePushHustle(g, a.id), pushed ? 'tap' : 'commit')}>
+                {`🔥 Push (${risk}% bust)`}
+              </Do>
+            )}
+            {pot > 0 && (
+              <Do onClick={() => act((g) => E.bankHustle(g, a.id), 'pour')}>
+                Bank {money(pot)}
+              </Do>
+            )}
+            <Do onClick={() => act((g) => E.closeHustle(g, a.id), worth + pot ? 'cash' : 'drop')}>
+              {worth + pot ? `Sell for ${money(worth + pot)}` : 'Shut it down'}
+            </Do>
+          </Row>
+        );
       })}
       {open.map((h) => {
         const why = E.hustleBlock(s, h), sat = E.saturation(h, s.qi);

@@ -27,29 +27,63 @@ interface EndingProps {
   playerName: string;
   runId?: string;
   submitted?: boolean;
+  bestQuarter?: number;
   onSubmitted(runId: string, handle: string): void;
   onCodex(tab?: CodexTab): void;
+  onInstantRetry(): void;
   onAgain(): void;
 }
 
 /** The last night, or the night the fire went out. Then a cover made to be screenshotted, and the longer story under it. */
-export function EndingScreen({ s, isNew, playerName, runId, submitted, onSubmitted, onCodex, onAgain }: EndingProps) {
-  const e = endingById(s.endingId!), lost = s.phase === 'GAME_OVER' || s.qi < LAST_QI || s.endingId === 'aegean_tomato', [told, setTold] = useState(false);
+export function EndingScreen({ s, isNew, playerName, runId, submitted, bestQuarter, onSubmitted, onCodex, onInstantRetry, onAgain }: EndingProps) {
+  const e = endingById(s.endingId!), lost = s.phase === 'GAME_OVER' || s.qi < LAST_QI || s.endingId === 'aegean_tomato' || s.endingId === 'canceled_ai', [told, setTold] = useState(false);
   if (!told) return lost
-    ? <Blackout why={`${quarterLabel(s.qi)}. ${s.endingId === 'family_eviction' ? 'You carry the boxes down past the living room. The TV is on, and nobody is watching it.' : s.phase === 'GAME_OVER' ? 'There is no money left to burn.' : 'You put your phone down, and then you put everything else down.'}`} onDone={() => setTold(true)} />
+    ? <Blackout why={`${quarterLabel(s.qi)}. ${s.endingId === 'family_eviction' ? 'You carry the boxes down past the living room. The TV is on, and nobody is watching it.' : s.endingId === 'canceled_ai' ? 'Nobody believes a word with your name on it anymore.' : s.phase === 'GAME_OVER' ? 'There is no money left to burn.' : 'You put your phone down, and then you put everything else down.'}`} onDone={() => setTold(true)} />
     : <LastNight who={E.guests(s)} onDone={() => setTold(true)} />;
-  return <Report {...{ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, onCodex, onAgain }} />;
+  return <Report {...{ s, e, lost, isNew, playerName, runId, submitted, bestQuarter, onSubmitted, onCodex, onInstantRetry, onAgain }} />;
 }
 
-function Report({ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, onCodex, onAgain }: EndingProps & { e: ReturnType<typeof endingById>; lost: boolean }) {
+function Report({ s, e, lost, isNew, playerName, runId, submitted, bestQuarter, onSubmitted, onCodex, onInstantRetry, onAgain }: EndingProps & { e: ReturnType<typeof endingById>; lost: boolean }) {
   const worth = E.netWorth(s), life = describeLife(s, worth), guests = E.guests(s);
   const scored = computeSurvivalScore(s, worth, guests.length);
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const [handle, setHandle] = useState(playerName);
   const [posting, setPosting] = useState(false);
   const [postedInfo, setPostedInfo] = useState<{ handle: string; rank: number; total: number } | null>(null);
+  const [gapNote, setGapNote] = useState<string | null>(null);
 
   useEffect(() => { if (!handle && playerName) setHandle(playerName); }, [playerName, handle]);
+  useEffect(() => {
+    if (!lost) return;
+    let alive = true;
+    leaderboard.fetch({ sort: 'score' }).then((rows) => {
+      if (!alive || !rows.length) return;
+      const top10 = rows[Math.min(9, rows.length - 1)];
+      if (top10 && scored.total < top10.score) {
+        setGapNote(`Only ${top10.score - scored.total} pts behind #${top10.rank} on the Leaderboard.`);
+      } else if (rows[0] && scored.total < rows[0].score) {
+        setGapNote(`Only ${rows[0].score - scored.total} pts from #1!`);
+      } else {
+        setGapNote('This score would crack the top rank—post it below!');
+      }
+    });
+    return () => { alive = false; };
+  }, [lost, scored.total]);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const t = ev.target as HTMLElement | null;
+      if (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
+      if (ev.key.toLowerCase() === 'r') {
+        ev.preventDefault();
+        onInstantRetry();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onInstantRetry]);
+
   useEffect(() => {
     if (lost) {
       sfx.fail();
@@ -66,6 +100,7 @@ function Report({ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, 
   }, []);
 
   const when = lost ? `Lasted until ${quarterLabel(s.qi)}` : 'Survived all 18 quarters', job = CLASSES.find((c) => c.id === s.classId)!.name;
+  const reachedQ = Math.min(18, s.qi + 1), pctReached = Math.round((reachedQ / 18) * 100);
   const biggest = [...s.decisions].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))[0], line = life.moments[0] ?? (biggest ? `${biggest.title}: ${biggest.label}` : 'Nothing anybody can prove.');
   const [pic, setPic] = useState(false);
   const text = `Survive the AI Age\n${life.name} · Score ${scored.total}/1000 (${scored.grade})\n${e.title}. ${when}, ${money(worth)}.\n${s.trail.map((r) => SQUARE[r ?? 'none']).join('')}\n${line}${gameAddress() ? `\nhttps://${gameAddress()}` : ''}`;
@@ -128,6 +163,28 @@ function Report({ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, 
             </div>
           </article>
           <div>
+            {lost && (
+              <div className="mb-5 rounded-[12px] border border-[#ff6a4d66] bg-[#2a120fd9] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-extrabold uppercase tracking-wider">
+                  <span className="text-[#ff8f75]">So close · You fell at Q{reachedQ}/18 ({pctReached}%)</span>
+                  {bestQuarter && bestQuarter > 0 ? <span className="num text-(--soft)">Best: Q{Math.min(18, bestQuarter)}/18</span> : null}
+                </div>
+                <div className="relative mt-2.5 h-3.5 overflow-hidden rounded-full bg-[#0b1115]">
+                  <div className="h-full rounded-full bg-gradient-to-r from-[#ff6a4d] to-[#ffd447] transition-[width] duration-700" style={{ width: `${pctReached}%` }} />
+                  {bestQuarter && bestQuarter > 0 && bestQuarter < 18 && (
+                    <div
+                      className="absolute inset-y-0 w-1 bg-white shadow-[0_0_8px_#fff]"
+                      style={{ left: `${Math.min(100, (bestQuarter / 18) * 100)}%` }}
+                      title={`Best attempt: Q${bestQuarter}/18`}
+                    />
+                  )}
+                </div>
+                {gapNote && <p className="mt-2 text-[14px] font-semibold text-[#ffd447]">{gapNote}</p>}
+                <button className="btn btn-main mt-3 w-full py-3 text-[18px] font-extrabold" onClick={onInstantRetry}>
+                  Try again as {job} [R]
+                </button>
+              </div>
+            )}
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="num rounded-full bg-[#ffd447] px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-[#17110a]">
                 Score {scored.total} · {scored.grade}
@@ -142,7 +199,7 @@ function Report({ s, e, lost, isNew, playerName, runId, submitted, onSubmitted, 
             <p className="mt-3 text-pretty text-[20px] font-semibold leading-[1.45]">{life.name}? {life.why}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button className="btn btn-main px-8 text-[20px]" onClick={() => setPic(true)}>Get the picture</button>
-              <button className="btn" onClick={onAgain}>Live another life</button>
+              <button className="btn" onClick={onAgain}>{lost ? 'Switch character' : 'Live another life'}</button>
               <button className="btn" onClick={() => onCodex('history')}>Lives lived</button>
               <button className="btn" onClick={copy}>{copied === 'yes' ? 'Copied' : 'Copy as text'}</button>
             </div>

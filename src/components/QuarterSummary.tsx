@@ -19,7 +19,7 @@ export function QuarterSummary({ s, paused, onNext }: { s: GameState; paused: bo
     if (at === lines + 1) { foley.stamp(); (total >= 0 ? sfx.cash : sfx.drop)(); }
     if (at > lines + 1) (sum.alerts[at - lines - 2].tone === 'bad' ? sfx.slam : sfx.good)();
     if (paused || at >= last) return;
-    const t = setTimeout(() => setAt((a) => a + 1), at < lines ? 130 : at === lines ? 380 : 750);
+    const t = setTimeout(() => setAt((a) => a + 1), at < lines ? 75 : at === lines ? 220 : 420);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, paused]);

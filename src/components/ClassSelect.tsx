@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CLASSES } from '../data/classes';
+import { ENDINGS, GAME_OVERS } from '../data/endings';
 import { sfx } from '../lib/audio';
 import { foley } from '../lib/foley';
 import type { CharacterClassId, Codex } from '../types/game';
@@ -73,7 +74,7 @@ export function ClassSelect({ codex, onCodex, onPick }: Props) {
             onClick={() => { sfx.tap(); onCodex(codex.history?.length ? 'history' : 'collection'); }}
             className="min-h-[40px] rounded-full border border-[#ffffff2b] bg-[#0a0f13aa] px-4 text-[14px] font-bold text-[#e4e5dc] hover:bg-[#1e2a30]"
           >
-            Lives lived {codex.endings.length ? `(${codex.endings.length}/15)` : ''}
+            Lives lived {codex.endings.length ? `(${codex.endings.length}/${ENDINGS.length + GAME_OVERS.length})` : ''}
           </button>
         </div>
       </div>

@@ -11,8 +11,9 @@ import { lifeNow, lifeStep, SAME_PERSON } from '../data/path';
 import { fxText, ownedBy, roomFx } from '../data/things';
 import { ROUTE_IDS, ROUTES } from '../data/routes';
 import { FEED } from '../data/socialFeed';
+import { isThreatPassing, threatForQuarter } from '../data/threats';
 import type {
-  ActiveHustle, CharacterClassId, EventChoice, GameEvent, GameMode, GameState, Hustle, MarketTwistId, MiniGameId, QuarterSummary, RouteId, SocialPost, StatDelta, StatKey, SubTier,
+  ActiveHustle, CharacterClassId, ChoiceHint, ChoiceProfile, EventChoice, GameEvent, GameMode, GameState, Hustle, MarketTwistId, MiniGameId, QuarterSummary, RouteId, SocialPost, StatDelta, StatKey, SubTier,
 } from '../types/game';
 
 /**
@@ -27,10 +28,10 @@ export const TUNING = {
   tradeFee: 0.02,
   gpuSpread: 0.1,
   loanStep: 500,
-  loanMax: 3000,
-  loanInterest: 0.1,
+  loanMax: 2000,
+  loanInterest: 0.15,
   fireSale: 0.85,
-  baseSanityDrain: [2, 2, 3, 3, 3, 2], // 2022 .. 2027
+  baseSanityDrain: [3, 4, 4, 5, 5, 4], // 2022 .. 2027
   exposedAt: 20,
   /** What a new account may put into one stock per quarter, and how many cards fit in the room */
   nvdaPerQuarter: 1000,
@@ -38,31 +39,31 @@ export const TUNING = {
   /** Life gets more expensive once there is money: share of everything above the threshold, per quarter */
   lifestyle: { above: 5000, rate: 0.1 },
   /** Every January the rent goes up for good, and last year's side income is taxed */
-  rentStep: { white_collar: 400, student: 370, neet: 320, bro: 360, artist: 380, retiree: 360 },
+  rentStep: { white_collar: 420, student: 380, neet: 340, bro: 380, artist: 380, retiree: 360 },
   taxRate: 0.2,
-  hustleIncome: 0.8,
+  hustleIncome: 0.72,
   hustleDrain: 0.5,
   /** Card effects are written as jokes first; these keep big paydays and bad moods in proportion */
   cardCash: { above: 300, share: 0.55 },
-  cardStress: 0.78,
+  cardStress: 0.95,
   /** The last points are the hardest: above this, gains in a stat shrink towards zero at 100 */
   softTop: 50,
   /**
    * Neither end of a bar is a place to live. Fame drifts back to `rest`, the others slide off the top and crawl
    * out of the bottom. Whoever gets close to an end is visited by a card, `gap` quarters apart at least.
    */
-  ends: { rest: 20, restPull: 0.15, high: 80, highPull: 0.25, low: 20, lowPull: 0.3, top: 88, zero: 3, tired: 20, tiredBack: 7, from: 2, gap: 2,
+  ends: { rest: 20, restPull: 0.15, high: 80, highPull: 0.25, low: 20, lowPull: 0.08, top: 88, zero: 3, tired: 20, tiredBack: 0, from: 2, gap: 2,
     call: { sanity: [22, 84], authenticity: [14, 88], aiSkill: [12, 88], hype: [8, 78] } },
-  cardsPerQuarter: 4,
+  cardsPerQuarter: 3,
   /** Everything the run owes you gets paid out in the last one */
-  cardsInFinale: 6,
+  cardsInFinale: 5,
   /** 2023 Q4: from here the leading storyline deals its own cards and perk */
   routeStart: 4,
   /** Working on a hustle pulls the line like a quarter of an answer. All pull fades by a tenth every quarter */
   routeWork: 0.25,
   routeMemory: 0.9,
   /** Trust: who counts as a friend, who gets up at night for you, and what they can do */
-  bond: { guest: 2, rescue: 3, max: 5, /** In the first year Dad (or June) comes up, trust or no trust */ mercyUntil: 4, sanityBack: 28, guestSanity: 1, guestMax: 3 },
+  bond: { guest: 2, rescue: 3, max: 5, /** No free zero-trust rescues: only earned friends come up */ mercyUntil: 0, sanityBack: 18, guestSanity: 1, guestMax: 3 },
   /** Having somebody over, once a quarter */
   visit: { trust: 1, sanity: 6 },
   /** The feed: one repost, one accusation, one saved tip per quarter */
@@ -73,6 +74,7 @@ export function initialState(): GameState {
   return {
     phase: 'CLASS_SELECT', classId: null, qi: 0,
     mode: 'classic', marketTwist: 'historic', marketSeed: 1, botsCaught: 0, botStreak: 0,
+    threat: null, threatsPassed: 0,
     stats: { cash: 0, sanity: 70, authenticity: 60, aiSkill: 20, hype: 20 },
     flags: [], origins: {}, routePoints: { builder: 0, hustler: 0, human: 0, trader: 0, offline: 0 }, pull: { builder: 0, hustler: 0, human: 0, trader: 0, offline: 0 }, yearEarned: 0, route: null, trail: [], deck: [], deckPos: 0, resolved: null, seen: [],
     nvdaShares: 0, nvdaBasis: 0, gpus: 0, gpuBasis: 0, gpusSold: 0, gpuProfit: 0, stockProfit: 0,
@@ -192,6 +194,7 @@ function beginQuarter(s: GameState) {
   const knock = barKnock(s);
   if (knock) { s.deck.unshift(knock); s.barAt = s.qi; }
   s.deckPos = 0;
+  s.threat = threatForQuarter(s, expensesNow(s));
 }
 
 /** Somebody comes to the door because one of your bars has run empty, or over. The worst one first. */
@@ -280,17 +283,14 @@ export const guests = (s: GameState): CastId[] =>
 
 /** Once per run, the person who trusts you most comes up the stairs. */
 function tryRescue(s: GameState, kind: 'cash' | 'sanity'): boolean {
-  const amount = kind === 'cash' ? Math.ceil((-s.stats.cash + expensesNow(s) * 0.5) / 10) * 10 : TUNING.bond.sanityBack;
+  const amount = kind === 'cash' ? Math.ceil((-s.stats.cash + 120) / 10) * 10 : TUNING.bond.sanityBack;
   // A child's savings only go so far
   const who = guests(s).find((id) => trust(s, id) >= TUNING.bond.rescue && id !== 'cat' && (id !== 'kid' || kind === 'sanity' || amount <= 300));
-  if (s.rescue) return false;
-  const mercy: CastId = s.classId === 'retiree' ? 'granny' : 'dad';
-  const helper = who ?? (s.qi < TUNING.bond.mercyUntil ? mercy : null);
-  if (!helper) return false;
+  if (s.rescue || !who) return false;
   s.stats[kind] = kind === 'cash' ? s.stats.cash + amount : amount;
   // Whoever pays the rent also makes you lie down
-  if (kind === 'cash') s.stats.sanity = Math.max(s.stats.sanity, 20);
-  s.rescue = { who: helper, kind, qi: s.qi, amount, shown: false };
+  if (kind === 'cash') s.stats.sanity = Math.max(s.stats.sanity, 15);
+  s.rescue = { who, kind, qi: s.qi, amount, shown: false };
   return true;
 }
 export function seenRescue(s: GameState) { if (s.rescue) s.rescue.shown = true; }
@@ -347,12 +347,58 @@ export function lockReason(s: GameState, c: EventChoice): string | null {
 const answersOf = (r: RouteId) => EVENTS.flatMap((e) => e.choices).filter((c) => c.route === r).length;
 const PULL = Object.fromEntries(ROUTE_IDS.map((r) => [r, ROUTE_IDS.reduce((n, x) => n + answersOf(x), 0) / ROUTE_IDS.length / answersOf(r)])) as Record<RouteId, number>;
 
+/** Classifies a choice as safe/risky/neutral and generates concise directional hints without spoiling exact numbers. */
+export function choiceProfile(_s: GameState, c: EventChoice): ChoiceProfile {
+  const eff = landed(c.effects);
+  const hints: (ChoiceHint & { mag: number })[] = [];
+  const push = (key: StatKey | 'radar', v: number | undefined, small: number, big: number) => {
+    if (!v) return;
+    const abs = Math.abs(v);
+    if (abs < small) return;
+    const dir = (abs >= big ? 2 : 1) * (v > 0 ? 1 : -1) as -2 | -1 | 1 | 2;
+    hints.push({ key, dir, mag: abs / small });
+  };
+  push('cash', eff.cash, 80, 400);
+  push('sanity', eff.sanity, 3, 10);
+  push('authenticity', eff.authenticity, 3, 10);
+  push('aiSkill', eff.aiSkill, 3, 10);
+  push('hype', eff.hype, 3, 10);
+  if (c.radar) push('radar', c.radar, 1, 12);
+  hints.sort((a, b) => b.mag - a.mag);
+
+  const risky =
+    (eff.sanity ?? 0) <= -9
+    || (eff.authenticity ?? 0) <= -9
+    || (eff.cash ?? 0) <= -380
+    || (c.radar ?? 0) >= 12
+    || c.special === 'LOAN_DIP'
+    || c.special === 'PANIC_SELL'
+    || c.special === 'QUIT_JOB';
+  const safe =
+    !risky
+    && (eff.sanity ?? 0) > -4
+    && (eff.authenticity ?? 0) > -4
+    && (eff.aiSkill ?? 0) > -4
+    && (eff.hype ?? 0) > -4
+    && (eff.cash ?? 0) >= -150
+    && (c.radar ?? 0) <= 0;
+
+  return {
+    tier: risky ? 'risky' : safe ? 'safe' : 'neutral',
+    hints: hints.slice(0, 3).map(({ key, dir }) => ({ key, dir })),
+  };
+}
+
 export function choose(s: GameState, choiceId: string) {
   const event = eventById(s.deck[s.deckPos]);
   const c = event.choices.find((x) => x.id === choiceId)!;
   const before = { ...s.stats }, lived = lifeNow(s);
   const notes: string[] = [];
   const effects = landed(c.effects);
+  if (choiceProfile(s, c).tier === 'risky' && (effects.cash ?? 0) > 0) {
+    effects.cash = Math.round((effects.cash! * 1.25) / 10) * 10;
+    notes.push('Risk bonus: +25% cash upside.');
+  }
   applyDelta(s, effects);
   c.addFlags?.forEach((f) => { addFlag(s, f); s.origins[f] = { qi: s.qi, label: c.label, eventId: event.id }; });
   if (c.route) { s.routePoints[c.route] += 1; s.pull[c.route] += PULL[c.route]; }
@@ -373,6 +419,7 @@ export function choose(s: GameState, choiceId: string) {
   s.decisions.push({ qi: s.qi, title: event.title, label: c.label, weight: weight + (remembered ? 4 : 0), who, tone, feel: Math.round((applied.sanity ?? 0) + (applied.cash ?? 0) / 150 + bond * 4), ...(isGuest(event) ? { guest: true } : {}) });
   s.resolved = { choiceId, applied, notes, who, bond, remembered, big: weight >= 28 || !!(event.must && event.requiredFlag) || !!event.bond || !!c.special || Math.abs(bond) >= 2, buzz: inPerson(s, event, choiceId, raw, s.decisions.length), life: lifeStep(lived, s, c.route) };
   checkSanity(s);
+  checkAuthenticity(s);
 }
 
 function runSpecial(s: GameState, c: EventChoice, notes: string[]) {
@@ -479,22 +526,60 @@ export function openHustle(s: GameState, id: string) {
   s.actions[`run:${id}`] = 1;
 }
 
+export const hustleBustRisk = (a: ActiveHustle): number => Math.min(82, 14 + (a.streak ?? 0) * 14);
+
 export function runHustle(s: GameState, id: string) {
-  if (s.actions[`run:${id}`]) { delete s.actions[`run:${id}`]; s.time += 1; return; }
+  if (s.actions[`run:${id}`]) {
+    delete s.actions[`run:${id}`];
+    delete s.actions[`push:${id}`];
+    s.time += 1;
+    return;
+  }
   if (s.time < 1) return;
   s.time -= 1;
   s.actions[`run:${id}`] = 1;
 }
 
+export function togglePushHustle(s: GameState, id: string) {
+  const a = s.hustles.find((x) => x.id === id);
+  if (!a) return;
+  const h = hustleById(id, s.classId);
+  if (h.kind === 'human') return;
+  if (s.actions[`push:${id}`]) {
+    delete s.actions[`push:${id}`];
+    return;
+  }
+  if (!s.actions[`run:${id}`]) {
+    if (s.time < 1) return;
+    s.time -= 1;
+    s.actions[`run:${id}`] = 1;
+  }
+  s.actions[`push:${id}`] = 1;
+}
+
+export function bankHustle(s: GameState, id: string) {
+  const a = s.hustles.find((x) => x.id === id);
+  if (!a || !a.pot || a.pot <= 0) return;
+  const cash = Math.round(a.pot);
+  s.stats.cash += cash;
+  s.earnedThisQuarter += cash;
+  a.earned += cash;
+  a.pot = 0;
+  a.streak = 0;
+  a.bustRisk = 0;
+}
+
 export function closeHustle(s: GameState, id: string) {
   const a = s.hustles.find((x) => x.id === id);
   if (!a) return;
-  const v = exitValue(s, a);
+  const pot = Math.round(a.pot ?? 0);
+  const v = exitValue(s, a) + pot;
   s.stats.cash += v;
   s.earnedThisQuarter += v;
-  if (v > 0) { s.exits += 1; if (v >= 1500) addFlag(s, 'clean_exit'); }
+  if (exitValue(s, a) > 0) { s.exits += 1; if (exitValue(s, a) >= 1500) addFlag(s, 'clean_exit'); }
   s.hustles = s.hustles.filter((x) => x.id !== id);
   delete s.actions[`run:${id}`];
+  delete s.actions[`push:${id}`];
 }
 
 // ------------------------------------------------------------------ actions that cost time
@@ -516,6 +601,7 @@ export function quickAction(s: GameState, id: string) {
   applyDelta(s, d);
   if ((d.cash ?? 0) > 0) s.earnedThisQuarter += d.cash!;
   checkSanity(s);
+  checkAuthenticity(s);
 }
 
 /** Spend the evenings the way you did last time, as far as that still works. */
@@ -623,7 +709,9 @@ export const gpuPower = (s: GameState) => s.gpus * (s.classId === 'neet' ? 65 : 
 
 // ------------------------------------------------------------------ end of quarter
 export function endActions(s: GameState) {
+  if (s.qi === 1) s.pendingMinigame = 'scam_call';
   if (s.qi === 3) s.pendingMinigame = 'detector';
+  if (s.qi === 7) s.pendingMinigame = 'prompt_rush';
   if (s.qi === 11) s.pendingMinigame = 'real_or_slop';
   if (s.qi === 12) s.pendingMinigame = 'ram_haggle';
   if (s.qi === 14 && s.hustles.some((h) => h.id === 'vibe_saas')) s.pendingMinigame = 'vibe_fix';
@@ -659,16 +747,40 @@ export function settleQuarter(s: GameState) {
   for (const a of s.hustles) {
     const h = hustleById(a.id, s.classId);
     const ran = !!s.actions[`run:${a.id}`];
+    const pushed = h.kind !== 'human' && !!s.actions[`push:${a.id}`];
     const sat = saturation(h, s.qi);
     let gross = hustleGross(s, h, a.startQi) * (ran ? 1 : 0.35);
     if (hasFlag(s, 'exposed') && s.stats.authenticity < TUNING.exposedAt && h.kind !== 'human' && s.route !== 'hustler') gross *= 0.65;
     // Too honest to sell something you didn't make
     if (before.authenticity >= TUNING.ends.top && h.kind !== 'human') gross *= 0.85;
     const net = Math.round(gross - h.monthlyUpkeep * 3);
-    line(h.name, net, !ran ? 'You left it alone' : sat < 0.6 ? 'Market full of slop' : sat > 1 ? 'Early bird bonus' : undefined);
-    a.earned += net;
-    a.lastNet = net;
-    s.earnedThisQuarter += Math.max(0, net);
+    if (pushed) {
+      const risk = hustleBustRisk(a);
+      if (rand(s) * 100 < risk) {
+        const lost = Math.round((a.pot ?? 0) + Math.max(0, net));
+        a.pot = 0;
+        a.streak = 0;
+        a.bustRisk = 0;
+        a.lastNet = 0;
+        applyDelta(s, { sanity: -14, authenticity: -10 });
+        sum.lines.push({ label: `${h.name} (Trend crash)`, amount: 0, note: `Lost $${lost.toLocaleString()} pot · Sanity −14, Auth −10`, tone: 'bad' });
+        sum.alerts.push({ title: 'Trend crashed!', text: `${h.name} imploded overnight. You lost the $${lost.toLocaleString()} Trend Pot, Sanity −14, Auth −10.`, tone: 'bad' });
+      } else {
+        const mult = 1.45 + (a.streak ?? 0) * 0.35;
+        const gain = Math.round(Math.max(120, net) * mult);
+        a.pot = (a.pot ?? 0) + gain;
+        a.streak = (a.streak ?? 0) + 1;
+        a.bustRisk = hustleBustRisk(a);
+        a.lastNet = gain;
+        applyDelta(s, { hype: 4 });
+        sum.lines.push({ label: `${h.name} (Trend Pot)`, note: `Unbanked pot: $${a.pot.toLocaleString()} — bank next quarter or risk ${a.bustRisk}% bust`, tone: 'good' });
+      }
+    } else {
+      line(h.name, net, !ran ? 'You left it alone' : sat < 0.6 ? 'Market full of slop' : sat > 1 ? 'Early bird bonus' : undefined);
+      a.earned += net;
+      a.lastNet = net;
+      s.earnedThisQuarter += Math.max(0, net);
+    }
     const drainMult = s.route === 'builder' && h.kind === 'tech' ? 0.55 : s.route === 'hustler' && h.kind === 'content' ? 0.65 : 1;
     slopDrain += h.sanityDrainPerQuarter * TUNING.hustleDrain * drainMult * (ran ? 1 : 0.4);
     if (ran) s.pull[h.kind === 'tech' ? 'builder' : h.kind === 'content' ? 'hustler' : 'human'] += TUNING.routeWork;
@@ -730,6 +842,25 @@ export function settleQuarter(s: GameState) {
   classPressure(s, sum);
   bendTimeline(s, sum);
 
+  // Telegraphed quarter crisis check (before bankruptcy/sanity/authenticity endings)
+  if (s.threat) {
+    const t = s.threat;
+    if (isThreatPassing(s, t, netWorth(s))) {
+      s.threatsPassed = (s.threatsPassed ?? 0) + 1;
+      applyDelta(s, t.reward);
+      if ((t.reward.cash ?? 0) > 0) s.earnedThisQuarter += t.reward.cash!;
+      sum.lines.push({ label: `Crisis cleared: ${t.title}`, amount: t.reward.cash ? Math.round(t.reward.cash) : undefined, note: t.rewardText, tone: 'good' });
+      sum.alerts.push({ title: `Crisis cleared: ${t.title}`, text: `You beat ${t.checkLabel}. Reward: ${t.rewardText}.`, tone: 'good' });
+    } else {
+      applyDelta(s, t.penalty);
+      if (t.radarPenalty && s.classId === 'white_collar' && !hasFlag(s, 'laid_off')) {
+        s.radar = clamp(s.radar + t.radarPenalty);
+      }
+      sum.lines.push({ label: `Crisis hit: ${t.title}`, amount: t.penalty.cash ? Math.round(t.penalty.cash) : undefined, note: t.penaltyText, tone: 'bad' });
+      sum.alerts.push({ title: `Crisis hit: ${t.title}`, text: `Missed ${t.checkLabel}. Penalty: ${t.penaltyText}.`, tone: 'bad' });
+    }
+  }
+
   // Before bankruptcy, everything you own is sold in a hurry
   if (s.stats.cash < 0 && (s.nvdaShares > 0 || s.gpus > 0)) {
     let got = 0;
@@ -748,7 +879,10 @@ export function settleQuarter(s: GameState) {
   s.phase = 'QUARTER_SUMMARY';
   if (s.ultimatums >= 2) lose(s, 'family_eviction');
   else if (s.stats.cash < 0 && !tryRescue(s, 'cash')) lose(s, `bankrupt_${s.classId}`);
-  else checkSanity(s);
+  else {
+    checkSanity(s);
+    checkAuthenticity(s);
+  }
 }
 
 /** The bars pull back from both ends, and sitting at one costs something. */
@@ -767,7 +901,7 @@ function settleEnds(s: GameState, sum: QuarterSummary) {
   if (was.authenticity <= t.zero) { owed = 1; note('You failed the captcha. Twice', 'You had to go there in person: 1 time less next quarter'); }
   if (was.hype <= t.zero) note('Your profile is now a memorial page', 'Somebody has left a candle');
   if (was.aiSkill <= t.zero) { const fee = Math.min(200, Math.max(0, v.cash)); v.cash -= fee; sum.lines.push({ label: 'You paid a man to open a PDF', amount: -Math.round(fee), tone: 'bad' }); }
-  if (v.sanity > 0 && v.sanity < t.tired) { v.sanity += t.tiredBack; owed = 1; note('You called in sick to your own life', `Sanity +${t.tiredBack}, 1 time less next quarter`); }
+  if (v.sanity > 0 && v.sanity < t.tired) { owed = 1; note('Running on fumes', '1 time less next quarter'); }
   s.timeOwed = owed;
 }
 
@@ -818,11 +952,16 @@ function checkSanity(s: GameState) {
   // In your own time there is no bill to read first
   if (s.phase === 'ACTION_MARKET') s.phase = 'ENDING';
 }
+function checkAuthenticity(s: GameState) {
+  if (s.stats.authenticity > 0 || s.endingId) return;
+  lose(s, 'canceled_ai');
+  if (s.phase === 'ACTION_MARKET') s.phase = 'GAME_OVER';
+}
 
 /** Moves on once the player has read the current screen, or ends the run. */
 export function advance(s: GameState) {
   if (s.endingId) {
-    s.phase = s.endingId.startsWith('bankrupt') || s.endingId === 'family_eviction' ? 'GAME_OVER' : 'ENDING';
+    s.phase = s.endingId.startsWith('bankrupt') || s.endingId === 'family_eviction' || s.endingId === 'canceled_ai' ? 'GAME_OVER' : 'ENDING';
     return;
   }
   if (s.phase === 'QUARTER_INTRO') s.phase = 'EVENT_DECK';

@@ -24,7 +24,7 @@ interface Settings {
   playerName: string;
 }
 export const emptyCodex = (): Codex => ({
-  endings: [], titles: [], classes: [], seenCards: [], bestWorth: 0, runs: 0, bestBotStreak: 0, bestScore: 0, history: [],
+  endings: [], titles: [], classes: [], seenCards: [], bestWorth: 0, runs: 0, bestBotStreak: 0, bestScore: 0, bestQuarter: 0, history: [],
 });
 interface Store extends Settings {
   game: GameState;
@@ -116,6 +116,7 @@ export const useGame = create<Store>()(persist((set) => ({
         classes: survived ? addUnique(codex.classes, [next.classId!]) : codex.classes,
         bestWorth: codex.runs === 0 ? worth : Math.max(codex.bestWorth, worth),
         bestScore: Math.max(codex.bestScore ?? 0, scored.total),
+        bestQuarter: Math.max(codex.bestQuarter ?? 0, record.quarters),
         history: [record, ...prevHistory].slice(0, 50),
         runs: codex.runs + 1,
       };
@@ -145,6 +146,7 @@ export const useGame = create<Store>()(persist((set) => ({
       ...emptyCodex(),
       ...savedCodex,
       bestScore: savedCodex.bestScore ?? 0,
+      bestQuarter: savedCodex.bestQuarter ?? 0,
       history: Array.isArray(savedCodex.history) ? savedCodex.history : [],
     };
     return {
@@ -168,6 +170,7 @@ export const useGame = create<Store>()(persist((set) => ({
         ...emptyCodex(),
         ...oldCodex,
         bestScore: oldCodex.bestScore ?? 0,
+        bestQuarter: oldCodex.bestQuarter ?? 0,
         history: Array.isArray(oldCodex.history) ? oldCodex.history : [],
       },
       muted: !!o.muted,

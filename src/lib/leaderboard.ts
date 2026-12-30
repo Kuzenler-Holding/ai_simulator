@@ -22,7 +22,7 @@ export function computeSurvivalScore(s: GameState, worth: number, guestsCount: n
   const survived = s.phase === 'ENDING' && s.endingId !== 'aegean_tomato';
   const survival = Math.min(
     500,
-    Math.min(18, s.qi + 1) * 20 + (survived ? 120 : 0) + (survived && !s.rescue ? 20 : 0),
+    Math.min(18, s.qi + 1) * 20 + (survived ? 120 : 0) + (survived && !s.rescue ? 20 : 0) + Math.min(40, (s.threatsPassed ?? 0) * 5),
   );
   const mind = Math.round(Math.max(0, Math.min(100, s.stats.sanity)) * 1.5);
   const humanity = Math.min(

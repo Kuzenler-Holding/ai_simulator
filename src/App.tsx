@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useState, useRef } from 'react'
 import { AdBanner } from './components/AdBanner';
 import { ClassSelect } from './components/ClassSelect';
 import type { CodexTab } from './components/Codex';
-import { DecisionCard } from './components/DecisionCard';
 import { Drawer } from './components/Drawer';
 import type { Act } from './components/HustleMarket';
 import { Corner, Meters } from './components/Meters';
@@ -13,6 +12,7 @@ import { Stage } from './components/Stage';
 const Aftermath = lazy(() => import('./components/Aftermath').then((m) => ({ default: m.Aftermath })));
 const Brief = lazy(() => import('./components/Brief').then((m) => ({ default: m.Brief })));
 const CodexDrawer = lazy(() => import('./components/Codex').then((m) => ({ default: m.CodexDrawer })));
+const DecisionCard = lazy(() => import('./components/DecisionCard').then((m) => ({ default: m.DecisionCard })));
 const EndingScreen = lazy(() => import('./components/EndingScreen').then((m) => ({ default: m.EndingScreen })));
 const Feed = lazy(() => import('./components/Feed').then((m) => ({ default: m.Feed })));
 const PostCard = lazy(() => import('./components/Feed').then((m) => ({ default: m.PostCard })));
@@ -26,6 +26,7 @@ import { jobOf, selfOf } from './data/path';
 import { faceOf } from './data/faces';
 import { MOMENT, sceneOf } from './data/places';
 import { incoming } from './data/screen';
+import { isThreatPassing } from './data/threats';
 import { hush, setLevels, setMood, sfx, wake } from './lib/audio';
 import { foley } from './lib/foley';
 import { roomUrl } from './lib/art';
@@ -94,6 +95,14 @@ export function App() {
   const next = useCallback(() => { setTold(false); setLean(null); hush(); (useGame.getState().game.phase === 'QUARTER_INTRO' ? foley.shut : useGame.getState().game.resolved ? foley.whoosh : sfx.paper)(); run(E.advance); }, [run]);
   const onLean = useCallback((id: string | null) => { setLean(id); if (id) sfx.lean(); }, []);
   const again = () => { setSlated(-1); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); restart(); };
+  const instantRetry = useCallback(() => {
+    const cls = s.classId;
+    if (!cls) { again(); return; }
+    sfx.slam();
+    setSlated(0); setFlashed(''); setTold(false); setBilled(-1); setPanel(null); setLean(null);
+    start(cls);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.classId, start]);
 
   const activeRun = (s.phase === 'ENDING' || s.phase === 'GAME_OVER')
     ? (codex.history?.find((r) => r.id === lastRunId)
@@ -133,7 +142,7 @@ export function App() {
     </>
   );
   const outside = s.phase === 'CLASS_SELECT' ? brief ? <Brief onDone={() => { sfx.slam(); if (brief !== 'again') start(brief); set({ briefed: true }); setBrief(null); }} /> : <ClassSelect codex={codex} onCodex={openCodex} onPick={(id) => { sfx.slam(); if (briefed) start(id); else setBrief(id); }} />
-    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} playerName={playerName} runId={activeRun?.id} submitted={activeRun?.submitted} onSubmitted={markRunSubmitted} onCodex={openCodex} onAgain={again} /> : null;
+    : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? <EndingScreen s={s} isNew={lastRunNew} playerName={playerName} runId={activeRun?.id} submitted={activeRun?.submitted} bestQuarter={codex.bestQuarter} onSubmitted={markRunSubmitted} onCodex={openCodex} onInstantRetry={instantRetry} onAgain={again} /> : null;
   if (outside) return <Suspense fallback={null}><Stage s={s} shot={s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'wide'} layout="over">{outside}</Stage>{corner}{drawers}</Suspense>;
 
   const choice = event?.choices.find((c) => c.id === lean), leanAt = event && choice ? event.choices.indexOf(choice) : -1;
@@ -146,6 +155,12 @@ export function App() {
   const over = s.phase === 'QUARTER_INTRO' || s.phase === 'MINIGAME';
   const before = s.resolved && Object.fromEntries(STATS.map(({ key }) => [key, s.stats[key] - (s.resolved!.applied[key] ?? 0)])) as Record<StatKey, number>;
   const rescued = () => { run((g) => { E.seenRescue(g); if (g.resolved) E.advance(g); }); setTold(false); };
+  const threatStatus = s.threat ? {
+    title: s.threat.title,
+    checkLabel: s.threat.checkLabel,
+    passing: isThreatPassing(s, s.threat, E.netWorth(s)),
+    penaltyText: s.threat.penaltyText,
+  } : null;
 
   return (
     <Suspense fallback={null}>
@@ -156,8 +171,11 @@ export function App() {
         {event && who && !s.resolved && (
           <DecisionCard me={s.classId} key={event.id} sat={!away} via={via} event={event} speaker={who} speakerName={nameOn(event)} trust={isGuest(event) ? 0 : E.trust(s, who)} because={because} last={last} stake={!s.resolved && E.atStake(s, event.id)} news={news} live={!flash}
             streamerMode={streamerMode} pollTimer={pollTimer}
-            tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'There is no right answer. Be yourself.' : s.deckPos === 1 ? 'Out of cash or sanity, and it\'s over.' : undefined}
-            locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))} onLean={onLean}
+            tip={s.qi > 0 ? undefined : s.deckPos === 0 ? 'Risky choices pay +25% cash. Watch your Q1 crisis check.' : s.deckPos === 1 ? 'Cash, Sanity, or Auth at 0 ends your run.' : undefined}
+            locks={Object.fromEntries(event.choices.map((c) => [c.id, E.lockReason(s, c)]))}
+            profiles={Object.fromEntries(event.choices.map((c) => [c.id, E.choiceProfile(s, c)]))}
+            threat={threatStatus}
+            onLean={onLean}
             onChoose={(id) => { setLean(null); setBeat('hold'); run((g) => E.choose(g, id)); }} />
         )}
         {s.phase === 'ACTION_MARKET' && <HustleMarket s={s} act={act} onDone={() => act(E.endActions, 'commit')} />}

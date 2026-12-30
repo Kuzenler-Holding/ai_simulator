@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { quarterLabel } from '../data/market';
 import { ROUTES } from '../data/routes';
+import { isThreatPassing } from '../data/threats';
 import * as E from '../store/engine';
 import type { CharacterClassId, GameState, StatKey } from '../types/game';
 import { money, Roll, signed, STATS, statColor, StatIcon } from './ui';
@@ -55,6 +56,8 @@ export function Meters({ s, qi, life, stats, muted, onToggleSound, onFeed, onMen
   const worth = E.netWorth(s), assets = E.portfolioValue(s) + s.gpus * E.gpuSellPrice(s);
   const pressure = classPressureCard(s);
   const streak = s.botStreak ?? 0;
+  const threat = s.threat;
+  const threatPassing = threat ? isThreatPassing(s, threat, worth) : true;
 
   return (
     <header className="max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--sky1)_88%,transparent)_55%,transparent)] max-md:pb-5 md:pointer-events-auto md:flex md:h-[calc(100dvh-13dvh)] md:flex-col md:overflow-y-auto md:p-6 md:scrollbar-none short:md:p-4">
@@ -129,6 +132,28 @@ export function Meters({ s, qi, life, stats, muted, onToggleSound, onFeed, onMen
             </div>
           )}
         </div>
+
+        {threat && (
+          <div
+            className="rounded-[10px] px-3 py-2.5 backdrop-blur-sm"
+            style={{
+              background: threatPassing ? '#0f2419d4' : '#2a120fd9',
+              boxShadow: threatPassing ? 'inset 0 0 0 1px #8fd46a55' : 'inset 0 0 0 1.5px var(--spot)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold uppercase tracking-wider">
+              <span style={{ color: threatPassing ? '#8fd46a' : 'var(--spot)' }}>
+                {threatPassing ? 'Crisis · Passing' : 'Crisis · At risk'}
+              </span>
+              <span className="num text-(--soft)">Q{qi + 1} check</span>
+            </div>
+            <p className="mt-0.5 text-[13px] font-extrabold leading-tight text-(--ink)">{threat.title}</p>
+            <p className="num mt-0.5 text-[12px] font-bold" style={{ color: threatPassing ? '#bfe7aa' : '#ffb8a6' }}>{threat.checkLabel}</p>
+            <p className="mt-1 text-[11px] leading-snug text-(--soft)">
+              {threatPassing ? `Pass: ${threat.rewardText}` : `Fail: ${threat.penaltyText}`}
+            </p>
+          </div>
+        )}
 
         {(s.route || streak > 0) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#ffffff18] bg-[#0b1115b8] px-3 py-2 text-[12px] backdrop-blur-sm">

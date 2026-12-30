@@ -56,8 +56,8 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
   const mood: Mood = feel > 0 ? 'pleased' : feel < 0 ? (r.big || r.bond < -1 ? 'worried' : 'doubt') : r.big ? 'shock' : 'neutral';
   // beats: -1 your words, 0 the face, 1..n the lines, n+1 the cost, n+2 the phone
   const last = lines.length + (r.buzz.length ? 2 : 1);
-  // By the third quarter you know how this goes: small answers land all at once, big ones still take their time
-  const quick = !r.big && seen > 8;
+  // After the first couple of cards, small answers land fast while big moments keep their drama
+  const quick = !r.big && seen > 2;
   const [beat, setBeat] = useState(() => (calm() ? last : r.big ? -1 : quick ? lines.length : 0)), struck = useRef(false);
   const born = useRef(performance.now()), root = useRef<HTMLDivElement>(null);
   const changes = STATS.filter(({ key }) => Math.round(r.applied[key] ?? 0));
@@ -73,8 +73,8 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
         asks: /\?["'\u201d\u2019)]*\s*$/.test(line),
       });
     }
-    if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
-    if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
+    if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 80));
+    if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 100 + changes.length * 80);
     if (beat === last) foley.verdict(feel, r.big, r.applied.cash ?? 0, seen);
     if (beat === 1 && r.big) foley.gasp();
     if (beat === lines.length + 2 && r.buzz.length) {
@@ -86,7 +86,7 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
       } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)();
     }
     if (beat >= last) return;
-    const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
+    const wait = beat === -1 ? 450 : beat === 0 ? (r.big ? 360 : 120) : beat <= lines.length ? quick ? 340 : 200 + lines[beat - 1].split(' ').length * (r.big ? 50 : 35) : 220;
     const t = setTimeout(() => setBeat((b) => b + 1), wait);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

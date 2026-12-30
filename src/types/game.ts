@@ -15,7 +15,7 @@ export type GamePhase =
   | 'ENDING';
 
 export type EraTheme = 'classic_2022' | 'hype_2023' | 'purple_2024' | 'agent_2025' | 'slop_ad_2026';
-export type MiniGameId = 'detector' | 'real_or_slop' | 'vibe_fix' | 'ram_haggle';
+export type MiniGameId = 'detector' | 'real_or_slop' | 'vibe_fix' | 'ram_haggle' | 'scam_call' | 'prompt_rush';
 export type GameMode = 'classic' | 'whatif' | 'daily';
 export type MarketTwistId = 'historic' | 'bubble_2024' | 'chip_famine' | 'no_deepseek' | 'rollercoaster';
 export type Platform = 'X' | 'LinkedIn' | 'Reddit';
@@ -179,6 +179,12 @@ export interface ActiveHustle {
   startQi: number;
   earned: number;
   lastNet: number;
+  /** Unbanked Press Your Luck pot for this hustle */
+  pot?: number;
+  /** Consecutive Push Luck wins on this hustle */
+  streak?: number;
+  /** Bust probability % on the next Push Luck roll */
+  bustRisk?: number;
 }
 
 export interface SummaryLine {
@@ -288,6 +294,34 @@ export interface GameState {
   dailyKey?: string;
   botsCaught?: number;
   botStreak?: number;
+  threat?: QuarterThreat | null;
+  threatsPassed?: number;
+}
+
+export interface QuarterThreat {
+  id: string;
+  title: string;
+  telegraph: string;
+  checkLabel: string;
+  kind: 'cash' | 'sanity' | 'authenticity' | 'aiSkill' | 'hype' | 'radar' | 'worth';
+  target: number;
+  altKind?: 'authenticity' | 'aiSkill' | 'sanity';
+  altTarget?: number;
+  reward: StatDelta;
+  penalty: StatDelta;
+  radarPenalty?: number;
+  rewardText: string;
+  penaltyText: string;
+}
+
+export interface ChoiceHint {
+  key: StatKey | 'radar';
+  dir: -2 | -1 | 1 | 2;
+}
+
+export interface ChoiceProfile {
+  tier: 'safe' | 'risky' | 'neutral';
+  hints: ChoiceHint[];
 }
 
 export type ScoreGrade = 'S+' | 'S' | 'A' | 'B' | 'C' | 'D';
@@ -322,5 +356,6 @@ export interface Codex {
   runs: number;
   bestBotStreak: number;
   bestScore?: number;
+  bestQuarter?: number;
   history?: RunRecord[];
 }

@@ -81,6 +81,11 @@ export const GAME_OVERS: EndingDef[] = [
     text: 'Everyone was already seated. There was tea. The television was off, and that was the bad sign. A job has been arranged for you in your uncle\'s warehouse.',
     epilogue: 'Your room is now Dad\'s "study." No one has ever seen him study.',
   },
+  {
+    id: 'canceled_ai', title: 'Flagged as Synthetic', stamp: 'Canceled', cast: 'guru',
+    text: 'Nobody believes a word with your name on it anymore. A forum thread proved your birthday photo had six knuckles. Clients, friends and even your bank now ask you to pick all the traffic lights before speaking.',
+    epilogue: 'You got a job moderating comments under recipes. Your only tool is a rubber stamp that says "Real human." Nobody trusts the stamp either.',
+  },
 ];
 
 export const endingById = (id: string) => [...ENDINGS, ...GAME_OVERS].find((e) => e.id === id)!;
