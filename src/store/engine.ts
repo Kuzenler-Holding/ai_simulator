@@ -126,7 +126,8 @@ export function shown(s: GameState, d: StatDelta): StatDelta {
 }
 
 // ------------------------------------------------------------------ setup
-export function startGame(classId: CharacterClassId, seed: number): GameState {
+/** known: cards from earlier lives. They wait until everything new has had its turn. */
+export function startGame(classId: CharacterClassId, seed: number, known: string[] = []): GameState {
   const c = classById(classId);
   const s = initialState();
   s.classId = classId;
@@ -135,6 +136,7 @@ export function startGame(classId: CharacterClassId, seed: number): GameState {
   if (classId === 'bro') s.debt = 1500;
   s.radar = classId === 'white_collar' ? 15 : 0;
   s.rng = seed | 0;
+  s.known = known;
   beginQuarter(s);
   return s;
 }
@@ -191,7 +193,8 @@ export function buildDeck(s: GameState): string[] {
     && s.qi >= (e.from ?? 0));
   const now = open.filter((e) => e.year === m.year && e.quarter === m.quarter);
   const undated = open.filter((e) => e.year === 0);
-  const shuffled = <T,>(a: T[]) => a.map((v) => [rand(s), v] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  const known = new Set(s.known);
+  const shuffled = (a: typeof open) => a.map((v) => [rand(s) + (known.has(v.id) ? 1 : 0), v] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
   const echoes = shuffled(undated.filter((e) => e.requiredFlag || e.bond));
   const life = shuffled(undated.filter((e) => !e.requiredFlag && !e.bond));
   const news = shuffled(now.filter((e) => !e.must && !e.classes && !e.route));
@@ -295,6 +298,7 @@ function lastResort(s: GameState, c: EventChoice): boolean {
 }
 export function lockReason(s: GameState, c: EventChoice): string | null {
   const { requiredFlag, ...req } = c.requirements ?? {};
+  if (c.special === 'PANIC_SELL' && s.nvdaShares <= 0) return 'You own no shares to panic about';
   if (requiredFlag && !hasFlag(s, requiredFlag)) return 'You would have needed to do something about this earlier';
   for (const k of Object.keys(req) as StatKey[]) if (s.stats[k] < req[k]!) return `Needs ${STAT_NAME[k]} ${req[k]}`;
   const cost = c.effects.cash ?? 0;

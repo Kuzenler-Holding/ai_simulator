@@ -89,7 +89,7 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
       {news && <p className="cond mb-2 flex w-max items-center gap-2 bg-[#d6301f] px-2.5 py-1.5 text-[17px] text-white md:mb-3 md:text-[21px]" style={{ animation: 'strap .45s cubic-bezier(.2,.9,.2,1) backwards' }}><span className="size-2.5 rounded-full bg-white" style={{ animation: 'blink 1s steps(1) 6' }} />Breaking news</p>}
       {via ? (
         <div className="flex items-start gap-3 md:gap-4">
-          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[72px] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={portraitOn(event, me)} mood={faceOf(event, trust)} /></span>
+          <span className={`size-[52px] shrink-0 overflow-hidden rounded-full md:size-[clamp(72px,13dvh,128px)] ${via.via === 'call' ? 'ringing' : ''}`}><Portrait id={portraitOn(event, me)} mood={faceOf(event, trust)} /></span>
           <div className="flex-1">
             <p className="text-[16px] leading-tight md:text-[18px]"><b className="font-extrabold text-(--glow)">{via.from ?? speakerName}</b>{feeling && !via.from && <span className="font-medium text-(--soft)">, {feeling}</span>}</p>
             <p className="bubble">{via.text}</p>

@@ -115,7 +115,7 @@ export const INCOMING: Record<string, Incoming> = {
   ro_5: mail('Would you teach a class on just sitting there? We pay.', 'A retreat'),
   ro_6l: mail('We have replaced you with Stillness. She never clears her throat.', 'The retreat'),
   // ---------------------------------------------------------------- what comes back
-  e_copypaste: mail('[Your name].', 'Academic Integrity'),
+  e_copypaste: mail('[Your name].', 'Document Integrity'),
   e_liar_file: call('It says here a hacker improved your work. Excuse me. I need some water.', 'A background check'),
   e_dad_oracle: call('Could you please talk to your father? He has a screenshot.', 'A real estate agent'),
   e_notemuse: mail('You invented us. Can we have lunch?', 'The founder of NoteMuse'),

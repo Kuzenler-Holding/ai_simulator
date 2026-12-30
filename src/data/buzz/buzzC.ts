@@ -210,7 +210,7 @@ export const BUZZ_C: BuzzMap = {
     x('@first_year_finn', 'they framed an essay with a typo in it as "an example." best thing on the wall', '166'),
     dm('Campus IT', 'The hacker logged in from your dorm, ordered your usual and went to bed.'),
     x('@motto_committee', 'we paid an agency 90k for our motto. turns out it took them four seconds', '38K'),
-    push('Mail', 'Third email from Academic Integrity. Subject: "We can see you\'re online"'),
+    push('Mail', 'Third email from Document Integrity. Subject: "We can see you\'re online"'),
   ],
   e_liar_file: [
     dm('Background check', 'For the record, I also once blamed a hacker. 2009. Welcome aboard.'),

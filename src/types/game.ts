@@ -244,6 +244,8 @@ export interface GameState {
   /** The one time somebody comes and gets you */
   rescue: { who: CastId; kind: 'cash' | 'sanity'; qi: number; amount: number; shown: boolean } | null;
   seen: string[];
+  /** Cards from earlier lives on this computer */
+  known?: string[];
   nvdaShares: number;
   nvdaBasis: number;
   gpus: number;

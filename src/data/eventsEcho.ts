@@ -7,7 +7,7 @@ const echo = (flag: string, from: number, extra: object = {}) => ({ requiredFlag
 const life = (from: number, extra: object = {}) => ({ from, ...extra });
 
 export const ECHO_EVENTS: GameEvent[] = [
-  ev('e_copypaste', 0, 1, 'Echo', 'The email from "Academic Integrity"',
+  ev('e_copypaste', 0, 1, 'Echo', 'The email from "Document Integrity"',
     'Somebody is running every document from the winter of 2022 through a new tool. Yours lit up like a birthday cake. The subject line is just your name and a period.', [
       ch('H', 'Own it, offer to redo it by hand', fx(0, -9, 15, 0, 0), 'You rewrote it over a weekend. It was worse and it was yours. They framed the second one, as an example.', { removeFlags: ['early_copypaster'] }),
       ch('G', 'Say your account was hacked', fx(0, -4, -12, 0, 0), 'By whom? "Someone who wanted me to do well." They wrote that down slowly.', { addFlags: ['liar_file'] }),

@@ -86,24 +86,24 @@ def kids(n): return {n}|set().union(*[kids(b['name']) for b in BM['bones'] if b.
 HB=kids('head')
 def smoothed(f,r):
     import os; from PIL import Image,ImageFilter,ImageEnhance
-    os.makedirs('.art/skin',exist_ok=True); o=os.path.abspath(f'.art/skin/{r}_{f}')
+    os.makedirs('.art/skin',exist_ok=True); o=os.path.abspath(f'.art/skin/b{r}_{f}')
     if not os.path.exists(o):
-        i=Image.open(A+'textures/'+f).convert('RGB'); i=i.resize((2048,2048)); i=i.filter(ImageFilter.MedianFilter(r)).filter(ImageFilter.GaussianBlur(3)); ImageEnhance.Color(i).enhance(1.35).save(o+f'.{os.getpid()}.png'); os.replace(o+f'.{os.getpid()}.png',o)
+        i=Image.open(A+'textures/'+f).convert('RGB'); i=i.resize((2048,2048)); i=i.filter(ImageFilter.MedianFilter(r)).filter(ImageFilter.GaussianBlur(1.2)); ImageEnhance.Color(i).enhance(1.12).save(o+f'.{os.getpid()}.png'); os.replace(o+f'.{os.getpid()}.png',o)
     return o
-IRIS=dict(brown=(92,48,22),darkbrown=(64,34,18),brownlight=(140,84,36),blue=(58,112,168),lightblue=(86,146,190),ice=(120,160,182),grey=(112,128,134),green=(84,126,66),bluegreen=(62,134,132))
+IRIS=dict(brown=(92,48,22),darkbrown=(64,34,18),brownlight=(140,84,36),blue=(72,104,132),lightblue=(88,122,146),ice=(108,130,142),grey=(100,112,118),green=(88,106,70),bluegreen=(70,108,110))
 def eyemap(c):
     "a clean eye on the same map: warm white, a big dark-rimmed iris, a big round pupil"
     import os; from PIL import Image
-    os.makedirs('.art/skin',exist_ok=True); o=os.path.abspath(f'.art/skin/eye4_{c}.png')
+    os.makedirs('.art/skin',exist_ok=True); o=os.path.abspath(f'.art/skin/eye5_{c}.png')
     if os.path.exists(o): return o
     n=1024; a=np.array(Image.open(A+'textures/eyes_brown.png').convert('RGBA').resize((n,n)))[...,3]; y,x=np.mgrid[:n,:n].astype('f8'); C0=np.array([228,222,214.]); R=np.tile(C0,(n,n,1)); I=np.array(IRIS[c],'f8'); q=np.random.default_rng(1)
     st=lambda v,a,b: np.clip((v-a)/(b-a),0,1)**2*(3-2*np.clip((v-a)/(b-a),0,1))
     for cx,cy in((724,305),(298,726)):
         dx,dy=x-cx,(y-cy)*1.12; d=np.hypot(dx,dy); near=d<295; t=np.arctan2(dy,dx); f=sum(np.sin(t*k+q.uniform(0,6))*w for k,w in((17,.5),(31,.35),(53,.25)))
-        ri=146; g=np.clip(d/ri,0,1); col=I*.8*(.9+.6*st(g,.45,.85)+.13*f*st(g,.4,.7))[...,None]; col=col*(1-.8*st(g,.84,1.0))[...,None]; col=col*st(g,.41,.47)[...,None]+np.array([6,6,8.])*(1-st(g,.41,.47))[...,None]
+        ri=176; g=np.clip(d/ri,0,1); col=I*.8*(.9+.6*st(g,.45,.85)+.13*f*st(g,.4,.7))[...,None]; col=col*(1-.8*st(g,.84,1.0))[...,None]; col=col*st(g,.47,.53)[...,None]+np.array([6,6,8.])*(1-st(g,.47,.53))[...,None]
         w=C0*(1-.22*st(d,190,290))[...,None]; k=(1-st(d,ri-5,ri+7))[...,None]; z=w*(1-k)+col*k; k=(1-st(np.hypot(x-cx+44,y-cy+48),17,24))[...,None]; z=z*(1-k)+255*k; k=.45*(1-st(np.hypot(x-cx-46,y-cy-44),8,15))[...,None]; z=z*(1-k)+255*k; R[near]=z[near]
     Image.fromarray(np.dstack([np.clip(R,0,255).astype('u1'),a])).save(o+f'.{os.getpid()}.png'); os.replace(o+f'.{os.getpid()}.png',o); return o
-def human(name,sex='male',race='caucasian',age=0,muscle='average',weight='average',sl={},ex={},gaze=(0,0),rots={},skin='young_caucasian_male',eyes='brown',brow='eyebrow001',hair=None,hairv=dict(),outfit=None,outfitv=dict(),hat=None,big=1.32,eye=1.22,smooth=9,loc=(0,0,0),rz=0,skinv={},nohead=0):
+def human(name,sex='male',race='caucasian',age=0,muscle='average',weight='average',sl={},ex={},gaze=(0,0),rots={},skin='young_caucasian_male',eyes='brown',brow='eyebrow001',hair=None,hairv=dict(),outfit=None,outfitv=dict(),hat=None,big=1.32,eye=1.22,smooth=7,loc=(0,0,0),rz=0,skinv={},nohead=0):
     P0=shape(sex,race,age,muscle,weight,sl,ex); 
     hw=sum(W[:,BI[b['name']]] for b in BM['bones'] if b['name'] in HB); hc=P0[BM['joints']['neck03____head']].mean(0)
     # a bigger head on the same shoulders, narrower at the neck
@@ -125,7 +125,7 @@ def human(name,sex='male',race='caucasian',age=0,muscle='average',weight='averag
     if brow: put('eyebrows',brow,lambda m:mat('brow',m['diffuse'],.8,None,True,**({k:v for k,v in hairv.items() if k in('sat','val','tint')})))
     if sex=='female': put('eyelashes','eyelashes01',lambda m:mat('lash',m['diffuse'],.8,None,True))
     m,a,V=proxy(CAT['eyeMesh'],P); o=mesh(name+'eyes',cv(V),a['faceSizes'],a['faceVerts'],a['faceUVs'],a['uvs']); o.data.materials.append(mat('eye',eyemap(eyes),.12,None,True,coat=1,val=.95)); o.modifiers.new('s','SUBSURF').render_levels=2; objs.append(o)
-    put('teeth','teeth_base',lambda m:mat('teeth',m['diffuse'],.35,val=1.25,sat=.7))
+    # no teeth: they only ever showed as a row along the bottom lip
     if nohead:
         hide|=(W[:,[BI[b] for b in HB]].sum(1)>.3)
         for q in objs[1:]: bpy.data.objects.remove(q)
