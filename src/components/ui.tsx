@@ -39,7 +39,7 @@ export function Say({ text, who, pace = 48, delay = 0, wait = 0, phone, short }:
   const words = text.split(' ');
   useEffect(() => {
     if (!who) return;
-    const t = setTimeout(() => sfx.voice(who, short ? 4 : words.length * 0.5, { phone, asks: /\?["\u201d]?\s*$/.test(text) }), delay + wait);
+    const t = setTimeout(() => sfx.voice(who, text, { phone, short, asks: /\?["'\u201d\u2019)]*\s*$/.test(text) }), delay + wait);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);

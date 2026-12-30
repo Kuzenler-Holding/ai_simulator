@@ -71,7 +71,7 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
     try {
       await navigator.clipboard.writeText(txt);
       setPollCopied(true);
-      sfx.good();
+      sfx.win();
       setTimeout(() => setPollCopied(false), 1800);
     } catch {
       sfx.error();
@@ -85,7 +85,12 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
     if (picked || !live || !c || locks[c.id]) { if (c && locks[c.id]) sfx.error(); return; }
     setPicked(c.id); hush();
     if (stake || !sat) sfx.commit();
-    if (via?.via === 'call') foley.hangup(); else if (sat && !via) foley.scratch(); else if (via) foley.type(me!, Math.min(8, Math.max(4, Math.round(c.label.length / 4))));
+    if (via?.via === 'call') foley.hangup();
+    else if (sat && !via) foley.scratch();
+    else if (via) {
+      foley.type(me!, Math.min(8, Math.max(4, Math.round(c.label.length / 4))));
+      setTimeout(() => sfx.sent(), 220);
+    }
     setTimeout(() => onChoose(c.id), calm() ? 240 : 620);
   }, [choices, live, locks, me, onChoose, picked, sat, stake, via]);
 
@@ -105,7 +110,15 @@ export function DecisionCard({ me, sat, via, event, speaker, speakerName, trust,
   useEffect(() => {
     if (!live) return;
     if (news) { newsflash(); return; }
-    if (via) { const t = setTimeout(via.via === 'call' ? sfx.buzz : sfx.ping, 200); return () => clearTimeout(t); }
+    if (via) {
+      if (via.via === 'call') {
+        const t1 = setTimeout(() => sfx.ring(me === 'retiree'), 160);
+        const t2 = setTimeout(sfx.buzz, 340);
+        return () => { clearTimeout(t1); clearTimeout(t2); };
+      }
+      const t = setTimeout(sfx.ping, 200);
+      return () => clearTimeout(t);
+    }
     if (last || stake) { const t = setTimeout(stake ? () => foley.heartbeat(2) : sfx.remember, 350); return () => clearTimeout(t); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);

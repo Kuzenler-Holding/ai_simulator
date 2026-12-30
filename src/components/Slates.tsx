@@ -60,7 +60,7 @@ export function Rescue({ s, onDone }: { s: GameState; onDone(): void }) {
     const t = [setTimeout(() => setStep(1), calm() ? 0 : 2100), setTimeout(() => { setStep(2); sfx.trust(); }, calm() ? 0 : 3300)];
     return () => t.forEach(clearTimeout);
   }, []);
-  useEffect(() => { if (step === 2) { sfx.voice(who, 12); go.current?.focus({ preventScroll: true }); } }, [step, who]);
+  useEffect(() => { if (step === 2) { sfx.voice(who, VOICES[who].rescue); go.current?.focus({ preventScroll: true }); } }, [step, who]);
   return (
     <div ref={box} tabIndex={-1} className="after outline-none" onClick={() => setStep(2)} style={{ background: '#000', cursor: step < 2 ? 'pointer' : 'default' }} role="dialog" aria-modal="true" aria-label="Somebody comes up the stairs">
       {step >= 1 && <div className="actor" style={{ animation: 'zoomface 1.2s ease-out' }}><Actor who={who} mood={step === 2 ? 'pleased' : 'neutral'} className="h-full" /></div>}
@@ -87,7 +87,7 @@ export function LastNight({ who, onDone }: { who: CastId[]; onDone(): void }) {
   const born = useRef(0);
   useEffect(() => { born.current = performance.now(); }, [i]);
   const next = useCallback(() => { if (performance.now() - born.current < 400) return; if (i + 1 < shots.length) setI(i + 1); else onDone(); }, [i, onDone, shots.length]);
-  useEffect(() => { if (shot.who) sfx.voice(shot.who, shot.text.split(' ').length * 0.7); else sfx.fire(); }, [shot]);
+  useEffect(() => { if (shot.who) sfx.voice(shot.who, shot.text, { asks: /\?["'\u201d\u2019)]*\s*$/.test(shot.text) }); else sfx.fire(); }, [shot]);
   useEffect(() => { const t = setTimeout(next, 2600 + shot.text.split(' ').length * 260); return () => clearTimeout(t); }, [next, shot]);
   useOnward(next);
   return (

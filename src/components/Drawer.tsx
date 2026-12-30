@@ -1,9 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { sfx } from '../lib/audio';
 
 /** Plain paper panel from the right, used by the feed and the menu. */
 export function Drawer({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    sfx.swipe();
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus();
     const key = (e: KeyboardEvent) => {

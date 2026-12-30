@@ -40,7 +40,7 @@ export function HustleMarket({ s, act, onDone }: { s: GameState; act: Act; onDon
   return (
     <section className="win wide plan" aria-label="Your own time">
       <header><h2>The rest of {quarterLabel(s.qi)} is yours</h2>
-        <div role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => { foley.tab(); setTab(t); }}>{t}</button>)}</div>
+        <div role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => { (t === 'Side jobs' ? sfx.shopBell : foley.tab)(); setTab(t); }}>{t}</button>)}</div>
       </header>
       <div className="flex-1 py-4" role="tabpanel" aria-label={tab}>
         {tab === 'Your time' && (
@@ -137,14 +137,14 @@ function Money({ s, act }: { s: GameState; act: Act }) {
           <Sketch s={s} />
           <div className="mt-2 flex flex-wrap gap-2">
             <Do off={cash < 100 || room < 1} onClick={() => act((g) => E.buyNvda(g, 500), 'commit')}>{room < 1 ? 'Limit reached' : `Buy ${money(Math.min(500, room, Math.max(100, cash)))}`}</Do>
-            {value > 0.5 && <><Do onClick={() => act((g) => E.sellNvda(g, 0.5), 'cash')}>Sell half</Do><Do onClick={() => act((g) => E.sellNvda(g, 1), 'cash')}>Sell all</Do></>}
+            {value > 0.5 && <><Do onClick={() => act((g) => E.sellNvda(g, 0.5), 'pour')}>Sell half</Do><Do onClick={() => act((g) => E.sellNvda(g, 1), 'pour')}>Sell all</Do></>}
           </div>
         </li>
       )}
       {E.unlocked.gpu(s.qi) && (
         <Row title={`Graphics cards, ${money(E.gpuBuyPrice(s))} each`} note={<>{s.gpus ? `You have ${s.gpus}. Rent brings ${money(E.gpuRent(s) - gpuPow)} a quarter.` : 'Rent them out, or wait for a shortage.'}{m.gpuPremium ? ' Shortage premium active: buys and sells move together.' : ''}</>}>
           <Do off={cash < E.gpuBuyPrice(s) || s.gpus >= E.TUNING.maxGpus} onClick={() => act(E.buyGpu, 'commit')}>{s.gpus >= E.TUNING.maxGpus ? 'Room is full' : 'Buy one'}</Do>
-          {s.gpus > 0 && <Do onClick={() => act(E.sellGpu, 'cash')}>Sell for {money(E.gpuSellPrice(s))}</Do>}
+          {s.gpus > 0 && <Do onClick={() => act(E.sellGpu, 'pour')}>Sell for {money(E.gpuSellPrice(s))}</Do>}
         </Row>
       )}
       {E.unlocked.loan(s.qi) && (

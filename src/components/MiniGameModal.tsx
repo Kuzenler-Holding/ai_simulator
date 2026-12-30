@@ -18,7 +18,7 @@ export function MiniGameModal({ id, cash, rngSeed = 1, onFinish }: { id: MiniGam
   const [end, setEnd] = useState<{ reward: StatDelta; result: string } | null>(null);
   const done: Finish = (reward, result) => {
     setEnd((e) => e ?? { reward, result });
-    ((reward.cash ?? 0) + (reward.authenticity ?? 0) * 20 >= 0 ? sfx.good : sfx.error)();
+    ((reward.cash ?? 0) + (reward.authenticity ?? 0) * 20 >= 0 ? sfx.fanfare : sfx.fail)();
   };
   const Game = { detector: Detector, real_or_slop: RealOrSlop, vibe_fix: VibeFix, ram_haggle: RamHaggle }[id];
   const meta = META[id];
@@ -49,13 +49,20 @@ export function MiniGameModal({ id, cash, rngSeed = 1, onFinish }: { id: MiniGam
 function useClock(seconds: number, running: boolean, onZero: () => void) {
   const [left, setLeft] = useState(seconds);
   const zero = useRef(onZero);
+  const lastTick = useRef(4);
   zero.current = onZero;
   useEffect(() => {
     if (!running) return;
+    lastTick.current = 4;
     const until = performance.now() + seconds * 1000;
     const t = setInterval(() => {
       const l = Math.max(0, (until - performance.now()) / 1000);
       setLeft(l);
+      const sec = Math.ceil(l);
+      if (sec >= 1 && sec <= 3 && sec < lastTick.current) {
+        lastTick.current = sec;
+        sfx.count();
+      }
       if (l === 0) { clearInterval(t); zero.current(); }
     }, 100);
     return () => clearInterval(t);
@@ -111,7 +118,7 @@ function Detector({ onFinish }: GameProps) {
               }
             }}
             className={`cursor-pointer rounded px-0.5 ${cut.includes(i) ? (bad ? 'line-through opacity-40' : 'text-(--spot) line-through') : 'hover:underline focus-visible:outline-2 focus-visible:outline-(--glow)'}`}
-            onClick={() => { if (cut.includes(i) || performance.now() - born.current < 400) return; const n = [...cut, i]; setCut(n); (bad ? sfx.commit : sfx.error)(); if (n.filter((x) => ESSAY[x].bad).length === total) end(n); }}
+            onClick={() => { if (cut.includes(i) || performance.now() - born.current < 400) return; const n = [...cut, i]; setCut(n); (bad ? sfx.win : sfx.buzzer)(); if (n.filter((x) => ESSAY[x].bad).length === total) end(n); }}
           >{t}</span>
         ))}
       </p>
@@ -135,7 +142,7 @@ function RealOrSlop({ onFinish }: GameProps) {
     const ok = slop === c.slop;
     setSaid(ok);
     if (ok) setRight((r) => r + 1);
-    (ok ? sfx.tap : sfx.error)();
+    (ok ? sfx.win : sfx.buzzer)();
   };
   if (n < 0) return <Intro title="Real, or slop?" text="Five things from your feed, eight seconds each. Which ones did a person make? Keys 1 and 2 work too." onGo={() => setN(0)} />;
   const next = () => {
@@ -243,10 +250,10 @@ function RamHaggle({ rngSeed, onFinish }: GameProps) {
       setTotal((t) => t + buyer.push);
       setHits((h) => h + 1);
       setMsg(`Jackpot! ${money(buyer.push)}. ${buyer.pushWin}`);
-      sfx.good();
+      sfx.pour();
     } else {
       setMsg(`Walked away. ${buyer.pushLose}`);
-      sfx.error();
+      sfx.buzzer();
     }
   };
 
@@ -323,8 +330,8 @@ function VibeFix({ cash, rngSeed, onFinish }: GameProps) {
   const pay = payout(q), broke = cash - bill < 150;
   const fix = () => {
     setTries(tries + 1);
-    if (rngRef.current() < 0.6) { setQ(Math.min(100, q + 20)); setLog(FIXED[tries % 5]); sfx.good(); }
-    else { setQ(Math.max(0, q - 35)); setBill(bill + 150); setLog(BROKE[tries % 5]); sfx.error(); }
+    if (rngRef.current() < 0.6) { setQ(Math.min(100, q + 20)); setLog(FIXED[tries % 5]); sfx.win(); }
+    else { setQ(Math.max(0, q - 35)); setBill(bill + 150); setLog(BROKE[tries % 5]); sfx.buzzer(); }
   };
   const ship = () => onFinish({ ...pay, cash: (pay.cash ?? 0) - bill }, q >= 100 ? 'It works. All of it. You are afraid to touch it.' : q >= 60 ? 'Shipped. People are actually playing it.' : q >= 40 ? 'Shipped. The floor gets good reviews.' : 'Shipped. It opens, says sorry and closes.');
   return (

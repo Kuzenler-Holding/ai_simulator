@@ -66,12 +66,25 @@ export function Aftermath({ event, r, me, room, name, before, seen, onBeat, onDo
   useEffect(() => {
     onBeat(beat < 1 ? 'hold' : feel < 0 ? 'bad' : 'good');
     if (beat >= 1 && !struck.current) { struck.current = true; (feel < 0 ? sfx.snap : feel > 0 ? sfx.trust : sfx.lean)(); }
-    if (beat >= 1 && beat <= lines.length) sfx.voice(portraitOn(event, me), lines[beat - 1].split(' ').length * (beat === 1 ? .4 : .5), beat === 1 && feel < 0 ? { feeling: 'cross' } : {});
+    if (beat >= 1 && beat <= lines.length) {
+      const line = lines[beat - 1];
+      sfx.voice(portraitOn(event, me), line, {
+        feeling: beat === 1 && feel < 0 ? 'cross' : undefined,
+        asks: /\?["'\u201d\u2019)]*\s*$/.test(line),
+      });
+    }
     if (beat === lines.length + 1) changes.forEach(({ key }, i) => setTimeout(() => (r.applied[key]! > 0 ? (key === 'cash' ? sfx.cash() : sfx.up(i)) : key === 'cash' ? sfx.drop() : sfx.down(i)), i * 110));
     if (beat === lines.length + 1 && (r.life?.thing || r.life?.job || r.life?.self)) setTimeout(sfx.arrive, 140 + changes.length * 110);
     if (beat === last) foley.verdict(feel, r.big, r.applied.cash ?? 0, seen);
     if (beat === 1 && r.big) foley.gasp();
-    if (beat === lines.length + 2 && r.buzz.length) { const b = r.buzz.find((x) => x.kind === 'say') ?? r.buzz[0], who = b.from === name ? r.who : b.who ?? (KNOWN[b.from] as CastId | undefined); if (b.kind === 'say') { sfx.lean(); sfx.voice(who ?? 'client', b.text.split(' ').length * 0.5); } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)(); }
+    if (beat === lines.length + 2 && r.buzz.length) {
+      const b = r.buzz.find((x) => x.kind === 'say') ?? r.buzz[0];
+      const who = b.from === name ? r.who : b.who ?? (KNOWN[b.from] as CastId | undefined);
+      if (b.kind === 'say') {
+        sfx.lean();
+        sfx.voice(who ?? 'client', b.text, { asks: /\?["'\u201d\u2019)]*\s*$/.test(b.text) });
+      } else (b.kind === 'dm' ? sfx.ping : sfx.buzz)();
+    }
     if (beat >= last) return;
     const wait = beat === -1 ? 900 : beat === 0 ? (r.big ? 620 : 180) : beat <= lines.length ? quick ? 620 : 340 + lines[beat - 1].split(' ').length * (r.big ? 85 : 60) : 380;
     const t = setTimeout(() => setBeat((b) => b + 1), wait);

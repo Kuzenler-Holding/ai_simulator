@@ -10,6 +10,8 @@ interface Settings {
   muted: boolean;
   music: number;
   fx: number;
+  /** Play real-recorded character blabla dialogue voices */
+  voices: boolean;
   /** Has read how it works */
   briefed: boolean;
   /** Bigger keycap hints, poll copy button, optional chat timer */
@@ -57,7 +59,7 @@ function addUnique<T>(list: T[], items: T[]): T[] {
 export const useGame = create<Store>()(persist((set) => ({
   game: E.initialState(),
   codex: emptyCodex(),
-  muted: false, music: 0.8, fx: 0.9, briefed: false, streamerMode: false, pollTimer: true,
+  muted: false, music: 0.8, fx: 0.9, voices: true, briefed: false, streamerMode: false, pollTimer: true,
   lastRunNew: undefined,
   start: (id, opts) => set(({ codex }) => ({ game: E.startGame(id, (Math.random() * 2 ** 31) | 0, { ...opts, known: codex.seenCards }), lastRunNew: undefined })),
   act: (fn) => set((state) => {
@@ -95,7 +97,7 @@ export const useGame = create<Store>()(persist((set) => ({
   name: 'survive-the-ai-age',
   version: 3,
   storage: createJSONStorage(() => storage),
-  partialize: ({ game, codex, muted, music, fx, briefed, streamerMode, pollTimer }) => ({ game, codex, muted, music, fx, briefed, streamerMode, pollTimer }),
+  partialize: ({ game, codex, muted, music, fx, voices, briefed, streamerMode, pollTimer }) => ({ game, codex, muted, music, fx, voices, briefed, streamerMode, pollTimer }),
   merge: (saved, now) => {
     const p = (saved ?? {}) as Partial<Store>;
     const codex = { ...emptyCodex(), ...(p.codex ?? {}) };
@@ -103,6 +105,7 @@ export const useGame = create<Store>()(persist((set) => ({
       ...now,
       ...p,
       codex,
+      voices: p.voices ?? true,
       streamerMode: !!p.streamerMode,
       pollTimer: p.pollTimer ?? true,
       game: !p.game || (p.game.phase as string) === 'PROMISE' ? E.initialState() : dropGoneCards(p.game),
@@ -117,6 +120,7 @@ export const useGame = create<Store>()(persist((set) => ({
       muted: !!o.muted,
       music: o.music ?? 0.8,
       fx: o.fx ?? 0.9,
+      voices: o.voices ?? true,
       briefed: !!o.briefed,
       streamerMode: !!o.streamerMode,
       pollTimer: o.pollTimer ?? true,

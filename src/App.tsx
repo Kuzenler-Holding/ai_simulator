@@ -35,7 +35,7 @@ import type { CharacterClassId, StatKey } from './types/game';
 const NO_ADS = new Set<CastId>(['dad', 'mom', 'granny', 'friend', 'kid', 'rosa', 'uncle', 'professor', 'cat', 'barber']);
 
 export function App() {
-  const { game: s, codex, lastRunNew, muted, music, fx, briefed, streamerMode, pollTimer, start, act: run, restart, set } = useGame();
+  const { game: s, codex, lastRunNew, muted, music, fx, voices, briefed, streamerMode, pollTimer, start, act: run, restart, set } = useGame();
   const [lean, setLean] = useState<string | null>(null);
   const [brief, setBrief] = useState<{ who: CharacterClassId; opts: StartOpts } | 'again' | null>(null);
   const [panel, setPanel] = useState<'feed' | 'menu' | 'bars' | 'codex' | null>(null);
@@ -56,7 +56,7 @@ export function App() {
     : after ? beat : s.phase === 'EVENT_DECK' ? 'talk' : s.phase === 'ENDING' || s.phase === 'GAME_OVER' ? 'end' : 'work';
   const rp = s.routePoints, all = Object.values(rp).reduce((a, b) => a + b, 0), calm = (rp.human + rp.offline + 1.5) / (all + 3), leaning = !!lean, roof = s.phase === 'ENDING';
   useEffect(() => { setMood({ era: eraIndex(s.qi), shot: score, calm, sanity: s.stats.sanity, route: s.route, lean: leaning, roof }); }, [s.qi, score, calm, s.stats.sanity, s.route, leaning, roof]);
-  useEffect(() => setLevels({ muted, music, fx }), [muted, music, fx]);
+  useEffect(() => setLevels({ muted, music, fx, voices }), [muted, music, fx, voices]);
   useEffect(() => {
     const on = () => wake();
     window.addEventListener('pointerup', on); window.addEventListener('keydown', on);
@@ -110,6 +110,7 @@ export function App() {
           s={s}
           music={music}
           fx={fx}
+          voices={voices}
           streamerMode={streamerMode}
           pollTimer={pollTimer}
           set={set}

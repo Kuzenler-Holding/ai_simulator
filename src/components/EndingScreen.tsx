@@ -31,7 +31,20 @@ export function EndingScreen({ s, isNew, onCodex, onAgain }: { s: GameState; isN
 function Report({ s, e, lost, isNew, onCodex, onAgain }: { s: GameState; e: ReturnType<typeof endingById>; lost: boolean; isNew?: { ending: boolean; title: boolean }; onCodex(): void; onAgain(): void }) {
   const worth = E.netWorth(s), life = describeLife(s, worth), guests = E.guests(s);
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
-  useEffect(() => { sfx.slam(); window.scrollTo(0, 0); }, []);
+  useEffect(() => {
+    if (lost) {
+      sfx.fail();
+      const t = setTimeout(sfx.end, 350);
+      window.scrollTo(0, 0);
+      return () => clearTimeout(t);
+    }
+    sfx.fanfare();
+    let t: ReturnType<typeof setTimeout> | undefined;
+    if (isNew?.ending || isNew?.title) t = setTimeout(sfx.popper, 220);
+    window.scrollTo(0, 0);
+    return () => { if (t) clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const when = lost ? `Lasted until ${quarterLabel(s.qi)}` : 'Survived all 18 quarters', job = CLASSES.find((c) => c.id === s.classId)!.name;
   const biggest = [...s.decisions].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))[0], line = life.moments[0] ?? (biggest ? `${biggest.title}: ${biggest.label}` : 'Nothing anybody can prove.');
   const modeLabel = s.mode === 'daily' ? `Daily · ${s.dailyKey ?? ''}` : s.mode === 'whatif' ? (MARKET_TWISTS[s.marketTwist ?? 'historic']?.name ?? 'What If?') : 'Classic';

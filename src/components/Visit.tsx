@@ -29,7 +29,7 @@ export function Visit({ s, people, onAsk, onClose }: { s: GameState; people: Cas
   const ask = (id: CastId) => {
     gain.current = E.shown(s, { sanity: E.TUNING.visit.sanity }).sanity ?? 0;
     onAsk(id); setHere(id); foley.spend('visit', s.classId!);
-    setTimeout(() => sfx.voice(id, (LINE[id] ?? '').split(' ').length), 900);
+    setTimeout(() => sfx.voice(id, LINE[id] ?? 'Hey there.'), 900);
   };
   return createPortal(
     <div ref={box} tabIndex={-1} className="visit" role="dialog" aria-modal="true" aria-label={here ? `${nameOf(here)} came over` : 'Who do you call?'} style={{ backgroundImage: `url(${roomUrl('kitchen')})` }} onClick={() => here && onClose()}>

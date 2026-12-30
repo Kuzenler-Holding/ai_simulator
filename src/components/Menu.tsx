@@ -48,16 +48,17 @@ interface Props {
   s: GameState;
   music: number;
   fx: number;
+  voices: boolean;
   streamerMode: boolean;
   pollTimer: boolean;
-  set(v: { music?: number; fx?: number; muted?: boolean; streamerMode?: boolean; pollTimer?: boolean }): void;
+  set(v: { music?: number; fx?: number; voices?: boolean; muted?: boolean; streamerMode?: boolean; pollTimer?: boolean }): void;
   onClose(): void;
   onHelp(): void;
   onCodex(): void;
   onAgain(): void;
 }
 
-export function Menu({ s, music, fx, streamerMode, pollTimer, set, onClose, onHelp, onCodex, onAgain }: Props) {
+export function Menu({ s, music, fx, voices, streamerMode, pollTimer, set, onClose, onHelp, onCodex, onAgain }: Props) {
   const who = s.phase === 'CLASS_SELECT' ? null : s.classId, [sure, setSure] = useState(false);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
   return (
@@ -86,8 +87,21 @@ export function Menu({ s, music, fx, streamerMode, pollTimer, set, onClose, onHe
       <Title>Sound</Title>
       <div className="grid grid-cols-2 gap-2.5">
         <Volume label="Music" value={music} onChange={(v) => set({ music: v, muted: false })} />
-        <Volume label="Effects" value={fx} onChange={(v) => set({ fx: v, muted: false })} onDone={() => sfx.good()} />
+        <Volume label="Effects" value={fx} onChange={(v) => set({ fx: v, muted: false })} onDone={() => sfx.win()} />
       </div>
+      <button
+        aria-pressed={voices}
+        onClick={() => {
+          const next = !voices;
+          set({ voices: next, muted: false });
+          if (next) setTimeout(() => sfx.voice(who ?? 'white_collar', 'Hello there!', { short: true }), 40);
+          else sfx.tap();
+        }}
+        className="mt-2.5 flex min-h-[48px] w-full items-center justify-between rounded-[14px] bg-(--field) px-4 py-2.5 text-left text-[16px] font-bold"
+      >
+        <span>Character voices (blabla)</span>
+        <span className="rounded-full px-2.5 py-0.5 text-[12px]" style={{ background: voices ? 'var(--glow)' : 'var(--field-2)', color: voices ? 'var(--on-glow)' : 'var(--soft)' }}>{voices ? 'ON' : 'OFF'}</span>
+      </button>
       <Title>Streamer mode</Title>
       <div className="grid gap-2">
         <button

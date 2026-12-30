@@ -25,7 +25,9 @@ export function ClassSelect({ codex, onCodex, onPick }: Props) {
   const select = (nextId: CharacterClassId) => {
     if (nextId !== id) {
       foley.comesIn(nextId);
-      sfx.voice(nextId, 5);
+      const next = CLASSES.find((x) => x.id === nextId);
+      const line = next?.pitch.split(/[.?!]/)[0] ?? 'Hello.';
+      sfx.voice(nextId, line, { short: true });
       setId(nextId);
     }
   };
@@ -72,7 +74,7 @@ export function ClassSelect({ codex, onCodex, onPick }: Props) {
               <button
                 key={m}
                 aria-pressed={mode === m}
-                onClick={() => { sfx.tap(); setMode(m); }}
+                onClick={() => { sfx.bubble(); setMode(m); }}
                 className={`min-h-[38px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${mode === m ? 'bg-(--flood) text-[#17110a]' : 'text-[#c6cec9] hover:text-white'}`}
               >
                 {label}
@@ -91,7 +93,7 @@ export function ClassSelect({ codex, onCodex, onPick }: Props) {
                 <button
                   key={tw}
                   aria-pressed={twist === tw}
-                  onClick={() => { sfx.lean(); setTwist(tw); }}
+                  onClick={() => { sfx.bubble(); setTwist(tw); }}
                   className={`min-h-[34px] rounded-full px-3 text-[12px] font-bold ${twist === tw ? 'bg-[#e4e5dc] text-[#14191a]' : 'bg-[#0a0f1399] text-[#b9c4bd] hover:text-white'}`}
                 >
                   {MARKET_TWISTS[tw].name}

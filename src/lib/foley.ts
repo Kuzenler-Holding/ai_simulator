@@ -5,7 +5,7 @@
  */
 import type { CastId } from '../data/cast';
 import type { CharacterClassId } from '../types/game';
-import { clip, play, pluck, type Clip, type Sound } from './audio';
+import { clip, pluck, type Clip, type Sound } from './audio';
 
 const r = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -35,8 +35,8 @@ const COMES_IN: Partial<Record<CastId | CharacterClassId, () => void>> = {
   raj: () => clip('keys', { gain: .4 }),
   director: () => clip('clap', { gain: .5, room: .6 }),
   professor: () => { clip('page', { gain: .32 }); clip('put', { at: .5, gain: .5, rate: .8 }); },
-  rosa: () => clip('ding', { gain: .3, room: .3 }),
-  barber: () => times('snip', [0, .2, .4], { gain: .34 }),
+  rosa: () => clip('shopBell', { gain: .28, room: .25 }),
+  barber: () => { times('snip', [0, .2, .4], { gain: .34 }); clip('shopBell', { at: .1, gain: .22, room: .2 }); },
   suit: () => { times('latch', [0, .16], { gain: .38 }); clip('paper', { at: .35, gain: .24 }); },
   stranger: () => clip('creak', { gain: .36, rate: .7, dull: 2200, room: .8 }),
   guru: () => clip('bell', { gain: .3, rate: .6, room: .6 }),
@@ -44,7 +44,7 @@ const COMES_IN: Partial<Record<CastId | CharacterClassId, () => void>> = {
   friend: () => times('wood', [0, .13, .36, .49], { gain: .36, rate: 1.1, room: .2 }),
   cat: () => clip('cat', { gain: .4 }),
   model: () => [67, 71, 74, 79].forEach((m, i) => pluck('xylophone', m, { at: i * .1, gain: .2, room: .4 })),
-  agent: () => { walk('red', 4, .06, { gain: .26, rate: 1.6 }); clip('ping', { at: .3, gain: .2 }); },
+  agent: () => { clip('powerUp', { gain: .2 }); walk('red', 4, .06, { gain: .24, rate: 1.5 }); clip('ping', { at: .3, gain: .2 }); },
   student: () => walk('step', 4, .2, { gain: .24, rate: 1.1 }), artist: () => walk('step', 4, .24, { gain: .2 }), retiree: () => walk('slipper', 3, .44, { gain: .45, rate: .8 }), white_collar: () => walk('shoe', 4, .25, { gain: .3 }), bro: () => walk('step', 4, .27, { gain: .34, rate: .85 }),
 };
 
@@ -54,18 +54,18 @@ export const foley = {
   key: (me: CharacterClassId) => { const [on, rate, gain] = KEYS[me]; clip(on, { rate, gain }); },
   type,
   scratch: () => clip('pencil', { gain: .28, dur: .6 }),
-  whoosh: () => clip('flick', { gain: .3, rate: .7, dull: 5000 }),
+  whoosh: () => clip('whoosh', { gain: .28 }),
   hangup: () => { clip('latch', { gain: .35 }); clip('put', { at: .07, gain: .3, rate: 1.2 }); },
   comesIn: (who: CastId | CharacterClassId) => COMES_IN[who]?.(),
 
-  /** The computer wakes up. One of them still has to phone somebody first. */
+  /** The computer wakes up. One of them still dials in with a real modem. */
   boot: (me: CharacterClassId) => {
     clip('switch', { gain: .4, rate: me === 'retiree' ? .75 : 1 });
-    if (me === 'retiree') play([[1100, .3, .1, .03, 'sine'], [1300, .41, .1, .03, 'sine'], [980, .52, .1, .03, 'sine'], [2100, .7, .34, .015, 'sine'], [1200, 1.06, .12, .01, 'square', 2400], [1650, 1.18, .12, .01, 'square', 900]], [{ at: 1.06, dur: .6, gain: .05, from: 1500, to: 2600, type: 'bandpass', q: 3 }]);
-    else type(me, 3);
+    if (me === 'retiree') clip('modem', { at: .22, gain: .32, dur: 2.0, fade: .35 });
+    else { clip('powerUp', { at: .08, gain: .22 }); type(me, 2); }
   },
   /** The lid comes down */
-  shut: () => clip('book', { gain: .5, rate: .9 }),
+  shut: () => { clip('book', { gain: .48, rate: .9 }); clip('powerDown', { at: .05, gain: .18 }); },
   tab: () => clip('tick', { gain: .26 }),
 
   /** Something here will come back. */
@@ -86,8 +86,8 @@ export const foley = {
     const turn = (nth * 7 + 3) % 6;
     if (feel < 0) { if (turn === 0) foley.oops(); else if (turn === 2) clip('crow', { gain: .2, room: .5 }); }
     else if (feel > 0) { if (turn === 0) foley.applause(); else if (turn === 3) foley.rimshot(); }
-    else if (cash > 400) clip('coins', { gain: .34 });
-    else if (turn === 1) foley.crickets(); else if (turn === 4) foley.laugh();
+    else if (cash > 400) clip('pour', { gain: .34 });
+    else if (turn === 1) foley.crickets(); else if (turn === 4) foley.laugh(); else if (turn === 5) clip('vhmm', { gain: .24 });
   },
   /** How you spend an evening, heard through the wall */
   spend: (id: string, me: CharacterClassId) => {
