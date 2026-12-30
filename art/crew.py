@@ -215,7 +215,7 @@ def nonhuman(id,mood):
             for q,c,z in((.052,fur,-.0),(.034,flat('ie',(.25,.09,.08),.7),.14)):
                 bpy.ops.mesh.primitive_cone_add(radius1=q,depth=q*2.1,vertices=24,location=pt((s*.72,1.0-(fl>20)*.12,-.05+z)),rotation=(math.radians(8),math.radians(s*(16+fl)),0));o=bpy.context.object;o.scale=(1,.45,1);o.data.materials.append(c);bpy.ops.object.shade_smooth();o.modifiers.new('s','SUBSURF').render_levels=1;o.parent=e
             op={'neutral':.8,'pleased':.42,'worried':1.,'shock':1.12,'doubt':.55}[mood]
-            ball((s*.46,.12,.7),.036,flat('ey',(.75,.62,.08),.05,em=.35),(1,.95,op),(0,s*(-14 if mood=='worried' else 14),0));g=(.1 if mood=='doubt' else 0);ball((s*.47+g,.12+g*.6,1.03),.0165,flat('pu',(0,0,0),.05),({'shock':1.5,'worried':1.3}.get(mood,.62),.5,1.55))
+            ball((s*.46,.12,.7),.036,flat('ey',(.75,.62,.08),.05,em=.35),(1,.95,op),(0,s*(-14 if mood=='worried' else 14),0));g=(.1 if mood=='doubt' else 0);ball((s*.47+g,.12+g*.6,1.03),.0165,flat('pu',(0,0,0),.05),({'shock':1.5,'worried':1.3}.get(mood,.62),.5,min(1.55,1.9*op)))
             for k in range(4): tube([(s*.4,-.36-.05*k,1.05),(s*1.1,-.3-.13*k,1.0),(s*1.75,-.36-.22*k,.75)],.0007,flat('wh',(.8,.8,.8),.4))
         ball((0,-.2,1.12),.0125,flat('no',(.35,.12,.12),.4),(1.25,.7,.8))
         if mood=='shock': ball((0,-.62,.93),.018,flat('mo',(.2,.03,.03),.5),(1,.6,1.2))
