@@ -10,9 +10,8 @@ import tapeUrl from '../assets/sound/recorded.mp3?inline';
 import { Music, type Mood } from './music';
 
 let ctx: AudioContext | null = null;
-let master: GainNode, fxBus: GainNode, musicBus: GainNode, hall: ConvolverNode;
+let master: GainNode, fxBus: GainNode, musicBus: GainNode, dipBus: GainNode, hall: ConvolverNode;
 let music: Music | null = null, tape: AudioBuffer | null = null, speech: GainNode | null = null;
-let duckTimer: ReturnType<typeof setTimeout> | undefined;
 let mood: Mood = { era: 0, shot: 'menu', calm: 0.5, sanity: 70, route: null };
 const level = { muted: false, music: 0.8, fx: 0.9, voices: true };
 
@@ -47,9 +46,9 @@ export function wake() {
       ctx = new AudioContext();
       const squeeze = ctx.createDynamicsCompressor();
       squeeze.threshold.value = -14; squeeze.ratio.value = 5; squeeze.attack.value = 0.004; squeeze.release.value = 0.2;
-      master = ctx.createGain(); fxBus = ctx.createGain(); musicBus = ctx.createGain();
+      master = ctx.createGain(); fxBus = ctx.createGain(); musicBus = ctx.createGain(); dipBus = ctx.createGain();
       musicBus.gain.value = level.music; fxBus.gain.value = level.fx; master.gain.value = level.muted ? 0 : 0.95;
-      musicBus.connect(squeeze); fxBus.connect(squeeze); squeeze.connect(master); master.connect(ctx.destination);
+      musicBus.connect(dipBus).connect(squeeze); fxBus.connect(squeeze); squeeze.connect(master); master.connect(ctx.destination);
       hall = ctx.createConvolver();
       const ir = ctx.createBuffer(2, ctx.sampleRate * 1.6, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3; }
@@ -74,6 +73,48 @@ export interface Clip { at?: number; gain?: number; rate?: number; dur?: number;
 const took: Partial<Record<Sound, number>> = {};
 let cashTurn = 0;
 
+/**
+ * The person at the mixing desk. Sounds that belong together are played in one go (one take) and stay
+ * together; between takes only one long sound is heard at a time, the same thing never lands on itself, a crowd is
+ * thinned out, and all of it, the score included, makes way for whoever is talking.
+ */
+interface Live { take: number; what: string; from: number; to: number; long: boolean; gain: number; g: GainNode }
+let live: Live[] = [], talkUntil = 0;
+const LONG = .7, CROWD = 3;
+const dips = new Map<string, { to: number; until: number }>();
+let dipTimer: ReturnType<typeof setTimeout> | undefined;
+function mix() {
+  if (!ctx) return;
+  clearTimeout(dipTimer);
+  const now = ctx.currentTime;
+  for (const [k, d] of dips) if (d.until <= now + .01) dips.delete(k);
+  const all = [...dips.values()], to = Math.min(1, ...all.map((d) => d.to));
+  dipBus.gain.cancelScheduledValues(now);
+  dipBus.gain.setTargetAtTime(to, now, to < 1 ? .07 : .45);
+  if (all.length) dipTimer = setTimeout(mix, Math.max(30, (Math.min(...all.map((d) => d.until)) - now) * 1000 + 20));
+}
+/** The score drops to `to` for a while. The deepest dip wins. */
+function dip(why: string, to: number, until: number) {
+  const d = dips.get(why);
+  dips.set(why, { to: Math.min(to, d?.to ?? 1), until: Math.max(until, d?.until ?? 0) });
+  mix();
+}
+const pull = (l: Live, to: number, now: number) => { l.g.gain.cancelScheduledValues(now); l.g.gain.setTargetAtTime(to, now, .06); if (to) l.g.gain.setTargetAtTime(0, Math.max(now + .1, l.to - .1), .03); else l.to = now + .2; };
+/** Nobody is talking and nothing is sounding */
+export const calmNow = () => !!ctx && ctx.currentTime > talkUntil && !live.some((l) => l.to > ctx!.currentTime);
+
+function cue(what: string, spot: number[], c: Clip) {
+  const now = ctx!.currentTime, from = now + .005 + (c.at ?? 0), dur = Math.min(c.dur ?? 99, (spot[1] - (c.from ?? 0)) / (c.rate ?? 1)), to = from + dur, long = dur >= LONG;
+  live = live.filter((l) => l.to > now);
+  const others = live.filter((l) => l.take !== now && l.from < to && l.to > from);
+  if (others.some((l) => l.what === what && Math.abs(l.from - from) < .06)) return;
+  if (long) others.filter((l) => l.long).forEach((l) => pull(l, 0, now));
+  else if (others.length >= CROWD) return;
+  const gain = (c.gain ?? .5) * (from < talkUntil ? .5 : 1);
+  live.push({ take: now, what, from, to, long, gain, g: put(spot, { ...c, gain }, fxBus, now + .005) });
+  if (long && gain >= .25) dip('clip', .6, to - .15);
+}
+
 function put([start, long]: number[], c: Clip, out: AudioNode, t0: number) {
   const src = ctx!.createBufferSource(), g = ctx!.createGain(), rate = c.rate ?? 1, from = c.from ?? 0, dur = Math.min(c.dur ?? 99, (long - from) / rate), t = t0 + (c.at ?? 0), fade = Math.min(c.fade ?? .04, dur / 2);
   src.buffer = tape; src.playbackRate.value = rate;
@@ -85,6 +126,7 @@ function put([start, long]: number[], c: Clip, out: AudioNode, t0: number) {
   end.connect(out);
   if (c.room) { const s = ctx!.createGain(); s.gain.value = c.room; end.connect(s).connect(hall); }
   src.start(t, start + from, dur * rate + .05);
+  return g;
 }
 
 /** Plays a recording. Several of the same thing take turns, and none is ever quite the same twice. */
@@ -93,7 +135,7 @@ export function clip(what: Sound, c: Clip = {}) {
   wake();
   if (!ctx || !tape) return;
   const all = TAPE.room[what], n = took[what] = ((took[what] ?? Math.floor(Math.random() * all.length)) + 1) % all.length;
-  put(all[n], { ...c, rate: (c.rate ?? 1) * (.97 + Math.random() * .06) }, fxBus, ctx.currentTime + .005);
+  cue(what, all[n], { ...c, rate: (c.rate ?? 1) * (.97 + Math.random() * .06) });
 }
 
 /** Plucks a note, as a midi number */
@@ -102,7 +144,7 @@ export function pluck(on: Strings, midi: number, c: Clip = {}) {
   wake();
   if (!ctx || !tape) return;
   const [was, at, dur] = TAPE.tune[on].reduce((a, b) => (Math.abs(b[0] - midi) < Math.abs(a[0] - midi) ? b : a));
-  put([at, dur], { ...c, rate: 2 ** ((midi - was) / 12), fade: c.fade ?? .2 }, fxBus, ctx.currentTime + .005);
+  cue(on + midi, [at, dur], { ...c, rate: 2 ** ((midi - was) / 12), fade: c.fade ?? .2 });
 }
 
 type Who = CastId | CharacterClassId;
@@ -145,19 +187,14 @@ const VOICES: Record<Who, VoiceSpec> = {
   cat: ['mumble', 1, 3, 0, .42, 4200],
 };
 
-function restoreMusic() {
-  clearTimeout(duckTimer);
-  duckTimer = undefined;
-  if (ctx) musicBus.gain.setTargetAtTime(level.music, ctx.currentTime, 0.25);
-}
-
 /** Whoever was talking stops talking, and the score comes back up immediately. */
 export function hush() {
   if (speech && ctx) {
     speech.gain.setTargetAtTime(0, ctx.currentTime, .03);
     speech = null;
   }
-  restoreMusic();
+  talkUntil = 0;
+  if (dips.delete('voice')) mix();
 }
 
 function hashWord(s: string): number {
@@ -277,12 +314,11 @@ function speak(who: Who, line: number | string, o: { feeling?: 'cross' | 'curiou
     t += (0.86 + Math.random() * 0.24) / pace + sp.pauseAfter;
   }
 
-  // Gently duck music while someone talks, then bring it back cleanly
-  musicBus.gain.setTargetAtTime(level.music * 0.74, t0, 0.07);
-  duckTimer = setTimeout(() => {
-    if (speech === out) speech = null;
-    restoreMusic();
-  }, Math.max(250, t * 1000 + 220));
+  // Everything else leaves room for the line, and comes back when it is over
+  talkUntil = t0 + t;
+  const now = ctx.currentTime;
+  live.filter((l) => l.long && l.take !== now && l.to > now).forEach((l) => pull(l, l.gain * .3, now));
+  dip('voice', .5, talkUntil + .15);
 }
 
 const strum = (on: Strings, notes: number[], gap: number, c: Clip = {}) => notes.forEach((m, i) => pluck(on, m, { ...c, at: (c.at ?? 0) + i * gap }));

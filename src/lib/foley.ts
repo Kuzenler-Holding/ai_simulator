@@ -5,7 +5,7 @@
  */
 import type { CastId } from '../data/cast';
 import type { CharacterClassId } from '../types/game';
-import { clip, pluck, type Clip, type Sound } from './audio';
+import { calmNow, clip, pluck, type Clip, type Sound } from './audio';
 
 const r = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -102,12 +102,11 @@ export const foley = {
   clock: () => clip('clock', { gain: .34, rate: 1.2, room: .3 }),
 
   /** The world outside goes on. Quiet, rare, and never twice the same way. */
-  outside: () => pick([
+  outside: () => { if (calmNow()) pick([
     () => clip('siren', { gain: .07, dull: 900, room: .5, dur: 3.3, fade: 1.6 }), // streets away
     () => times('dog', [0, .4, 1.3], { gain: .1, dull: 1200, room: .6 }), // with opinions
     () => clip('traffic', { gain: .1, dull: 700, dur: 2.8, fade: 1.3 }),
     () => clip('creak', { gain: .1, rate: .9, dull: 2500 }), // your chair
     () => clip('crow', { gain: .08, dull: 2200, room: .6 }),
     () => times('soft', [0, .2, 1.1], { gain: .12, dull: 500 }), // upstairs drops something
-  ])(),
-};
+  ])(); },};

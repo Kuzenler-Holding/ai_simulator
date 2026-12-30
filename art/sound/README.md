@@ -2,6 +2,8 @@
 
 Every sound effect and every character voice syllable in the game is a real recording from an open-licensed source. Characters speak short, pitched "blabla" syllables driven by their dialogue text (`VOICES` and `speak` in `src/lib/audio.ts`), with a toggle in the Menu (`Character voices (blabla)`). Only the adaptive background score (`src/lib/music.ts`) is synthesized.
 
+How it is mixed (`cue`, `dip` in `src/lib/audio.ts`): one long sound at a time, never the same sound on top of itself, at most three short ones, and the score drops to half while somebody talks.
+
 To rebuild `src/assets/sound/recorded.mp3` and `recorded.json`:
 
 1. Fetch all source archives and clips into a temporary folder outside the repo:

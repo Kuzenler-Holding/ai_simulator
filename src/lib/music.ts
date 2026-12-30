@@ -1,9 +1,9 @@
 /**
- * The score: a slow machine thriller. A low pulse on one note runs under all four years and tightens with
- * each of them, glass notes count in threes against it, and a clock ticks whenever somebody waits for an
- * answer. The theme starts on a lonely piano and is taken over by synths; the piano gets it back on the
- * last night. How you live bends it: working by hand keeps the wood and strings in, trading makes it
- * tick faster, losing your mind makes the tape warp. Headlines interrupt it with a news jingle.
+ * The score: somebody awake at four in the morning in front of a screen. A dirty analog sequence runs in
+ * sixteenths and never resolves, its filter opening and closing over eight bars, and everything breathes
+ * around the kick. It builds for a minute and a quarter, falls away, and builds again. Every year is faster
+ * and rougher. How you live bends it: by hand brings strings in, trading makes it tick, losing your
+ * mind makes the tape warp. It steps back when somebody talks or a scene plays, and stops when you decide.
  *
  * Everything is synthesized. The class only needs a BaseAudioContext, so scripts/listen.mjs can
  * render it offline and measure it.
@@ -29,33 +29,49 @@ const LAYERS: Layer[] = ['keys', 'pad', 'bass', 'drums', 'arp', 'lead', 'air'];
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-/** Dm, Bb, Gm and an A7 that wants to go home and never quite does */
-const CHORDS = [[50, 57, 62, 64, 65], [46, 53, 58, 62, 65], [43, 55, 58, 62, 65], [45, 52, 57, 61, 67]];
+/** Home, home, a floor lower, and a half step above home, which is where the itch is. Two bars each. */
+const CHORDS = [[38, 57, 62, 65, 69], [38, 57, 62, 64, 69], [34, 58, 62, 65, 69], [39, 58, 63, 67, 70]];
+/** The sequence, in half steps over the bass note; null is a breath. One for each year. */
+const SEQ: (number | null)[][] = [
+  [0, null, 0, 12, null, 0, 0, null, 0, null, 0, 12, null, 0, 3, null],
+  [0, 0, 12, 0, null, 0, 10, 0, 0, 0, 12, 0, null, 3, 0, null],
+  [0, 0, 12, 0, 0, 15, 0, 0, 12, 0, 0, 10, 0, 0, 3, 0],
+  [0, 12, 0, 0, 15, 0, 0, 12, 0, 0, 13, 0, 0, 12, 0, 3],
+  [0, 12, 0, 13, 0, 0, 12, 0, 15, 0, 0, 12, 0, 13, 0, 1],
+];
+/** How the minute is built, four bars a step: what the drums, the glass and the siren are allowed to do */
+const BUILD = [
+  { seq: 0.4, drums: 0.35, arp: 0.3, lead: 0, open: 0 }, { seq: 0.55, drums: 0.6, arp: 0.55, lead: 0, open: 0.2 },
+  { seq: 0.75, drums: 0.9, arp: 0.7, lead: 0.3, open: 0.45 }, { seq: 0.85, drums: 1, arp: 0.9, lead: 0.6, open: 0.65 },
+  { seq: 1, drums: 1, arp: 1, lead: 1, open: 0.9 }, { seq: 1, drums: 1, arp: 1, lead: 0.8, open: 1 },
+  { seq: 0.28, drums: 0.12, arp: 0.35, lead: 0.5, open: 0.25 }, { seq: 0.55, drums: 0.55, arp: 0.8, lead: 0, open: 0.6 },
+];
 /** On a warm answer the harmony opens, on a cold one it sinks */
-const OPEN = [46, 58, 62, 65, 69], SINK = [43, 55, 58, 62, 69];
-/** The theme: [step of 64, midi, length in steps] */
+const OPEN = [34, 58, 62, 65, 69], SINK = [31, 55, 58, 62, 69];
+/** What the piano plays on the last night: [step of 64, midi, length in steps] */
 const THEME: [number, number, number][] = [[0, 69, 8], [8, 74, 4], [12, 76, 4], [16, 77, 12], [28, 76, 4], [32, 72, 8], [40, 74, 4], [44, 72, 4], [48, 67, 14]];
-const REPLY: [number, number, number][] = [[4, 65, 4], [10, 69, 6], [20, 70, 6], [28, 69, 4], [36, 64, 6], [44, 65, 4], [52, 62, 10]];
+/** Two notes a half step apart, calling from far away */
+const SIREN: [number, number, number][] = [[0, 69, 14], [16, 70, 10], [32, 69, 6], [40, 65, 14]];
 
 interface Year { bpm: number; swing: number; mix: Record<Layer, number>; cut: number }
 const YEARS: Year[] = [
-  { bpm: 84, swing: 0, cut: 5200, mix: { keys: 0.6, pad: 0.75, bass: 0.7, drums: 0.45, arp: 0.42, lead: 0, air: 0.6 } },
-  { bpm: 92, swing: 0, cut: 6000, mix: { keys: 0.5, pad: 0.7, bass: 0.8, drums: 0.6, arp: 0.5, lead: 0.2, air: 0.4 } },
-  { bpm: 100, swing: 0, cut: 7200, mix: { keys: 0.3, pad: 0.75, bass: 0.85, drums: 0.72, arp: 0.55, lead: 0.55, air: 0.25 } },
-  { bpm: 112, swing: 0, cut: 9000, mix: { keys: 0.15, pad: 0.6, bass: 0.9, drums: 0.82, arp: 0.7, lead: 0.55, air: 0.15 } },
-  { bpm: 124, swing: 0, cut: 11000, mix: { keys: 0, pad: 0.6, bass: 0.95, drums: 0.88, arp: 0.75, lead: 0.7, air: 0.1 } },
+  { bpm: 104, swing: 0, cut: 5200, mix: { keys: 0.35, pad: 0.6, bass: 0.85, drums: 0.6, arp: 0.45, lead: 0.4, air: 0.35 } },
+  { bpm: 108, swing: 0, cut: 6200, mix: { keys: 0.3, pad: 0.6, bass: 0.9, drums: 0.7, arp: 0.5, lead: 0.5, air: 0.25 } },
+  { bpm: 112, swing: 0, cut: 7400, mix: { keys: 0.2, pad: 0.6, bass: 0.95, drums: 0.8, arp: 0.55, lead: 0.55, air: 0.2 } },
+  { bpm: 118, swing: 0, cut: 9000, mix: { keys: 0.12, pad: 0.55, bass: 1, drums: 0.88, arp: 0.6, lead: 0.55, air: 0.12 } },
+  { bpm: 124, swing: 0, cut: 11000, mix: { keys: 0, pad: 0.55, bass: 1, drums: 0.92, arp: 0.65, lead: 0.6, air: 0.1 } },
   { bpm: 66, swing: 0, cut: 6000, mix: { keys: 1, pad: 0.8, bass: 0.3, drums: 0, arp: 0.12, lead: 0, air: 0.7 } },
 ];
-/** What each moment leaves in: the band plays for the feed, drops back when somebody talks, stops when you decide. */
+/** What each moment leaves in: full while you read the feed, half when somebody talks, almost nothing under a scene, silence when you decide. */
 const SHOTS: Record<Shot, Partial<Record<Layer, number>> & { all: number }> = {
-  menu: { all: 0.9, drums: 0.4, bass: 0.8, arp: 0.6 },
-  title: { all: 0.7, drums: 0.3, arp: 0.3, lead: 0 },
+  menu: { all: 0.85 },
+  title: { all: 0.42, drums: 0.15, arp: 0.3, lead: 0 },
   feed: { all: 1 },
-  talk: { all: 0.8, drums: 0.4, lead: 0.1, arp: 0.45, bass: 0.9 },
+  talk: { all: 0.6, drums: 0.45, lead: 0, arp: 0.35 },
   hold: { all: 0.05, drums: 0, bass: 0, arp: 0, lead: 0, keys: 0 },
-  good: { all: 1.35, drums: 0.12, arp: 0.25, lead: 0.3, bass: 0.5 },
-  bad: { all: 1.4, drums: 0, arp: 0.05, lead: 0, bass: 0.8, keys: 0.45 },
-  work: { all: 0.78, lead: 0.3, keys: 0.8 },
+  good: { all: 0.5, drums: 0.15, arp: 0.6, lead: 0, pad: 1.8 },
+  bad: { all: 0.5, drums: 0, arp: 0, lead: 0.4, pad: 1.8 },
+  work: { all: 0.85, lead: 0.4 },
   end: { all: 0.95, drums: 0, arp: 0, lead: 0 },
 };
 
@@ -100,9 +116,14 @@ export class Music {
     back.gain.value = 0.38; dark.type = 'lowpass'; dark.frequency.value = 2600;
     this.echo.connect(dark).connect(back).connect(this.echo);
     back.connect(this.veil); back.connect(this.room);
+    // The desk is overdriven a little: warmth when quiet, dirt when loud
+    const grit = c.createWaveShaper();
+    grit.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4) / 2.6);
+    grit.oversample = '2x';
     this.bus = Object.fromEntries(LAYERS.map((l) => {
       const g = c.createGain(); g.gain.value = 0;
-      g.connect(l === 'drums' || l === 'keys' ? this.veil : this.pump);
+      if (l === 'bass') g.connect(grit).connect(this.pump);
+      else g.connect(l === 'drums' || l === 'keys' ? this.veil : this.pump);
       const send = c.createGain(); send.gain.value = { keys: 0.5, pad: 0.55, bass: 0.04, drums: 0.07, arp: 0.25, lead: 0.5, air: 0.1 }[l];
       g.connect(send).connect(this.room);
       if (l === 'arp' || l === 'lead' || l === 'keys') { const e = c.createGain(); e.gain.value = l === 'arp' ? 0.42 : 0.28; g.connect(e).connect(this.echo); }
@@ -169,77 +190,61 @@ export class Music {
   // ------------------------------------------------------------------ the band
   private tick(n: number, t: number, s: number) {
     const { era, shot, calm, sanity, route } = this.mood;
-    const inBar = n % 16, bar = Math.floor(n / 16) % 4, at = n % 64, phrase = Math.floor(n / 64);
-    const chord = this.color === 'open' ? OPEN : this.color === 'sink' ? SINK : CHORDS[bar];
+    const inBar = n % 16, at = n % 64, phrase = Math.floor(n / 64), chordAt = Math.floor(n / 32) % 4;
+    const chord = this.color === 'open' ? OPEN : this.color === 'sink' ? SINK : CHORDS[chordAt];
     if (shot === 'hold') { if (inBar === 0 || inBar === 3) this.thump(t, inBar ? 0.35 : 0.5); return; }
     if (t < this.quietUntil) return; // the news is on
     const chance = (p: number) => Math.random() < p;
+    if (era === 5) return this.lastNight(n, t, s, CHORDS[chordAt]);
+    const b = BUILD[phrase % BUILD.length], talking = shot === 'talk', scene = shot === 'title' || shot === 'good' || shot === 'bad';
 
-    // The pulse: one low note under everything, its filter breathing over eight bars
-    if (era < 5 && inBar % 2 === 0) {
-      const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (n % 128)) / 128), soft = [0, 6, 12].includes(inBar) ? 1 : 0.62;
-      this.pulse(hz(bar === 3 ? 33 : 38), t, s * 1.5, 190 + era * 60 + breath * (420 + era * 170), soft);
+    // The sequence. Its filter opens over eight bars, and further the longer the build goes on
+    const step = SEQ[era][inBar];
+    if (step !== null) {
+      const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (n % 128)) / 128);
+      const open = scene ? 0.05 : talking ? 0.12 + breath * 0.15 : b.open * 0.6 + breath * 0.4;
+      this.acid(hz(chord[0] + step), t, s * (step >= 12 ? 0.6 : 0.9), 300 + era * 40 + open * (2300 + era * 550), inBar % 4 === 0 ? 1 : 0.66 + 0.16 * ((n * 7) % 3 / 2), 5 + era, scene || talking ? 0.7 : b.seq);
     }
+    // Under it one long low note
+    if (n % 32 === 0) this.floor(hz(chord[0] < 36 ? chord[0] : chord[0] - 12), t, s * 32);
+    // A chord that only fades in behind the kick
+    if (n % 32 === 0) chord.slice(1).forEach((m, i) => this.pad(hz(m), t + i * 0.03, s * 30, era));
+    if (at === 0 && phrase % 4 === 0 && !talking && !scene) this.braam(t, s * 14, era);
+    if (at === 32 && phrase % 8 === 7) this.swell(t, s * 32);
+
+    // Four to the floor, and everything else gets out of its way
+    if (inBar % 4 === 0) { this.kick(t, (era < 2 ? 0.42 : 0.5) * b.drums, 130 + era * 15); if (!scene) this.duck(t, s * 3.2, 1 - 0.5 * Math.max(b.drums, 0.4)); }
+    if (phrase % 8 === 7 && at >= 48 && !talking) this.snare(t, 0.05 + (at - 48) * 0.014, 1500 + (at - 48) * 110); // the roll before the drop
+    if (b.drums > 0.8) {
+      if (inBar === 4 || inBar === 12) this.snare(t, 0.3 + era * 0.04, 1700 + era * 350);
+      if (era >= 3 && inBar === 15 && chance(0.5)) this.snare(t, 0.1, 3200);
+    }
+    if (b.drums > 0.3) this.hat(t, b.drums * (inBar % 4 === 2 ? 0.42 : inBar % 2 ? 0.12 : 0.2) + era * 0.008, inBar % 4 === 2 && b.drums > 0.8 ? 0.07 : 0.025);
+    if (era === 4 && inBar === 14 && chance(0.3)) for (let i = 0; i < 6; i++) this.hat(t + (i * s) / 3, 0.12 - i * 0.015, 0.015); // the machine stutters
     // Somebody waits for an answer. It ticks, and faster once you lean towards one
-    if (shot === 'talk' && inBar % (this.mood.lean ? 2 : 4) === 0) this.hit(t, inBar % 8 ? 0.07 : 0.11, 0.014, 'bandpass', inBar % 8 ? 3600 : 2700, this.veil, 10);
-    // Every eight bars the floor drops, and the air is pulled in just before it does
-    if (at === 0 && phrase % 2 === 0 && era < 5 && shot !== 'talk') this.braam(t, s * 14, era);
-    if (at === 48 && phrase % 2 === 1 && era < 5) this.swell(t, s * 16);
+    if (talking && inBar % (this.mood.lean ? 2 : 4) === 0) this.hit(t, inBar % 8 ? 0.06 : 0.095, 0.014, 'bandpass', inBar % 8 ? 3600 : 2700, this.veil, 10);
+    if (route === 'trader') this.tickTock(t, inBar);
+    if (route === 'hustler' && inBar === 12) { this.snare(t, 0.12, 1100); this.snare(t + 0.02, 0.1, 1300); }
 
-    // Pad: a chord a bar
-    if (inBar === 0) chord.slice(era < 2 || era === 5 ? 1 : 0).forEach((m, i) => this.pad(hz(m), t + i * 0.02, s * 17, era));
-
-    // Keys carry the theme whenever hands are involved
-    const themeKeys = era <= 1 || era === 5 || calm > 0.55;
-    if (themeKeys) {
-      const tune = phrase % 2 === 0 || era === 5 ? THEME : REPLY;
-      for (const [w, m, len] of tune) if (w === at) this.key(hz(m), t + Math.random() * 0.018, 0.5, len * s);
-      if (inBar === 0) this.key(hz(chord[0]), t, 0.26, 16 * s);
-      if (calm > 0.5 && era > 1 && era < 5 && inBar % 4 === 2) this.guitar(hz(chord[1 + ((n >> 2) % 4)] + 12), t, 0.2);
-    }
-
-    // Bass
-    if (era === 2 && [0, 3, 6, 11].includes(inBar)) this.bass(hz(chord[0] - 12), t, s * 1.7, 620, 'sawtooth');
-    if (era === 3 && inBar % 4 !== 0) this.bass(hz(chord[0] - 12 + (inBar === 14 ? 12 : 0)), t, s * 0.9, 500 + inBar * 60, 'sawtooth');
-    if (era === 4 && [0, 3, 6, 8, 11, 14, 15].includes(inBar)) this.bass(hz(chord[0] - 12 + (inBar === 11 ? 1 : 0)), t, s * 1.1, 900, 'square');
-
-    // Drums
-    if (era < 2) { // a heart, then a heart with a machine next to it
-      if (inBar === 0 || inBar === 3) this.kick(t, inBar ? 0.22 : 0.36, 90);
-      if (era === 1 && inBar === 12) this.snare(t, 0.22, 1300);
-      if (inBar % 4 === 2) this.hat(t, 0.06 + era * 0.05, 0.03);
-    } else if (era === 2) {
-      if (inBar % 8 === 0) this.kick(t, 0.42, 140);
-      if (inBar % 8 === 4) this.snare(t, 0.4, 1900);
-      if (inBar % 4 === 2) this.hat(t, 0.2, 0.07);
-    } else if (era === 3) {
-      if (inBar % 4 === 0) { this.kick(t, 0.46, 160); this.duck(t, s * 3); }
-      if (inBar % 8 === 4) this.snare(t, 0.26, 2600);
-      this.hat(t, inBar % 4 === 2 ? 0.24 : 0.09, 0.03);
-    } else if (era === 4) {
-      if ([0, 4, 7, 8, 12].includes(inBar)) { this.kick(t, inBar === 7 ? 0.24 : 0.5, 190); this.duck(t, s * 2.5); }
-      if (inBar === 4 || inBar === 12) this.snare(t, 0.34, 3400);
-      if (chance(0.7)) this.hat(t, 0.1 * Math.random() + 0.03, 0.02);
-      if (inBar === 14 && chance(0.4)) for (let i = 0; i < 6; i++) this.hat(t + (i * s) / 3, 0.14 - i * 0.015, 0.015); // the machine stutters
-      if (at === 62 && chance(0.5)) this.jingle(t);
-    }
-    if (route === 'trader' && era > 0 && era < 5) this.tickTock(t, inBar);
-    if (route === 'hustler' && era > 0 && era < 5 && inBar === 12) { this.snare(t, 0.14, 1100); this.snare(t + 0.02, 0.12, 1300); }
-
-    // Arpeggio: the thing in the sky, getting better at it
-    if (era < 2 && n % 3 === 0) this.blip(hz(chord[1 + ((n / 3) % 4)] + 12), t, s * 2.4, 1);
-    if (era >= 2 && era <= 4) {
-      const every = era === 2 ? 2 : 1;
-      if (n % every === 0 && !(era === 4 && chance(0.12))) {
-        const order = era === 2 ? [1, 2, 3, 4, 3, 2] : era === 3 ? [1, 3, 2, 4, 1, 4, 3, 2] : [4, 1, 3, 1, 2, 4, 1, 3];
-        const m = chord[order[(n / every) % order.length]] + 12 + (era === 4 && inBar % 8 > 5 ? 12 : 0);
-        this.blip(hz(m), t, s * (era === 4 ? 0.7 : 1.4), era);
-      }
-      if (!themeKeys || calm < 0.4) for (const [w, m, len] of phrase % 2 ? REPLY : THEME) if (w === at) this.lead(hz(m + 12), t, len * s, era);
-    }
-
+    // Glass, counted in threes and fives against the four, so it never lands where you expect
+    const every = era < 2 ? 3 : 5;
+    if (n % every === 0 || (era >= 3 && n % 3 === 0)) this.blip(hz(chord[1 + Math.floor(n / every) % 4] + 12), t, s * (era < 2 ? 2.4 : 1.5), era);
+    // The siren two streets away
+    if (b.lead) for (const [w, m, len] of SIREN) if (w === at) this.lead(hz(m + (chordAt === 3 ? 1 : 0)), t, len * s, b.lead);
+    // One hand on a piano, or on a guitar when you still do things yourself
+    if (at === 0 || at === 22) this.key(hz(at ? chord[3] : chord[2]), t, 0.4, 10 * s);
+    if (calm > 0.5 && inBar % 4 === 2) this.guitar(hz(chord[1 + ((n >> 2) % 4)]), t, 0.18);
+    if (era === 4 && at === 62 && phrase % 2 && chance(0.4)) this.jingle(t);
     // The body
     if (sanity < 30 && (inBar === 0 || inBar === 3)) this.thump(t, inBar ? 0.16 : 0.26);
+  }
+  /** 2027: the machines are off and there is a piano */
+  private lastNight(n: number, t: number, s: number, chord: number[]) {
+    const at = n % 64;
+    if (n % 32 === 0) chord.slice(1).forEach((m, i) => this.pad(hz(m), t + i * 0.02, s * 30, 5));
+    for (const [w, m, len] of THEME) if (w === at) this.key(hz(m), t + Math.random() * 0.018, 0.5, len * s);
+    if (n % 16 === 0) this.key(hz(chord[0] + 12), t, 0.26, 16 * s);
+    if (n % 16 === 0 || n % 16 === 3) this.kick(t, n % 16 ? 0.22 : 0.36, 90);
   }
 
   // ------------------------------------------------------------------ instruments
@@ -263,14 +268,14 @@ export class Music {
   private pad(f: number, t: number, len: number, era: number) {
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.Q.value = 0.6;
-    const bright = [1100, 1200, 2400, 3000, 4200, 1700][era];
+    const bright = [1500, 1700, 2400, 3000, 4200, 1700][era];
     lp.frequency.setValueAtTime(bright * 0.5, t);
     lp.frequency.linearRampToValueAtTime(bright, t + len * 0.5);
-    lp.connect(this.env(t, era === 5 ? 0.075 : era < 2 ? 0.07 : 0.05, len * 0.25, len * 0.35, len * 0.7, this.bus.pad));
+    lp.connect(this.env(t, era === 5 ? 0.075 : era < 2 ? 0.035 : 0.05, len * 0.25, len * 0.35, len * 0.7, this.bus.pad));
     const type: OscillatorType = era < 2 ? 'triangle' : 'sawtooth', end = t + len * 1.35;
     this.osc(type, f, t, end, lp, -7);
     this.osc(type, f, t, end, lp, 7);
-    if (era === 5 || era === 0) this.osc('sine', f * 2, t, end, lp, 3);
+    if (era === 5) this.osc('sine', f * 2, t, end, lp, 3);
   }
   private sample(buf: AudioBuffer, base: number, f: number, t: number, gain: number, to: AudioNode, len: number, lp = 0) {
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
@@ -285,46 +290,34 @@ export class Music {
   }
   private key(f: number, t: number, v: number, len: number) { this.sample(this.piano, 220, f, t, v * (0.85 + Math.random() * 0.3), this.bus.keys, len, 1500 + v * 5000); }
   private guitar(f: number, t: number, v: number) { this.sample(this.string, 220, f, t, v, this.bus.keys, 0.9); }
-  private bass(f: number, t: number, len: number, cut: number, type: OscillatorType) {
+  /** The voice of the whole thing: a saw and a square through a filter that whistles, into the overdriven desk */
+  private acid(f: number, t: number, len: number, cut: number, v: number, q: number, push: number) {
     const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.Q.value = 3;
-    lp.frequency.setValueAtTime(cut, t);
-    lp.frequency.exponentialRampToValueAtTime(110, t + len);
-    lp.connect(this.env(t, type === 'triangle' ? 0.15 : 0.085, 0.008, len * 0.5, len * 0.6, this.bus.bass));
-    this.osc(type, f, t, t + len * 1.2, lp);
-    // An octave up, so a phone speaker has something to play
-    this.osc('triangle', f * 2, t, t + len * 1.2, lp);
+    lp.type = 'lowpass'; lp.Q.value = q;
+    lp.frequency.setValueAtTime(cut * 1.9, t); lp.frequency.exponentialRampToValueAtTime(Math.max(90, cut * 0.45), t + len);
+    lp.connect(this.env(t, 0.13 * v * push, 0.004, len * 0.35, len * 0.6, this.bus.bass));
+    this.osc('sawtooth', f, t, t + len * 1.05, lp, -5); this.osc('square', f * 2, t, t + len * 1.05, lp, 6);
+  }
+  private floor(f: number, t: number, len: number) {
+    const g = this.env(t, 0.032, 0.4, len * 0.75, len * 0.2, this.bus.bass);
+    this.osc('sine', f, t, t + len, g); this.osc('sine', f * 2, t, t + len, g, 4);
   }
   private blip(f: number, t: number, len: number, era: number) {
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.Q.value = era * 1.6;
     lp.frequency.setValueAtTime(1300 + era * 1300, t);
     lp.frequency.exponentialRampToValueAtTime(900, t + len);
-    lp.connect(this.env(t, 0.13, 0.004, len * 0.2, len * 0.8, this.bus.arp));
+    lp.connect(this.env(t, 0.2, 0.004, len * 0.2, len * 0.8, this.bus.arp));
     this.osc(era === 4 ? 'square' : 'sawtooth', f, t, t + len * 1.1, lp);
   }
-  private lead(f: number, t: number, len: number, era: number) {
-    if (era === 3) { // a bell with no metal in it
-      const g = this.env(t, 0.16, 0.004, 0.02, len + 0.5, this.bus.lead), o = this.osc('sine', f, t, t + len + 0.6, g);
-      const mod = this.ctx.createOscillator(), depth = this.ctx.createGain();
-      mod.frequency.value = f * 3.01; depth.gain.setValueAtTime(f * 1.6, t); depth.gain.exponentialRampToValueAtTime(1, t + len);
-      mod.connect(depth).connect(o.frequency); mod.start(t); mod.stop(t + len + 0.6);
-      return;
-    }
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = era === 4 ? 4200 : 2300; lp.Q.value = 1;
-    lp.connect(this.env(t, era === 4 ? 0.075 : 0.1, era === 4 ? 0.005 : 0.05, len * 0.6, len * 0.5 + 0.15, this.bus.lead));
-    const w: OscillatorType = era === 4 ? 'square' : 'sawtooth';
-    this.osc(w, f, t, t + len * 1.2 + 0.2, lp, -9);
-    this.osc(w, f, t, t + len * 1.2 + 0.2, lp, era === 4 ? 26 : 9);
-  }
-  /** Two detuned saws an octave apart, never loud, always there */
-  private pulse(f: number, t: number, len: number, cut: number, v: number) {
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.Q.value = 5;
-    lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(120, t + len);
-    lp.connect(this.env(t, 0.06 * v, 0.006, len * 0.3, len * 0.7, this.bus.bass));
-    this.osc('sawtooth', f, t, t + len * 1.1, lp, -6); this.osc('sawtooth', f * 2, t, t + len * 1.1, lp, 7);
+  private lead(f: number, t: number, len: number, v: number) {
+    const lp = this.ctx.createBiquadFilter(), end = t + len * 1.8;
+    lp.type = 'bandpass'; lp.frequency.value = f * 2.2; lp.Q.value = 0.9;
+    lp.connect(this.env(t, 0.085 * v, len * 0.35, len * 0.3, len, this.bus.lead));
+    const shake = this.ctx.createOscillator(), deep = this.ctx.createGain();
+    shake.frequency.value = 4.7; deep.gain.setValueAtTime(0, t); deep.gain.linearRampToValueAtTime(14, t + len);
+    shake.connect(deep); shake.start(t); shake.stop(end);
+    for (const d of [-13, 11]) { const o = this.osc('sawtooth', f, t, end, lp, d); o.frequency.setValueAtTime(f * 0.985, t); o.frequency.linearRampToValueAtTime(f, t + len * 0.4); deep.connect(o.detune); }
   }
   /** The trailer horn, kept two rooms away */
   private braam(t: number, len: number, era: number) {
@@ -389,7 +382,7 @@ export class Music {
   private tickTock(t: number, inBar: number) { if (inBar % 2 === 0) this.hit(t, inBar % 4 ? 0.12 : 0.2, 0.012, 'bandpass', inBar % 4 ? 3300 : 2500, this.bus.drums, 9); }
   /** 2026: even the music has ads */
   private jingle(t: number) { [84, 88, 91].forEach((m, i) => { const g = this.env(t + i * 0.085, 0.05, 0.004, 0.04, 0.22, this.bus.lead); this.osc('sine', hz(m), t + i * 0.085, t + i * 0.085 + 0.3, g); }); }
-  private duck(t: number, len: number) { const g = this.pump.gain; g.setValueAtTime(0.42, t); g.linearRampToValueAtTime(1, t + len); }
+  private duck(t: number, len: number, to: number) { const g = this.pump.gain; g.setValueAtTime(to, t); g.linearRampToValueAtTime(1, t + len); }
 
   /** The wind, and in front of it the hum of a room at night or, on the roof, the fire. There when everything else stops. */
   private airLoop() {
